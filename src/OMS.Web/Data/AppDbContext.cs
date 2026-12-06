@@ -16,6 +16,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<UnitOfMeasure> Uoms => Set<UnitOfMeasure>();
     public DbSet<CountryInfo> Countries => Set<CountryInfo>();
     public DbSet<ItemUom> ItemUoms => Set<ItemUom>();
+    public DbSet<Location> Locations => Set<Location>();
+    public DbSet<LocationBin> LocationBins => Set<LocationBin>();
+    public DbSet<LocationCompany> LocationCompanies => Set<LocationCompany>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -24,11 +27,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         foreach (var e in b.Model.GetEntityTypes())
             if (e.GetTableName() is { } t) e.SetTableName("tbl" + t);
 
+        // Table names are singular nouns. (The loop above gives DbSet-style plurals; override them here.)
+        b.Entity<Company>().ToTable("tblCompany");
+        b.Entity<UserCompany>().ToTable("tblUserCompany");
+        b.Entity<Module>().ToTable("tblModule");
+        b.Entity<RoleModule>().ToTable("tblRoleModule");
+        b.Entity<Item>().ToTable("tblItem");
         // Friendlier names for the Identity tables.
-        b.Entity<ApplicationUser>().ToTable("tblUsers");
-        b.Entity<AppRole>().ToTable("tblRoles");
-        b.Entity<IdentityUserLogin<string>>().ToTable("tblUserLogins");
-        b.Entity<IdentityUserToken<string>>().ToTable("tblUserTokens");
+        b.Entity<ApplicationUser>().ToTable("tblUser");
+        b.Entity<AppRole>().ToTable("tblRole");
+        b.Entity<IdentityUserLogin<string>>().ToTable("tblUserLogin");
+        b.Entity<IdentityUserToken<string>>().ToTable("tblUserToken");
         b.Entity<AppRole>(e =>
         {
             e.Ignore(r => r.Name);   // same value as Id
@@ -46,7 +55,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Ignore(u => u.LockoutEnd); e.Ignore(u => u.LockoutEnabled); e.Ignore(u => u.AccessFailedCount);
             e.Property(u => u.Id).HasColumnName("UserId").HasMaxLength(50);
         });
-        // A user has one role (tblUsers.RoleId); the many-to-many user-roles table is not used.
+        // A user has one role (tblUser.RoleId); the many-to-many user-roles table is not used.
         b.Ignore<IdentityUserRole<string>>();
         b.Entity<ApplicationUser>().HasOne(u => u.Role).WithMany().HasForeignKey(u => u.RoleId).OnDelete(DeleteBehavior.Restrict);
         // Claims tables are not used.
@@ -64,8 +73,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<Module>().HasIndex(m => m.ModuleGroup).IsUnique();
         b.Entity<Item>().HasKey(i => new { i.CompanyId, i.ItemId });
         b.Entity<Item>().HasOne(i => i.Company).WithMany().HasForeignKey(i => i.CompanyId).OnDelete(DeleteBehavior.Restrict);
-        b.Entity<CountryInfo>().ToTable("tblCountries").HasKey(c => new { c.Country, c.CountryCode });
+        b.Entity<CountryInfo>().ToTable("tblCountry").HasKey(c => new { c.Country, c.CountryCode });
         b.Entity<CountryInfo>().HasIndex(c => c.CountryCode).IsUnique();
+        b.Entity<Location>().ToTable("tblLocation").HasKey(l => l.LocationId);
+        b.Entity<LocationBin>().ToTable("tblLocationBin").HasKey(x => new { x.LocationId, x.BinCode });
+        b.Entity<LocationBin>().HasOne<Location>().WithMany(l => l.Bins).HasForeignKey(x => x.LocationId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<LocationCompany>().ToTable("tblLocationCompany").HasKey(x => new { x.LocationId, x.CompanyId });
+        b.Entity<LocationCompany>().HasOne<Location>().WithMany().HasForeignKey(x => x.LocationId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<LocationCompany>().HasOne<Company>().WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<ItemUom>().ToTable("tblItemUOM").HasKey(x => new { x.CompanyId, x.ItemId, x.UOM });
         b.Entity<ItemUom>().HasOne<Item>().WithMany(i => i.Conversions).HasForeignKey(x => new { x.CompanyId, x.ItemId }).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ItemUom>().HasOne<UnitOfMeasure>().WithMany().HasForeignKey(x => x.UOM).OnDelete(DeleteBehavior.Restrict);

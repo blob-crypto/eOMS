@@ -6,7 +6,7 @@ using OMS.Web.Services;
 
 namespace OMS.Web.Pages.Items;
 
-/// <summary>Serves an item's image from the path in tblItems.ImagePath. Only for the selected company, and only files inside Images/{CompanyId}/.</summary>
+/// <summary>Serves an item's image from the path in tblItem.ImagePath. Only for the selected company, and only files inside Images/{CompanyId}/.</summary>
 public class ImageModel(AppDbContext db, CurrentUserContext cu, ImageStore images) : PageModel
 {
     public async Task<IActionResult> OnGetAsync(string id)

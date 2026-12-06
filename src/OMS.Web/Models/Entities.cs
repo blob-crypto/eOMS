@@ -111,7 +111,7 @@ public class Item
 
     /// <summary>Customs tariff (Harmonized System) code.</summary>
     [MaxLength(20), Display(Name = "HS code")] public string? HSCode { get; set; }
-    /// <summary>2-letter country code from tblCountries (empty = not specified); validated in the app, not a foreign key.</summary>
+    /// <summary>2-letter country code from tblCountry (empty = not specified); validated in the app, not a foreign key.</summary>
     [MaxLength(2), Display(Name = "Country of origin")] public string? CountryOfOrigin { get; set; }
 
     /// <summary>True if this item expires, i.e. stock of it needs an expiration date.</summary>
@@ -155,4 +155,28 @@ public class ItemUom
     [Display(Name = "Base units per 1")] public int Factor { get; set; } = 1;
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
     [MaxLength(50)] public string? UpdatedBy { get; set; }
+}
+
+/// <summary>A warehouse location. Items are stored in its bins. Which customers (companies) may use it is tblLocationCompany.</summary>
+public class Location
+{
+    [MaxLength(50), Display(Name = "Location ID")] public string LocationId { get; set; } = "";
+    [Required, MaxLength(200), Display(Name = "Location name")] public string LocationName { get; set; } = "";
+    [MaxLength(1000)] public string? Description { get; set; }
+    public List<LocationBin> Bins { get; set; } = new();
+}
+
+/// <summary>A storage bin inside a location. Key = (LocationId, BinCode).</summary>
+public class LocationBin
+{
+    [MaxLength(50)] public string LocationId { get; set; } = "";
+    [MaxLength(50), Display(Name = "Bin code")] public string BinCode { get; set; } = "";
+    [Display(Name = "Active")] public bool IsActiveBin { get; set; } = true;
+}
+
+/// <summary>Grants a company (customer) access to a location. Key = (LocationId, CompanyId).</summary>
+public class LocationCompany
+{
+    [MaxLength(50)] public string LocationId { get; set; } = "";
+    [MaxLength(50)] public string CompanyId { get; set; } = "";
 }

@@ -57,6 +57,7 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AuthorizeFolder("/Admin/Companies", "SuperAdmin");
     o.Conventions.AuthorizeFolder("/Admin/Roles", "SuperAdmin");
     o.Conventions.AuthorizeFolder("/Admin/Uom", "SuperAdmin");
+    o.Conventions.AuthorizeFolder("/Admin/Locations", "SuperAdmin");
     o.Conventions.AuthorizeFolder("/Items", "Items");
     o.Conventions.AuthorizeFolder("/Admin/Users", "UserAdmin");
 });

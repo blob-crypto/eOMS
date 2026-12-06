@@ -45,13 +45,6 @@ if (dataEl) {
 // Confirm before submitting forms marked data-confirm.
 document.querySelectorAll('form[data-confirm]').forEach(f => f.addEventListener('submit', e => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
 
-// Remember which sidebar groups the user expanded or collapsed (a group holding the current page is always open).
-document.querySelectorAll('details.oms-group').forEach(d => {
-    const key = 'oms.nav.' + d.dataset.group, saved = localStorage.getItem(key);
-    if (saved === 'open') d.open = true;
-    else if (saved === 'closed' && !d.querySelector('.nav-link.active')) d.open = false;
-    d.addEventListener('toggle', () => localStorage.setItem(key, d.open ? 'open' : 'closed'));
-});
 
 // "Clear" next to a file input: empties the chooser and, when the form has a "clear current image" checkbox, ticks it.
 document.querySelectorAll('[data-clear-file]').forEach(b => b.addEventListener('click', () => {
@@ -59,4 +52,25 @@ document.querySelectorAll('[data-clear-file]').forEach(b => b.addEventListener('
     form.querySelector('input[type=file]').value = '';
     const box = form.querySelector('input[name=RemoveImage][type=checkbox]');
     if (box) box.checked = true;
+}));
+
+// Sidebar: groups remember open/closed (localStorage); the whole sidebar collapses to icons (cookie, so the server renders it without a flash).
+const shell = document.getElementById('oms-shell');
+const groups = [...document.querySelectorAll('details.oms-group')];
+function restoreGroups() {
+    groups.forEach(d => {
+        const saved = localStorage.getItem('oms.nav.' + d.dataset.group);
+        if (d.querySelector('.nav-link.active') || saved === 'open') d.open = true;
+        else if (saved === 'closed') d.open = false;
+    });
+}
+if (shell && !shell.classList.contains('collapsed')) restoreGroups();
+groups.forEach(d => d.addEventListener('toggle', () => {
+    if (!shell.classList.contains('collapsed')) localStorage.setItem('oms.nav.' + d.dataset.group, d.open ? 'open' : 'closed');
+}));
+document.querySelectorAll('[data-nav-toggle]').forEach(b => b.addEventListener('click', () => {
+    const c = shell.classList.toggle('collapsed');
+    document.cookie = 'oms_nav=' + (c ? 'c' : 'e') + '; path=/; max-age=31536000; samesite=lax; secure';
+    if (c) groups.forEach(d => { d.open = true; });   // icon-only mode shows every entry
+    else { groups.forEach(d => { d.open = false; }); restoreGroups(); }
 }));

@@ -1,22 +1,24 @@
 @inject CurrentUserContext Cu
+@using OMS.Web.Services
 @{
     await Cu.LoadAsync();
     var path = Context.Request.Path.Value ?? "/";
     string Active(string p) => path.StartsWith(p, StringComparison.OrdinalIgnoreCase) && (p != "/" || path == "/") ? "active" : "";
-    // Sidebar groups. Href null = not built yet (shown as "Soon"). Visible = the user may see the entry.
+    var collapsed = Context.Request.Cookies["oms_nav"] == "c";   // sidebar collapsed to icons; set by site.js
+    // Sidebar groups. Href null = not built yet (shown as "Soon"). Visible = the user may see the entry. Icon = key in NavIcons.
     var hasCo = Cu.CurrentCompany != null;
-    (string Label, string? Href, bool Visible) Soon(string label, string module) => (label, null, hasCo && Cu.HasModule(module));
-    (string Label, string? Href, bool Visible) Planned(string label) => (label, null, hasCo);
-    var NavGroups = new List<(string Title, List<(string Label, string? Href, bool Visible)> Items)>
+    (string Label, string? Href, bool Visible, string Icon) Soon(string label, string module, string icon) => (label, null, hasCo && Cu.HasModule(module), icon);
+    (string Label, string? Href, bool Visible, string Icon) Planned(string label, string icon) => (label, null, hasCo, icon);
+    var NavGroups = new List<(string Title, string Icon, List<(string Label, string? Href, bool Visible, string Icon)> Items)>
     {
-        ("Inventory", new() { ("Items", "/Items", hasCo && Cu.HasModule(Modules.Items)), Planned("Stock on hand"), Planned("Adjustments") }),
-        ("Incoming", new() { Planned("Purchase orders"), Planned("Receiving") }),
-        ("Outgoing", new() { Soon("Orders", Modules.Orders), Soon("Picklists", Modules.Picklists), Soon("Shipping (AWB)", Modules.Shipping), Soon("Marketplaces", Modules.Marketplaces) }),
-        ("Warehouse", new() { Planned("Locations"), Planned("Transfers"), Planned("Cycle counts") }),
-        ("Reports", new() { Planned("Sales report"), Planned("Inventory report") }),
-        ("Setup", new() {
-            ("Companies", "/Admin/Companies", Cu.IsSuperAdmin), ("Roles", "/Admin/Roles", Cu.IsSuperAdmin),
-            ("Units of measure", "/Admin/Uom", Cu.IsSuperAdmin), ("Users", "/Admin/Users", Cu.CanManageUsers || Cu.IsSuperAdmin) }),
+        ("Inventory", "package", new() { ("Items", "/Items", hasCo && Cu.HasModule(Modules.Items), "tag"), Planned("Stock on hand", "layers"), Planned("Adjustments", "sliders") }),
+        ("Incoming", "download", new() { Planned("Purchase orders", "file-text"), Planned("Receiving", "inbox") }),
+        ("Outgoing", "upload", new() { Soon("Orders", Modules.Orders, "cart"), Soon("Picklists", Modules.Picklists, "clipboard"), Soon("Shipping (AWB)", Modules.Shipping, "truck"), Soon("Marketplaces", Modules.Marketplaces, "bag") }),
+        ("Warehouse", "home", new() { ("Locations", "/Admin/Locations", Cu.IsSuperAdmin, "map-pin"), Planned("Transfers", "repeat"), Planned("Cycle counts", "check-square") }),
+        ("Reports", "bar-chart", new() { Planned("Sales report", "trending-up"), Planned("Inventory report", "pie-chart") }),
+        ("Setup", "settings", new() {
+            ("Companies", "/Admin/Companies", Cu.IsSuperAdmin, "briefcase"), ("Roles", "/Admin/Roles", Cu.IsSuperAdmin, "shield"),
+            ("Units of measure", "/Admin/Uom", Cu.IsSuperAdmin, "ruler"), ("Users", "/Admin/Users", Cu.CanManageUsers || Cu.IsSuperAdmin, "users") }),
     };
 }
 <!DOCTYPE html>
@@ -31,27 +33,31 @@
 <body>
 @if (Cu.IsAuthenticated)
 {
-    <div class="oms-shell">
+    <div class="oms-shell @(collapsed ? "collapsed" : "")" id="oms-shell">
         <aside class="oms-sidebar">
-            <a class="oms-brand" href="/"><span class="oms-logo">O</span> OMS</a>
+            <div class="oms-brand-row">
+                <a class="oms-brand" href="/" title="OMS"><span class="oms-logo">O</span><span class="nav-text">OMS</span></a>
+                <button type="button" class="oms-nav-toggle" data-nav-toggle title="Collapse or expand the menu" aria-label="Collapse or expand the menu">@Html.Raw(NavIcons.Svg("menu"))</button>
+            </div>
             <nav class="nav flex-column">
                 @if (Cu.CurrentCompany != null && Cu.HasModule(Modules.Dashboard))
-                { <a class="nav-link @Active("/")" href="/">Dashboard</a> }
+                { <a class="nav-link @Active("/")" href="/" title="Dashboard">@Html.Raw(NavIcons.Svg("dashboard"))<span class="nav-text">Dashboard</span></a> }
                 @foreach (var g in NavGroups)
                 {
                     var visible = g.Items.Where(i => i.Visible).ToList();
                     if (visible.Count == 0) { continue; }
                     var open = visible.Any(i => i.Href != null && Active(i.Href) != "");
-                    <details class="oms-group" data-group="@g.Title" open="@open">
-                        <summary>@g.Title</summary>
+                    <details class="oms-group" data-group="@g.Title" open="@(open || collapsed)">
+                        <summary title="@g.Title">@Html.Raw(NavIcons.Svg(g.Icon))<span class="nav-text">@g.Title</span></summary>
                         @foreach (var i in visible)
                         {
-                            if (i.Href == null) { <span class="nav-link disabled">@i.Label <span class="badge text-bg-secondary ms-1">Soon</span></span> }
-                            else { <a class="nav-link @Active(i.Href)" href="@i.Href">@i.Label</a> }
+                            if (i.Href == null) { <span class="nav-link disabled" title="@i.Label (coming soon)">@Html.Raw(NavIcons.Svg(i.Icon))<span class="nav-text">@i.Label <span class="badge text-bg-secondary ms-1">Soon</span></span></span> }
+                            else { <a class="nav-link @Active(i.Href)" href="@i.Href" title="@i.Label">@Html.Raw(NavIcons.Svg(i.Icon))<span class="nav-text">@i.Label</span></a> }
                         }
                     </details>
                 }
             </nav>
+        
         </aside>
         <div class="oms-main">
             <header class="oms-topbar">

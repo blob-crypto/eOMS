@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206125700_UomCleanupAndRsp";
+    public override string LastMigrationId => "20261206142124_SingularTableNames";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -47,7 +47,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("UserId");
 
-                b.ToTable("tblUserLogins");
+                b.ToTable("tblUserLogin");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
@@ -67,7 +67,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("UserId", "LoginProvider", "Name");
 
-                b.ToTable("tblUserTokens");
+                b.ToTable("tblUserToken");
             });
 
         modelBuilder.Entity("OMS.Web.Models.AppRole", b =>
@@ -84,7 +84,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.ToTable("tblRoles");
+                b.ToTable("tblRole");
             });
 
         modelBuilder.Entity("OMS.Web.Models.ApplicationUser", b =>
@@ -142,7 +142,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("RoleId");
 
-                b.ToTable("tblUsers");
+                b.ToTable("tblUser");
             });
 
         modelBuilder.Entity("OMS.Web.Models.Company", b =>
@@ -219,7 +219,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("CompanyId");
 
-                b.ToTable("tblCompanies");
+                b.ToTable("tblCompany");
             });
 
         modelBuilder.Entity("OMS.Web.Models.CountryInfo", b =>
@@ -242,7 +242,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CountryCode")
                     .IsUnique();
 
-                b.ToTable("tblCountries");
+                b.ToTable("tblCountry");
             });
 
         modelBuilder.Entity("OMS.Web.Models.Item", b =>
@@ -357,7 +357,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("UOM");
 
-                b.ToTable("tblItems");
+                b.ToTable("tblItem");
             });
 
         modelBuilder.Entity("OMS.Web.Models.ItemUom", b =>
@@ -394,6 +394,64 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("tblItemUOM");
             });
 
+        modelBuilder.Entity("OMS.Web.Models.Location", b =>
+            {
+                b.Property<string>("LocationId")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("LocationName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)")
+                    .HasDefaultValue("");
+
+                b.HasKey("LocationId");
+
+                b.ToTable("tblLocation");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.LocationBin", b =>
+            {
+                b.Property<string>("LocationId")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("BinCode")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<bool>("IsActiveBin")
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true);
+
+                b.HasKey("LocationId", "BinCode");
+
+                b.ToTable("tblLocationBin");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.LocationCompany", b =>
+            {
+                b.Property<string>("LocationId")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("CompanyId")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.HasKey("LocationId", "CompanyId");
+
+                b.HasIndex("CompanyId");
+
+                b.ToTable("tblLocationCompany");
+            });
+
         modelBuilder.Entity("OMS.Web.Models.Module", b =>
             {
                 b.Property<string>("ModuleId")
@@ -425,7 +483,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ModuleGroup")
                     .IsUnique();
 
-                b.ToTable("tblModules");
+                b.ToTable("tblModule");
 
                 b.HasData(
                     new
@@ -506,7 +564,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ModuleId");
 
-                b.ToTable("tblRoleModules");
+                b.ToTable("tblRoleModule");
             });
 
         modelBuilder.Entity("OMS.Web.Models.UnitOfMeasure", b =>
@@ -628,7 +686,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("CompanyId");
 
-                b.ToTable("tblUserCompanies");
+                b.ToTable("tblUserCompany");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
@@ -691,6 +749,30 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("OMS.Web.Models.LocationBin", b =>
+            {
+                b.HasOne("OMS.Web.Models.Location", null)
+                    .WithMany("Bins")
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.LocationCompany", b =>
+            {
+                b.HasOne("OMS.Web.Models.Company", null)
+                    .WithMany()
+                    .HasForeignKey("CompanyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("OMS.Web.Models.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("OMS.Web.Models.RoleModule", b =>
             {
                 b.HasOne("OMS.Web.Models.Module", "Module")
@@ -742,6 +824,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("OMS.Web.Models.Item", b =>
             {
                 b.Navigation("Conversions");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.Location", b =>
+            {
+                b.Navigation("Bins");
             });
 #pragma warning restore 612, 618
     }

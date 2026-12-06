@@ -25,7 +25,7 @@
 </form>
 <div class="oms-card">
 <table class="table table-hover mb-0 align-middle">
-    <thead><tr><th></th><th>Item ID</th><th>Name</th><th>Category</th><th>Description 1</th><th>Description 2</th><th>Expiry</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th></th><th>Item ID</th><th>Name</th><th>Description 1</th><th>Description 2</th><th>Category</th><th>Expiry</th><th>Status</th><th></th></tr></thead>
     <tbody>
     @foreach (var i in Model.Items)
     {
@@ -33,9 +33,9 @@
             <td>@if (i.HasImage) { <img class="item-thumb" loading="lazy" alt="" src="@Url.Page("Image", new { id = i.ItemId, v = i.UpdatedOn.Ticks })" /> } else { <div class="item-thumb"></div> }</td>
             <td class="fw-semibold">@i.ItemId</td>
             <td>@i.Name@if (!string.IsNullOrEmpty(i.Brand)) { <div class="text-muted small">@i.Brand</div> }</td>
-            <td>@i.Category</td>
             <td class="item-desc">@i.Description1</td>
             <td class="item-desc">@i.Description2</td>
+            <td>@i.Category</td>
             <td>@if (i.IsExpiry) { <span class="badge text-bg-warning">Expires</span> } else { <span class="text-muted">-</span> }</td>
             <td>@if (i.IsActive) { <span class="badge text-bg-success">Active</span> } else { <span class="badge text-bg-secondary">Inactive</span> }</td>
             <td class="text-end text-nowrap">

@@ -1,6 +1,6 @@
 namespace OMS.Web.Services;
 
-/// <summary>Item images live on disk under {content root}/Images/{CompanyId}/; tblItems.ImagePath holds the path relative to the content root
+/// <summary>Item images live on disk under {content root}/Images/{CompanyId}/; tblItem.ImagePath holds the path relative to the content root
 /// (forward slashes, e.g. "Images/IPSS/TESTA_20261206101500123.png"). Images are not under wwwroot: they are served only through Items/Image.</summary>
 public class ImageStore(IWebHostEnvironment env)
 {
