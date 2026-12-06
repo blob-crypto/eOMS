@@ -19,6 +19,7 @@
         ("Setup", "settings", new() {
             ("Users", "/Admin/Users", Cu.CanManageUsers || Cu.IsSuperAdmin, "users"), ("Roles", "/Admin/Roles", Cu.IsSuperAdmin, "shield"),
             ("Companies", "/Admin/Companies", Cu.IsSuperAdmin, "briefcase"),
+            ("Ship-To", "/ShipTo", hasCo && Cu.HasModule(Modules.ShipTo), "book"),
             ("Units of measure", "/Admin/Uom", Cu.IsSuperAdmin, "ruler"), ("Locations", "/Admin/Locations", Cu.IsSuperAdmin, "map-pin"), ("Bins", "/Admin/Bins", Cu.IsSuperAdmin, "archive") }),
     };
 }

@@ -34,12 +34,34 @@ function drawBars(box, labels, values, fmt, color) {
     box.replaceChildren(svg);
 }
 
+function drawDonut(box, parts) {
+    const total = parts.reduce((s, p) => s + p.value, 0), R = 50, r = 32, C = 60;
+    const svg = el('svg', { viewBox: '0 0 120 120' });
+    if (total === 0) {
+        svg.append(el('circle', { cx: C, cy: C, r: (R + r) / 2, fill: 'none', stroke: '#e2e8f0', 'stroke-width': R - r }));
+        svg.append(el('text', { x: C, y: C + 4, 'text-anchor': 'middle', class: 'chart-empty' }, 'No items'));
+    } else {
+        const mid = (R + r) / 2, len = 2 * Math.PI * mid;
+        let offset = 0;
+        parts.filter(p => p.value > 0).forEach(p => {
+            const seg = len * p.value / total;
+            const c = el('circle', { cx: C, cy: C, r: mid, fill: 'none', stroke: p.color, 'stroke-width': R - r,
+                'stroke-dasharray': `${seg} ${len - seg}`, 'stroke-dashoffset': -offset, transform: `rotate(-90 ${C} ${C})` });
+            c.append(el('title', {}, `${p.label}: ${p.value} (${Math.round(100 * p.value / total)}%)`));
+            svg.append(c); offset += seg;
+        });
+    }
+    box.replaceChildren(svg);
+}
+
 const dataEl = document.getElementById('dashboard-data');
 if (dataEl) {
     const d = JSON.parse(dataEl.textContent);
     const fmt = v => v.toLocaleString(undefined, { maximumFractionDigits: 0 });
     drawBars(document.getElementById('chart-daily'), d.daily.map(x => x.label), d.daily.map(x => x.sales), fmt, '#3b82f6');
     drawBars(document.getElementById('chart-channel'), d.channels.map(x => x.channel), d.channels.map(x => x.sales), fmt, '#14213d');
+    const ib = document.getElementById('chart-items');
+    if (ib && d.items) drawDonut(ib, [{ label: 'Active', value: d.items.active, color: '#14b8a6' }, { label: 'Inactive', value: d.items.inactive, color: '#94a3b8' }]);
 }
 
 // Confirm before submitting forms marked data-confirm.

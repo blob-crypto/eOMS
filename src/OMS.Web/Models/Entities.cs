@@ -82,7 +82,7 @@ public class RoleModule
 public static class Modules
 {
     public const string Dashboard = "Dashboard", Orders = "Orders", Picklists = "Picklists",
-        Shipping = "Shipping", Marketplaces = "Marketplaces", Items = "Items", Companies = "Companies", Users = "Users";
+        Shipping = "Shipping", Marketplaces = "Marketplaces", Items = "Items", ShipTo = "ShipTo", Companies = "Companies", Users = "Users";
 }
 
 /// <summary>A product/SKU belonging to one company. Key = (CompanyId, ItemId).</summary>
@@ -181,4 +181,23 @@ public class LocationCompany
 {
     [MaxLength(50)] public string LocationId { get; set; } = "";
     [MaxLength(50)] public string CompanyId { get; set; } = "";
+}
+
+/// <summary>A delivery destination (Ship-To) of one company: contact details and address. A company can have many. Key = (CompanyId, ShipToId).</summary>
+public class ShipTo
+{
+    [MaxLength(50)] public string CompanyId { get; set; } = "";
+    public Company Company { get; set; } = null!;
+    [MaxLength(50), Display(Name = "Ship-To ID")] public string ShipToId { get; set; } = "";
+    [Required, MaxLength(200), Display(Name = "Ship-To name")] public string Name { get; set; } = "";
+    [MaxLength(150), Display(Name = "Contact person")] public string? ContactPerson { get; set; }
+    [EmailAddress, MaxLength(150)] public string? Email { get; set; }
+    [MaxLength(50)] public string? Phone { get; set; }
+    [MaxLength(300), Display(Name = "Address line 1")] public string? Address1 { get; set; }
+    [MaxLength(300), Display(Name = "Address line 2")] public string? Address2 { get; set; }
+    [MaxLength(20), Display(Name = "Postal code")] public string? PostalCode { get; set; }
+    [MaxLength(100)] public string? Country { get; set; }
+    [MaxLength(2), Display(Name = "Country code")] public string? CountryCode { get; set; }
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+    [MaxLength(50)] public string? UpdatedBy { get; set; }
 }

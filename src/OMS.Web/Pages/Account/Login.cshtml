@@ -1,24 +1,57 @@
 @page
+@using OMS.Web.Services
 @model OMS.Web.Pages.Account.LoginModel
-@{ ViewData["Title"] = "Sign in"; Layout = "_LoginLayout"; }
-<div class="oms-login-card">
-    <div class="text-center mb-4">
-        <span class="oms-logo text-white fw-bold mb-2" style="width:48px;height:48px;font-size:1.4rem">O</span>
-        <h1 class="h4 mb-0">Order Management System</h1>
-        <p class="text-muted small">Sign in to continue</p>
-    </div>
-    <form method="post">
-        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
-        <div class="mb-3">
-            <label asp-for="Input.UserId" class="form-label"></label>
-            <input asp-for="Input.UserId" class="form-control" autocomplete="username" autofocus />
-            <span asp-validation-for="Input.UserId" class="text-danger small"></span>
+@{ ViewData["Title"] = "Sign in"; Layout = "_LoginLayout"; ViewData["Split"] = true; }
+<div class="oms-split">
+    <div class="oms-split-art">
+        <svg viewBox="0 0 340 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Warehouse racking with boxes">
+            <rect x="0" y="215" width="340" height="85" fill="#0f172a"/>
+            <rect x="24" y="30" width="6" height="185" fill="#475569"/><rect x="138" y="30" width="6" height="185" fill="#475569"/><rect x="252" y="30" width="6" height="185" fill="#475569"/><rect x="334" y="30" width="6" height="185" fill="#475569"/>
+            <rect x="24" y="75" width="316" height="6" fill="#f59e0b"/><rect x="24" y="145" width="316" height="6" fill="#f59e0b"/><rect x="24" y="215" width="316" height="6" fill="#f59e0b"/>
+            <rect x="34" y="173" width="40" height="42" fill="#d9b382"/><rect x="78" y="185" width="28" height="30" fill="#c29a63"/><rect x="110" y="165" width="26" height="50" fill="#cbd5e1"/>
+            <rect x="148" y="180" width="50" height="35" fill="#c29a63"/><rect x="202" y="168" width="44" height="47" fill="#d9b382"/>
+            <rect x="262" y="176" width="34" height="39" fill="#94a3b8"/><rect x="300" y="186" width="30" height="29" fill="#d9b382"/>
+            <rect x="34" y="107" width="34" height="38" fill="#cbd5e1"/><rect x="72" y="115" width="60" height="30" fill="#d9b382"/>
+            <rect x="150" y="100" width="42" height="45" fill="#94a3b8"/><rect x="196" y="112" width="48" height="33" fill="#c29a63"/>
+            <rect x="266" y="104" width="56" height="41" fill="#d9b382"/>
+            <rect x="36" y="42" width="48" height="33" fill="#c29a63"/><rect x="90" y="48" width="40" height="27" fill="#cbd5e1"/>
+            <rect x="152" y="40" width="36" height="35" fill="#d9b382"/><rect x="194" y="50" width="52" height="25" fill="#94a3b8"/>
+            <rect x="266" y="44" width="40" height="31" fill="#c29a63"/>
+        </svg>
+        <div class="oms-split-caption">
+            <div class="oms-split-title">From order to doorstep</div>
+            <div class="oms-split-sub">Orders, stock and shipping in one place.</div>
         </div>
-        <div class="mb-3">
-            <label asp-for="Input.Password" class="form-label"></label>
-            <input asp-for="Input.Password" class="form-control" autocomplete="current-password" />
-            <span asp-validation-for="Input.Password" class="text-danger small"></span>
-        </div>        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
-        <button class="btn btn-primary w-100">Sign in</button>
-    </form>
+    </div>
+    <div class="oms-split-form">
+        <div class="oms-split-inner">
+            <div class="d-flex align-items-center gap-2 mb-4">
+                <span class="oms-logo text-white fw-bold" style="background:#1e293b;color:#f59e0b !important">O</span>
+                <span class="fw-semibold" style="color:#1e293b">Order Management System (OMS)</span>
+            </div>
+            <h1 class="h4 mb-1" style="color:#1e293b">Welcome back</h1>
+            <p class="text-muted small mb-3">Sign in with your User ID.</p>
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                <div class="mb-3">
+                    <label asp-for="Input.UserId" class="visually-hidden"></label>
+                    <div class="input-group">
+                        <span class="input-group-text">@Html.Raw(NavIcons.Svg("user"))</span>
+                        <input asp-for="Input.UserId" class="form-control" placeholder="User ID" autocomplete="username" autofocus />
+                    </div>
+                    <span asp-validation-for="Input.UserId" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Input.Password" class="visually-hidden"></label>
+                    <div class="input-group">
+                        <span class="input-group-text">@Html.Raw(NavIcons.Svg("lock"))</span>
+                        <input asp-for="Input.Password" class="form-control" placeholder="Password" autocomplete="current-password" />
+                    </div>
+                    <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                </div>
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                <button class="btn btn-primary w-100">Sign in</button>
+            </form>
+        </div>
+    </div>
 </div>

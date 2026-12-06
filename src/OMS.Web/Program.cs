@@ -45,7 +45,8 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy("SuperAdmin", p => p.AddRequirements(new AccessRequirement("SuperAdmin")))
     .AddPolicy("UserAdmin", p => p.AddRequirements(new AccessRequirement("UserAdmin")))
     .AddPolicy("Dashboard", p => p.AddRequirements(new AccessRequirement("Module", Modules.Dashboard)))
-    .AddPolicy("Items", p => p.AddRequirements(new AccessRequirement("Module", Modules.Items)));
+    .AddPolicy("Items", p => p.AddRequirements(new AccessRequirement("Module", Modules.Items)))
+    .AddPolicy("ShipTo", p => p.AddRequirements(new AccessRequirement("Module", Modules.ShipTo)));
 
 builder.Services.AddRazorPages(o =>
 {
@@ -60,6 +61,7 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AuthorizeFolder("/Admin/Locations", "SuperAdmin");
     o.Conventions.AuthorizeFolder("/Admin/Bins", "SuperAdmin");
     o.Conventions.AuthorizeFolder("/Items", "Items");
+    o.Conventions.AuthorizeFolder("/ShipTo", "ShipTo");
     o.Conventions.AuthorizeFolder("/Admin/Users", "UserAdmin");
 });
 

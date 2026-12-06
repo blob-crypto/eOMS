@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206153109_ItemBarcodeUnique";
+    public override string LastMigrationId => "20261206155646_RenameShipToToCompanyShipTo";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -554,6 +554,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     },
                     new
                     {
+                        ModuleId = "SHT001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "ShipTo",
+                        Name = "Ship-To"
+                    },
+                    new
+                    {
                         ModuleId = "USR001",
                         IsAdmin = true,
                         IsAvailable = true,
@@ -575,6 +583,76 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ModuleId");
 
                 b.ToTable("tblRoleModule");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.ShipTo", b =>
+            {
+                b.Property<string>("CompanyId")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("ShipToId")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("Address1")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Address2")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("ContactPerson")
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Country")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("CountryCode")
+                    .HasMaxLength(2)
+                    .HasColumnType("nvarchar(2)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Phone")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("PostalCode")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("UpdatedBy")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<DateTime>("UpdatedOn")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.HasKey("CompanyId", "ShipToId");
+
+                b.ToTable("tblCompanyShipTo");
             });
 
         modelBuilder.Entity("OMS.Web.Models.UnitOfMeasure", b =>
@@ -800,6 +878,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Module");
 
                 b.Navigation("Role");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.ShipTo", b =>
+            {
+                b.HasOne("OMS.Web.Models.Company", "Company")
+                    .WithMany()
+                    .HasForeignKey("CompanyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Company");
             });
 
         modelBuilder.Entity("OMS.Web.Models.UserCompany", b =>

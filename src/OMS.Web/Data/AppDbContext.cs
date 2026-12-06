@@ -13,6 +13,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<Module> Modules => Set<Module>();
     public DbSet<RoleModule> RoleModules => Set<RoleModule>();
     public DbSet<Item> Items => Set<Item>();
+    public DbSet<ShipTo> ShipTos => Set<ShipTo>();
     public DbSet<UnitOfMeasure> Uoms => Set<UnitOfMeasure>();
     public DbSet<CountryInfo> Countries => Set<CountryInfo>();
     public DbSet<ItemUom> ItemUoms => Set<ItemUom>();
@@ -33,6 +34,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<Module>().ToTable("tblModule");
         b.Entity<RoleModule>().ToTable("tblRoleModule");
         b.Entity<Item>().ToTable("tblItem");
+        b.Entity<ShipTo>().ToTable("tblCompanyShipTo");
         // Friendlier names for the Identity tables.
         b.Entity<ApplicationUser>().ToTable("tblUser");
         b.Entity<AppRole>().ToTable("tblRole");
@@ -73,6 +75,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<Module>().HasIndex(m => m.ModuleGroup).IsUnique();
         b.Entity<Item>().HasKey(i => new { i.CompanyId, i.ItemId });
         b.Entity<Item>().HasOne(i => i.Company).WithMany().HasForeignKey(i => i.CompanyId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ShipTo>().HasKey(s => new { s.CompanyId, s.ShipToId });
+        b.Entity<ShipTo>().HasOne(s => s.Company).WithMany().HasForeignKey(s => s.CompanyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<CountryInfo>().ToTable("tblCountry").HasKey(c => new { c.Country, c.CountryCode });
         b.Entity<CountryInfo>().HasIndex(c => c.CountryCode).IsUnique();
         // A barcode identifies one item per company; blank (legacy) barcodes are not constrained.
@@ -103,6 +107,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             new Module { ModuleId = "MKT001", ModuleGroup = Models.Modules.Marketplaces, Name = "Marketplaces" },
             new Module { ModuleId = "CMP001", ModuleGroup = Models.Modules.Companies, Name = "Companies", IsAdmin = true, IsAvailable = true },
             new Module { ModuleId = "ITM001", ModuleGroup = Models.Modules.Items, Name = "Items", IsAvailable = true },
+            new Module { ModuleId = "SHT001", ModuleGroup = Models.Modules.ShipTo, Name = "Ship-To", IsAvailable = true },
             new Module { ModuleId = "USR001", ModuleGroup = Models.Modules.Users, Name = "Users", IsAdmin = true, IsAvailable = true });
 
         ApplyColumnDefaults(b);

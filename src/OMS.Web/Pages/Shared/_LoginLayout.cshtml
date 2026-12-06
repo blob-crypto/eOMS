@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="oms-login-bg">
-    <main class="oms-login-wrap">@RenderBody()</main>
+    <main class="oms-login-wrap@(ViewData["Split"] != null ? " split" : "")">@RenderBody()</main>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

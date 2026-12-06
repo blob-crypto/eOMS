@@ -62,3 +62,31 @@ body { background: var(--oms-bg); font-size: .925rem; }
     .oms-shell.collapsed .oms-sidebar nav { display: none; }
     .oms-shell.collapsed .oms-brand-row { flex-direction: row; }
 }
+
+.donut-box { width: 130px; height: 130px; flex: none; }
+.donut-box svg { width: 100%; height: 100%; }
+.legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+
+/* Split login: warehouse illustration on the left, form on the right (stacks on phones). */
+.oms-login-wrap.split { padding: 0; align-items: stretch; justify-content: stretch; }
+.oms-split { display: flex; width: 100%; min-height: 100vh; }
+.oms-split-art { flex: 1.2; background: #1e293b; position: relative; overflow: hidden; min-height: 200px; }
+.oms-split-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.oms-split-caption { position: absolute; left: 2.5rem; right: 2rem; bottom: 2.5rem; }
+.oms-split-title { color: #fff; font-size: 2rem; font-weight: 600; line-height: 1.2; }
+.oms-split-sub { color: #cbd5e1; margin-top: .4rem; }
+.oms-split-form { flex: 1; background: #fff; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+.oms-split-inner { width: 100%; max-width: 380px; }
+.oms-split-inner .input-group-text { background: #fff; color: #94a3b8; }
+.oms-split-inner .input-group-text svg { width: 18px; height: 18px; }
+.oms-split-inner .input-group:focus-within .input-group-text { color: #64748b; }
+@media (max-width: 767.98px) {
+    .oms-split { flex-direction: column; }
+    .oms-split-art { flex: none; height: 190px; min-height: 0; }
+    .oms-split-caption { left: 1.25rem; bottom: 1rem; }
+    .oms-split-title { font-size: 1.35rem; }
+    .oms-split-sub { display: none; }
+    .oms-split-form { flex: 1; align-items: flex-start; padding: 1.5rem 1.25rem; }
+}
+.oms-split-caption { right: auto; max-width: calc(100% - 3rem); background: rgba(15, 23, 42, .85); border-radius: 10px; padding: .9rem 1.2rem; left: 1.5rem; bottom: 1.5rem; }
+@media (max-width: 767.98px) { .oms-split-caption { left: 1rem; bottom: .9rem; padding: .55rem .9rem; } }

@@ -28,4 +28,20 @@
     <div class="col-lg-8"><div class="oms-card p-3"><h2 class="h6">Daily sales (@cur)</h2><div id="chart-daily" class="chart-box"></div></div></div>
     <div class="col-lg-4"><div class="oms-card p-3"><h2 class="h6">Sales by channel (@cur)</h2><div id="chart-channel" class="chart-box"></div></div></div>
 </div>
+<div class="row g-3 mt-0">
+    <div class="col-lg-4">
+        <div class="oms-card p-3">
+            <div class="d-flex justify-content-between align-items-center"><h2 class="h6 mb-0">Items</h2><a asp-page="/Items/Index" class="small">View items</a></div>
+            <div class="d-flex align-items-center gap-3 mt-2">
+                <div id="chart-items" class="donut-box"></div>
+                <div class="small">
+                    <div class="kpi-value">@((Model.ActiveItems + Model.InactiveItems).ToString("N0"))</div>
+                    <div class="text-muted mb-2">total items</div>
+                    <div><span class="legend-dot" style="background:#14b8a6"></span> Active <strong>@Model.ActiveItems.ToString("N0")</strong></div>
+                    <div><span class="legend-dot" style="background:#94a3b8"></span> Inactive <strong>@Model.InactiveItems.ToString("N0")</strong></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 <script id="dashboard-data" type="application/json">@Html.Raw(Model.DataJson)</script>
