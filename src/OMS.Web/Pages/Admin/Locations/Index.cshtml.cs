@@ -31,7 +31,7 @@ public class IndexModel(AppDbContext db) : PageModel
     {
         var l = await db.Locations.FindAsync(id);
         if (l == null) return RedirectToPage();
-        if (await db.LocationBins.AnyAsync(b => b.LocationId == id)) { Message = $"'{id}' still has bins. Remove its bins first."; IsError = true; }
+        if (await db.LocationBins.AnyAsync(b => b.LocationId == id)) { Message = $"'{id}' still has bins. Remove its bins first (Setup > Bins)."; IsError = true; }
         else
         {
             db.LocationCompanies.RemoveRange(db.LocationCompanies.Where(c => c.LocationId == id));

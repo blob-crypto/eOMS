@@ -1,0 +1,51 @@
+@page
+@model OMS.Web.Pages.Admin.Bins.ImportModel
+@{ ViewData["Title"] = "Import bins"; var bad = Model.Lines?.Count(l => l.Errors.Count > 0) ?? 0; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Import bins</h1>
+    <a asp-page="Index" class="btn btn-outline-secondary btn-sm">Back to bins</a>
+</div>
+<div class="oms-card p-4 mb-3">
+    <form method="post" asp-page-handler="Preview" enctype="multipart/form-data" class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label">Excel file (.xlsx, up to 2 MB)</label>
+            <input type="file" name="file" class="form-control form-control-sm" accept=".xlsx" />
+        </div>
+        <div class="col-auto"><button class="btn btn-primary btn-sm">Load for review</button></div>
+        <div class="col-auto"><a asp-page-handler="Template" class="btn btn-outline-secondary btn-sm">Download template</a></div>
+    </form>
+    <div class="form-text mt-2">Columns: <strong>Location ID</strong> and <strong>Bin Code</strong> are required; <strong>Description</strong> (max 50) and <strong>Active Bin</strong> (Yes/No, blank = No) are optional. Only new bins are imported: any row that already exists, repeats inside the file or has missing or invalid data blocks the whole import.</div>
+    @if (Model.FileError != null) { <div class="alert alert-danger py-2 mt-3 mb-0">@Model.FileError</div> }
+</div>
+@if (Model.Lines != null)
+{
+    if (bad > 0)
+    {
+        <div class="alert alert-danger py-2">@bad of @Model.Lines.Count row(s) have errors. Fix the file and load it again; nothing was imported.</div>
+    }
+    else
+    {
+        <div class="alert alert-success py-2">@Model.Lines.Count row(s) are valid. Review them below, then accept to import.</div>
+    }
+    <div class="oms-card mb-3" style="max-height: 60vh; overflow: auto;">
+        <table class="table table-sm table-hover mb-0 align-middle">
+            <thead class="table-light" style="position: sticky; top: 0;"><tr><th>Row</th><th>Location ID</th><th>Bin code</th><th>Description</th><th>Active Bin</th><th>Check</th></tr></thead>
+            <tbody>
+            @foreach (var l in Model.Lines)
+            {
+                <tr class="@(l.Errors.Count > 0 ? "table-danger" : "")">
+                    <td>@l.Row</td><td>@l.LocationId</td><td class="fw-semibold">@l.BinCode</td><td>@l.Description</td><td>@(l.Active ? "Yes" : "No")</td>
+                    <td>@if (l.Errors.Count == 0) { <span class="badge text-bg-success">OK</span> } else { @string.Join(" ", l.Errors) }</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex gap-2">
+        @if (bad == 0)
+        {
+            <form method="post" asp-page-handler="Accept"><input type="hidden" name="payload" value="@Model.Payload" /><button class="btn btn-primary">Accept and import @Model.Lines.Count bin(s)</button></form>
+        }
+        <a asp-page="Import" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+}

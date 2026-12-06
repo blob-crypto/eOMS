@@ -2,44 +2,20 @@
 @model OMS.Web.Pages.Admin.Locations.EditModel
 @{ ViewData["Title"] = Model.Creating ? "New location" : "Edit location"; }
 <h1 class="h4 mb-3">@ViewData["Title"]</h1>
-<form method="post">
+<form method="post" class="oms-card p-4" style="max-width:760px">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
     <input type="hidden" asp-for="Creating" />
-    <div class="oms-card p-4 mb-3">
-        <div class="row g-3">
-            <div class="col-md-3">
-                <label asp-for="Input.LocationId" class="form-label"></label>
-                @if (Model.Creating) { <input asp-for="Input.LocationId" class="form-control text-uppercase" maxlength="50" /> } else { <input asp-for="Input.LocationId" class="form-control" readonly /> }
-                <span asp-validation-for="Input.LocationId" class="text-danger small"></span>
-            </div>
-            <div class="col-md-9"><label asp-for="Input.LocationName" class="form-label"></label><input asp-for="Input.LocationName" class="form-control" /><span asp-validation-for="Input.LocationName" class="text-danger small"></span></div>
-            <div class="col-12"><label asp-for="Input.Description" class="form-label"></label><textarea asp-for="Input.Description" class="form-control" rows="2"></textarea></div>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label asp-for="Input.LocationId" class="form-label"></label>
+            @if (Model.Creating) { <input asp-for="Input.LocationId" class="form-control text-uppercase" maxlength="50" /> } else { <input asp-for="Input.LocationId" class="form-control" readonly /> }
+            <span asp-validation-for="Input.LocationId" class="text-danger small"></span>
         </div>
+        <div class="col-md-8"><label asp-for="Input.LocationName" class="form-label"></label><input asp-for="Input.LocationName" class="form-control" /><span asp-validation-for="Input.LocationName" class="text-danger small"></span></div>
+        <div class="col-12"><label asp-for="Input.Description" class="form-label"></label><textarea asp-for="Input.Description" class="form-control" rows="2"></textarea></div>
     </div>
-    <div class="oms-card p-4 mb-3">
-        <h2 class="h6 mb-3">Bins</h2>
-        @if (Model.Bins.Count > 0)
-        {
-            <table class="table table-sm align-middle mb-3" style="max-width:520px">
-                <thead><tr><th>Bin code</th><th>Active</th><th>Remove</th></tr></thead>
-                <tbody>
-                @for (var n = 0; n < Model.Bins.Count; n++)
-                {
-                    <tr>
-                        <td class="fw-semibold">@Model.Bins[n].BinCode<input type="hidden" asp-for="Bins[n].BinCode" /></td>
-                        <td><div class="form-check form-switch"><input asp-for="Bins[n].IsActiveBin" class="form-check-input" /></div></td>
-                        <td><input asp-for="Bins[n].Remove" class="form-check-input" /></td>
-                    </tr>
-                }
-                </tbody>
-            </table>
-        }
-        else { <div class="text-muted small mb-3">No bins yet.</div> }
-        <label asp-for="NewBins" class="form-label"></label>
-        <textarea asp-for="NewBins" class="form-control" rows="3" placeholder="One bin code per line, e.g. A-01-01"></textarea>
-        <span asp-validation-for="NewBins" class="text-danger small d-block"></span>
-        <div class="form-text">Letters, numbers, dot, dash or underscore. Codes are stored in capitals. Inactive bins stay on record but cannot be used for new stock.</div>
+    <div class="d-flex gap-2 mt-3"><button class="btn btn-primary">Save</button><a asp-page="Index" class="btn btn-outline-secondary">Cancel</a>
+        @if (!Model.Creating) { <a asp-page="/Admin/Bins/Index" asp-route-location="@Model.Input.LocationId" class="btn btn-outline-primary ms-auto">Bins of this location</a> }
     </div>
-    <div class="d-flex gap-2"><button class="btn btn-primary">Save</button><a asp-page="Index" class="btn btn-outline-secondary">Cancel</a></div>
 </form>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

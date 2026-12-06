@@ -19,8 +19,12 @@
         <div class="col-md-6"><label asp-for="Company.Address1" class="form-label"></label><input asp-for="Company.Address1" class="form-control" /></div>
         <div class="col-md-6"><label asp-for="Company.Address2" class="form-label"></label><input asp-for="Company.Address2" class="form-control" /></div>
         <div class="col-md-3"><label asp-for="Company.PostalCode" class="form-label"></label><input asp-for="Company.PostalCode" class="form-control" /></div>
-        <div class="col-md-6"><label asp-for="Company.Country" class="form-label"></label><input asp-for="Company.Country" class="form-control" /></div>
-        <div class="col-md-3"><label asp-for="Company.CountryCode" class="form-label"></label><input asp-for="Company.CountryCode" class="form-control text-uppercase" maxlength="2" /><span asp-validation-for="Company.CountryCode" class="text-danger small"></span></div>
+        <div class="col-md-6"><label asp-for="Company.Country" class="form-label"></label>
+            <select asp-for="Company.Country" class="form-select" data-country-select="countryCode">
+                <option value="">- Not specified -</option>
+                @foreach (var c in Model.Countries) { <option value="@c.Country" data-code="@c.CountryCode">@c.Country</option> }
+            </select><span asp-validation-for="Company.Country" class="text-danger small"></span></div>
+        <div class="col-md-3"><label asp-for="Company.CountryCode" class="form-label"></label><input id="countryCode" class="form-control" value="@Model.Company.CountryCode" disabled /></div>
         @if (!Model.Creating)
         {
             <div class="col-12"><div class="form-text">Last updated @Model.Company.UpdatedOn.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(Model.Company.UpdatedBy) ? " by " + Model.Company.UpdatedBy : "")</div></div>

@@ -19,7 +19,7 @@
                     <div class="col-md-8"><label asp-for="Input.Name" class="form-label"></label><input asp-for="Input.Name" class="form-control" /><span asp-validation-for="Input.Name" class="text-danger small"></span></div>
                     <div class="col-12"><label asp-for="Input.Description1" class="form-label"></label><textarea asp-for="Input.Description1" class="form-control" rows="2"></textarea></div>
                     <div class="col-12"><label asp-for="Input.Description2" class="form-label"></label><textarea asp-for="Input.Description2" class="form-control" rows="2"></textarea></div>
-                    <div class="col-md-3"><label asp-for="Input.Barcode" class="form-label"></label><input asp-for="Input.Barcode" class="form-control" /></div>
+                    <div class="col-md-3"><label asp-for="Input.Barcode" class="form-label"></label><input asp-for="Input.Barcode" class="form-control" required maxlength="50" /><span asp-validation-for="Input.Barcode" class="text-danger small"></span></div>
                     <div class="col-md-3"><label asp-for="Input.Category" class="form-label"></label><input asp-for="Input.Category" class="form-control" list="categories" /><datalist id="categories">@foreach (var c in Model.Categories) { <option value="@c"></option> }</datalist></div>
                     <div class="col-md-3"><label asp-for="Input.Brand" class="form-label"></label><input asp-for="Input.Brand" class="form-control" /></div>
                     <div class="col-md-3"><label asp-for="Input.UOM" class="form-label"></label><select asp-for="Input.UOM" class="form-select">@foreach (var u in Model.Uoms) { <option value="@u">@u</option> }</select><span asp-validation-for="Input.UOM" class="text-danger small"></span></div>

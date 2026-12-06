@@ -102,6 +102,13 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, ImageStore images
         if (Input.CountryOfOrigin.Length > 0 && !await db.Countries.AnyAsync(c => c.CountryCode == Input.CountryOfOrigin))
             ModelState.AddModelError("Input.CountryOfOrigin", "Choose a country from the list.");
 
+        // Barcode is compulsory and unique within the company (other companies may reuse it).
+        Input.Barcode = (Input.Barcode ?? "").Trim();
+        ModelState.Remove("Input.Barcode");
+        if (Input.Barcode.Length == 0) ModelState.AddModelError("Input.Barcode", "Barcode is required.");
+        else if (await db.Items.AnyAsync(i => i.CompanyId == cid && i.Barcode == Input.Barcode && i.ItemId != itemId))
+            ModelState.AddModelError("Input.Barcode", "Another item of this company already uses this barcode.");
+
         // Per-item conversions: blank rows are ignored; each unit once, never the base unit, factor > 0.
         var convs = new List<ConvRow>();
         for (var n = 0; n < Conversions.Count; n++)
@@ -162,7 +169,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, ImageStore images
         item.Description2 = Input.Description2?.Trim();
         item.HSCode = Input.HSCode?.Trim();
         item.CountryOfOrigin = Input.CountryOfOrigin;
-        item.Barcode = Input.Barcode?.Trim();
+        item.Barcode = Input.Barcode;
         item.Category = Input.Category?.Trim();
         item.Brand = Input.Brand?.Trim();
         item.UOM = Input.UOM;

@@ -74,3 +74,10 @@ document.querySelectorAll('[data-nav-toggle]').forEach(b => b.addEventListener('
     if (c) groups.forEach(d => { d.open = true; });   // icon-only mode shows every entry
     else { groups.forEach(d => { d.open = false; }); restoreGroups(); }
 }));
+
+// Country select: show the chosen country's code (data-code of the option) in the disabled input whose id is in data-country-select.
+document.querySelectorAll('select[data-country-select]').forEach(s => {
+    const out = document.getElementById(s.dataset.countrySelect);
+    const sync = () => { if (out) out.value = s.selectedOptions[0]?.dataset.code || ''; };
+    s.addEventListener('change', sync);
+});

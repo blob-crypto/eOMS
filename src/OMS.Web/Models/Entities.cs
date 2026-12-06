@@ -171,7 +171,9 @@ public class LocationBin
 {
     [MaxLength(50)] public string LocationId { get; set; } = "";
     [MaxLength(50), Display(Name = "Bin code")] public string BinCode { get; set; } = "";
-    [Display(Name = "Active")] public bool IsActiveBin { get; set; } = true;
+    [MaxLength(50)] public string Description { get; set; } = "";
+    /// <summary>New bins start inactive (the one exception to the "bits default to true" rule); switch on to allow use.</summary>
+    [Display(Name = "Active")] public bool IsActiveBin { get; set; } = false;
 }
 
 /// <summary>Grants a company (customer) access to a location. Key = (LocationId, CompanyId).</summary>

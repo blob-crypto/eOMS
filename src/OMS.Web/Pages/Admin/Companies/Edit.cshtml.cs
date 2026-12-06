@@ -14,9 +14,11 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
     [BindProperty] public bool Creating { get; set; }
     [BindProperty] public List<string> SelectedLocations { get; set; } = new();
     public List<Location> AllLocations { get; private set; } = new();
+    public List<CountryInfo> Countries { get; private set; } = new();
 
     public async Task<IActionResult> OnGetAsync(string? id)
     {
+        Countries = await db.Countries.AsNoTracking().OrderBy(c => c.Country).ToListAsync();
         AllLocations = await db.Locations.AsNoTracking().OrderBy(l => l.LocationName).ToListAsync();
         if (string.IsNullOrEmpty(id)) { Creating = true; return Page(); }
         var c = await db.Companies.AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == id);
@@ -34,10 +36,17 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
         if (Company.CompanyId.Length == 0) ModelState.AddModelError("Company.CompanyId", "Company ID is required.");
         else if (Creating && !Regex.IsMatch(Company.CompanyId, "^[A-Z0-9._-]{1,50}$"))
             ModelState.AddModelError("Company.CompanyId", "Use letters, numbers, dot, dash or underscore (max 50).");
-        Company.CountryCode = string.IsNullOrWhiteSpace(Company.CountryCode) ? null : Company.CountryCode.Trim().ToUpperInvariant();
-        ModelState.Remove("Company.CountryCode");
-        if (Company.CountryCode != null && !Regex.IsMatch(Company.CountryCode, "^[A-Z]{2}$"))
-            ModelState.AddModelError("Company.CountryCode", "Use a 2-letter country code, e.g. SG.");
+        // Country is picked from tblCountry; the (disabled, unposted) country code is derived from it here.
+        Countries = await db.Countries.AsNoTracking().OrderBy(c => c.Country).ToListAsync();
+        Company.Country = string.IsNullOrWhiteSpace(Company.Country) ? null : Company.Country.Trim();
+        ModelState.Remove("Company.Country"); ModelState.Remove("Company.CountryCode");
+        Company.CountryCode = null;
+        if (Company.Country != null)
+        {
+            var hit = Countries.FirstOrDefault(c => c.Country == Company.Country);
+            if (hit != null) Company.CountryCode = hit.CountryCode;
+            else ModelState.AddModelError("Company.Country", "Choose a country from the list.");
+        }
         if (Company.CurrencyCode.Length != 3) ModelState.AddModelError("Company.CurrencyCode", "Use a 3-letter currency code.");
         if (Creating && await db.Companies.AnyAsync(c => c.CompanyId == Company.CompanyId))
             ModelState.AddModelError("Company.CompanyId", "This Company ID is already used.");

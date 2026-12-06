@@ -75,6 +75,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<Item>().HasOne(i => i.Company).WithMany().HasForeignKey(i => i.CompanyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<CountryInfo>().ToTable("tblCountry").HasKey(c => new { c.Country, c.CountryCode });
         b.Entity<CountryInfo>().HasIndex(c => c.CountryCode).IsUnique();
+        // A barcode identifies one item per company; blank (legacy) barcodes are not constrained.
+        b.Entity<Item>().HasIndex(i => new { i.CompanyId, i.Barcode }).IsUnique().HasFilter("[Barcode] <> N''");
         b.Entity<Location>().ToTable("tblLocation").HasKey(l => l.LocationId);
         b.Entity<LocationBin>().ToTable("tblLocationBin").HasKey(x => new { x.LocationId, x.BinCode });
         b.Entity<LocationBin>().HasOne<Location>().WithMany(l => l.Bins).HasForeignKey(x => x.LocationId).OnDelete(DeleteBehavior.Restrict);
@@ -104,6 +106,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             new Module { ModuleId = "USR001", ModuleGroup = Models.Modules.Users, Name = "Users", IsAdmin = true, IsAvailable = true });
 
         ApplyColumnDefaults(b);
+        // Exception to the default-true rule for bits: a new bin is inactive until switched on.
+        var activeBin = b.Entity<LocationBin>().Property(x => x.IsActiveBin).Metadata;
+        activeBin.SetDefaultValue(false); activeBin.ValueGenerated = ValueGenerated.Never;
     }
 
     /// <summary>Database defaults for every non-key, non-foreign-key, non-computed column: text '', bit 1, numbers 0, dates GETDATE().
