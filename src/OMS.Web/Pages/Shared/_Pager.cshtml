@@ -1,0 +1,39 @@
+@using Microsoft.AspNetCore.WebUtilities
+@using OMS.Web.Services
+@model Pager
+@{
+    // Keep every current filter in the links and in the page-size form; only pageNo/pageSize change.
+    var keep = Context.Request.Query.Where(q => q.Key != "pageNo" && q.Key != "pageSize")
+        .ToDictionary(q => q.Key, q => (string?)q.Value.ToString());
+    string Link(int p)
+    {
+        var d = new Dictionary<string, string?>(keep) { ["pageNo"] = p.ToString(), ["pageSize"] = Model.PageSize.ToString() };
+        return QueryHelpers.AddQueryString(Context.Request.Path, d);
+    }
+    var pages = new List<int>();
+    for (var p = 1; p <= Model.Pages; p++) if (p == 1 || p == Model.Pages || Math.Abs(p - Model.PageNo) <= 2) pages.Add(p);
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+    <div class="text-muted small">@(Model.Total == 0 ? "No records" : $"Showing {Model.From:N0}-{Model.To:N0} of {Model.Total:N0}")</div>
+    @if (Model.Pages > 1)
+    {
+        <nav><ul class="pagination pagination-sm mb-0">
+            <li class="page-item @(Model.PageNo == 1 ? "disabled" : "")"><a class="page-link" href="@Link(Model.PageNo - 1)">&laquo;</a></li>
+            @{ var prev = 0; }
+            @foreach (var p in pages)
+            {
+                if (p - prev > 1) { <li class="page-item disabled"><span class="page-link">&hellip;</span></li> }
+                <li class="page-item @(p == Model.PageNo ? "active" : "")"><a class="page-link" href="@Link(p)">@p</a></li>
+                prev = p;
+            }
+            <li class="page-item @(Model.PageNo == Model.Pages ? "disabled" : "")"><a class="page-link" href="@Link(Model.PageNo + 1)">&raquo;</a></li>
+        </ul></nav>
+    }
+    <form method="get" class="d-flex align-items-center gap-2">
+        @foreach (var k in keep) { <input type="hidden" name="@k.Key" value="@k.Value" /> }
+        <label class="small text-muted mb-0" for="pageSize">Per page</label>
+        <select id="pageSize" name="pageSize" class="form-select form-select-sm w-auto" data-autosubmit>
+            @foreach (var s in Paging.Sizes) { <option value="@s" selected="@(s == Model.PageSize)">@s</option> }
+        </select>
+    </form>
+</div>

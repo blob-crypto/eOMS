@@ -1,0 +1,158 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
+
+namespace OMS.Web.Models;
+
+public class ApplicationUser : IdentityUser
+{
+    /// <summary>The User ID is the primary key (column UserId). Identity's Id and UserName are one value,
+    /// so there is no separate UserName column; it cannot be changed once the user exists.</summary>
+    public override string? UserName { get => Id; set { if (value != null) Id = value; } }
+
+    [MaxLength(100)] public string? RoleId { get; set; }
+    public AppRole? Role { get; set; }
+    [MaxLength(150)] public string FullName { get; set; } = "";
+    public bool IsActive { get; set; } = true;
+    public bool IsSuperAdmin { get; set; }
+    /// <summary>When this row was last created or changed, and the UserId that did it (null = unknown/system).</summary>
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+    [MaxLength(50)] public string? UpdatedBy { get; set; }
+    public List<UserCompany> Companies { get; set; } = new();
+}
+
+public class Company
+{
+    [Key, MaxLength(50), Display(Name = "Company ID")] public string CompanyId { get; set; } = "";
+    [Required, MaxLength(150)] public string Name { get; set; } = "";
+    [EmailAddress, MaxLength(150)] public string? Email { get; set; }
+    [MaxLength(50)] public string? Phone { get; set; }
+    [MaxLength(300), Display(Name = "Address line 1")] public string? Address1 { get; set; }
+    [MaxLength(300), Display(Name = "Address line 2")] public string? Address2 { get; set; }
+    [MaxLength(20), Display(Name = "Postal code")] public string? PostalCode { get; set; }
+    [MaxLength(100)] public string? Country { get; set; }
+    [MaxLength(2), Display(Name = "Country code")] public string? CountryCode { get; set; }
+    /// <summary>Computed by the database from the address parts; read-only.</summary>
+    public string? FullAddress { get; private set; }
+    [Required, MaxLength(3), Display(Name = "Currency code")] public string CurrencyCode { get; set; } = "SGD";
+    public bool IsActive { get; set; } = true;
+    /// <summary>When the company was last created or changed, and the UserId that did it (empty = unknown).</summary>
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+    [MaxLength(50)] public string? UpdatedBy { get; set; }
+}
+
+public class UserCompany
+{
+    public string UserId { get; set; } = "";
+    public ApplicationUser User { get; set; } = null!;
+    public string CompanyId { get; set; } = "";
+    public Company Company { get; set; } = null!;
+    public bool IsCompanyAdmin { get; set; }
+}
+
+public class Module
+{
+    /// <summary>Short code such as ORD001 or SHP001 (3-letter area prefix + running number).</summary>
+    [Key, MaxLength(10)] public string ModuleId { get; set; } = "";
+    /// <summary>Module group, e.g. "Orders". Access checks in code use this value (see <see cref="Modules"/>).</summary>
+    [Required, MaxLength(30)] public string ModuleGroup { get; set; } = "";
+    [Required, MaxLength(60)] public string Name { get; set; } = "";
+    public bool IsAdmin { get; set; }
+    public bool IsAvailable { get; set; }
+}
+
+public class AppRole : IdentityRole
+{
+    /// <summary>The role name is the primary key (column RoleId); Identity's Id and Name are one value,
+    /// so there is no separate Name column and the name cannot change once the role exists.</summary>
+    public override string? Name { get => Id; set { if (value != null) Id = value; } }
+    [MaxLength(200)] public string? Description { get; set; }
+    public List<RoleModule> Modules { get; set; } = new();
+}
+
+/// <summary>Which modules a role grants.</summary>
+public class RoleModule
+{
+    public string RoleId { get; set; } = "";
+    public AppRole Role { get; set; } = null!;
+    public string ModuleId { get; set; } = "";
+    public Module Module { get; set; } = null!;
+}
+
+public static class Modules
+{
+    public const string Dashboard = "Dashboard", Orders = "Orders", Picklists = "Picklists",
+        Shipping = "Shipping", Marketplaces = "Marketplaces", Items = "Items", Companies = "Companies", Users = "Users";
+}
+
+/// <summary>A product/SKU belonging to one company. Key = (CompanyId, ItemId).</summary>
+public class Item
+{
+    [MaxLength(50)] public string CompanyId { get; set; } = "";
+    public Company Company { get; set; } = null!;
+    [MaxLength(50), Display(Name = "Item ID / SKU")] public string ItemId { get; set; } = "";
+    [Required, MaxLength(200)] public string Name { get; set; } = "";
+    [MaxLength(1000), Display(Name = "Description 1")] public string? Description1 { get; set; }
+    [MaxLength(1000), Display(Name = "Description 2")] public string? Description2 { get; set; }
+    [MaxLength(50)] public string? Barcode { get; set; }
+    [MaxLength(100)] public string? Category { get; set; }
+    [MaxLength(100)] public string? Brand { get; set; }
+    /// <summary>The item's base unit (FK to tblUOM). Other units of this item are defined in tblItemUOM as a number of base units each.</summary>
+    [MaxLength(10), Display(Name = "Base UOM")] public string UOM { get; set; } = "PCS";
+
+    [Precision(18, 2), Display(Name = "RSP")] public decimal RSP { get; set; }
+
+    // Physical attributes: weight in kg, dimensions in cm.
+    [Precision(18, 2), Display(Name = "Weight (kg)")] public decimal WeightKg { get; set; }
+    [Precision(18, 2), Display(Name = "Shipment weight (kg)")] public decimal ShipmentWeightKg { get; set; }
+    [Precision(18, 2), Display(Name = "Length (cm)")] public decimal LengthCm { get; set; }
+    [Precision(18, 2), Display(Name = "Width (cm)")] public decimal WidthCm { get; set; }
+    [Precision(18, 2), Display(Name = "Height (cm)")] public decimal HeightCm { get; set; }
+
+    /// <summary>Customs tariff (Harmonized System) code.</summary>
+    [MaxLength(20), Display(Name = "HS code")] public string? HSCode { get; set; }
+    /// <summary>2-letter country code from tblCountries (empty = not specified); validated in the app, not a foreign key.</summary>
+    [MaxLength(2), Display(Name = "Country of origin")] public string? CountryOfOrigin { get; set; }
+
+    /// <summary>True if this item expires, i.e. stock of it needs an expiration date.</summary>
+    [Display(Name = "Item can expire")] public bool IsExpiry { get; set; }
+
+    /// <summary>Image file (png/jpeg/gif/webp, max 2 MB), stored relative to the content root as Images/{CompanyId}/{file}; empty = no image.</summary>
+    [MaxLength(2000), Display(Name = "Image path")] public string? ImagePath { get; set; }
+
+    public List<ItemUom> Conversions { get; set; } = new();
+
+    public bool IsActive { get; set; } = true;
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+    [MaxLength(50)] public string? UpdatedBy { get; set; }
+}
+
+/// <summary>Global unit of measure (code and description). How many of one unit make another is defined per item in tblItemUOM.</summary>
+public class UnitOfMeasure
+{
+    [MaxLength(10), Display(Name = "UOM")] public string UOM { get; set; } = "";
+    [MaxLength(100)] public string? Description { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+    [MaxLength(50)] public string? UpdatedBy { get; set; }
+}
+
+/// <summary>Reference list of countries with their ISO 2-letter code and currency. Key = (Country, CountryCode).</summary>
+public class CountryInfo
+{
+    [MaxLength(100)] public string Country { get; set; } = "";
+    [MaxLength(2), Display(Name = "Country code")] public string CountryCode { get; set; } = "";
+    [MaxLength(3), Display(Name = "Currency code")] public string? CurrencyCode { get; set; }
+}
+
+/// <summary>An extra unit of one item and how many of the item's base unit (Item.UOM) it contains, e.g. 1 BOX = 12 PCS.
+/// Conversions are per item because pack sizes differ between items. The base unit itself is implicit (factor 1) and has no row.</summary>
+public class ItemUom
+{
+    [MaxLength(50)] public string CompanyId { get; set; } = "";
+    [MaxLength(50)] public string ItemId { get; set; } = "";
+    [MaxLength(10), Display(Name = "UOM")] public string UOM { get; set; } = "";
+    [Display(Name = "Base units per 1")] public int Factor { get; set; } = 1;
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+    [MaxLength(50)] public string? UpdatedBy { get; set; }
+}

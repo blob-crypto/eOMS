@@ -1,0 +1,28 @@
+@page
+@model OMS.Web.Pages.Admin.Companies.IndexModel
+@{ ViewData["Title"] = "Companies"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Companies</h1>
+    <a asp-page="Edit" class="btn btn-primary btn-sm">+ New company</a>
+</div>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search company ID or name" /></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Search</button></div>
+</form>
+<div class="oms-card">
+<table class="table table-hover mb-0 align-middle">
+    <thead><tr><th>Company ID</th><th>Name</th><th>Email</th><th>Currency</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var c in Model.Items)
+    {
+        <tr>
+            <td class="fw-semibold">@c.CompanyId</td><td>@c.Name</td><td>@c.Email</td><td>@c.CurrencyCode</td>
+            <td>@if (c.IsActive) { <span class="badge text-bg-success">Active</span> } else { <span class="badge text-bg-secondary">Inactive</span> }</td>
+            <td class="text-end"><a asp-page="Edit" asp-route-id="@c.CompanyId" class="btn btn-sm btn-outline-primary">Edit</a></td>
+        </tr>
+    }
+    @if (!Model.Items.Any()) { <tr><td colspan="6" class="text-center text-muted py-4">No companies found.</td></tr> }
+    </tbody>
+</table>
+</div>
+<partial name="_Pager" model="Model.Pager" />

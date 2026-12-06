@@ -1,0 +1,134 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using OMS.Web.Models;
+
+namespace OMS.Web.Data;
+
+public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<ApplicationUser, AppRole, string>(options)
+{
+    public DbSet<Company> Companies => Set<Company>();
+    public DbSet<UserCompany> UserCompanies => Set<UserCompany>();
+    public DbSet<Module> Modules => Set<Module>();
+    public DbSet<RoleModule> RoleModules => Set<RoleModule>();
+    public DbSet<Item> Items => Set<Item>();
+    public DbSet<UnitOfMeasure> Uoms => Set<UnitOfMeasure>();
+    public DbSet<CountryInfo> Countries => Set<CountryInfo>();
+    public DbSet<ItemUom> ItemUoms => Set<ItemUom>();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        base.OnModelCreating(b);
+        // All tables share the "tbl" prefix.
+        foreach (var e in b.Model.GetEntityTypes())
+            if (e.GetTableName() is { } t) e.SetTableName("tbl" + t);
+
+        // Friendlier names for the Identity tables.
+        b.Entity<ApplicationUser>().ToTable("tblUsers");
+        b.Entity<AppRole>().ToTable("tblRoles");
+        b.Entity<IdentityUserLogin<string>>().ToTable("tblUserLogins");
+        b.Entity<IdentityUserToken<string>>().ToTable("tblUserTokens");
+        b.Entity<AppRole>(e =>
+        {
+            e.Ignore(r => r.Name);   // same value as Id
+            e.Ignore(r => r.NormalizedName);
+            e.Ignore(r => r.ConcurrencyStamp);
+            e.Property(r => r.Id).HasColumnName("RoleId").HasMaxLength(100);
+        });
+        b.Entity<ApplicationUser>(e =>
+        {
+            e.Ignore(u => u.UserName);   // same value as Id
+            // Not stored: lookups use the UserId key; no email/phone confirmation, 2FA, lockout or concurrency stamp.
+            e.Ignore(u => u.NormalizedUserName); e.Ignore(u => u.NormalizedEmail);
+            e.Ignore(u => u.EmailConfirmed); e.Ignore(u => u.PhoneNumberConfirmed);
+            e.Ignore(u => u.ConcurrencyStamp); e.Ignore(u => u.TwoFactorEnabled);
+            e.Ignore(u => u.LockoutEnd); e.Ignore(u => u.LockoutEnabled); e.Ignore(u => u.AccessFailedCount);
+            e.Property(u => u.Id).HasColumnName("UserId").HasMaxLength(50);
+        });
+        // A user has one role (tblUsers.RoleId); the many-to-many user-roles table is not used.
+        b.Ignore<IdentityUserRole<string>>();
+        b.Entity<ApplicationUser>().HasOne(u => u.Role).WithMany().HasForeignKey(u => u.RoleId).OnDelete(DeleteBehavior.Restrict);
+        // Claims tables are not used.
+        b.Ignore<IdentityUserClaim<string>>();
+        b.Ignore<IdentityRoleClaim<string>>();
+        // "Address1, Address2, <Country PostalCode>" with empty parts skipped.
+        b.Entity<Company>().Property(c => c.FullAddress).HasComputedColumnSql(
+            "CAST(CONCAT_WS(', ', NULLIF(Address1, ''), NULLIF(Address2, ''), NULLIF(CONCAT_WS(' ', NULLIF(Country, ''), NULLIF(PostalCode, '')), '')) AS nvarchar(500))").HasMaxLength(500);
+        b.Entity<UserCompany>().HasKey(x => new { x.UserId, x.CompanyId });
+        b.Entity<UserCompany>().HasOne(x => x.User).WithMany(u => u.Companies).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<UserCompany>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<RoleModule>().HasKey(x => new { x.RoleId, x.ModuleId });
+        b.Entity<RoleModule>().HasOne(x => x.Role).WithMany(r => r.Modules).HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<RoleModule>().HasOne(x => x.Module).WithMany().HasForeignKey(x => x.ModuleId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<Module>().HasIndex(m => m.ModuleGroup).IsUnique();
+        b.Entity<Item>().HasKey(i => new { i.CompanyId, i.ItemId });
+        b.Entity<Item>().HasOne(i => i.Company).WithMany().HasForeignKey(i => i.CompanyId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<CountryInfo>().ToTable("tblCountries").HasKey(c => new { c.Country, c.CountryCode });
+        b.Entity<CountryInfo>().HasIndex(c => c.CountryCode).IsUnique();
+        b.Entity<ItemUom>().ToTable("tblItemUOM").HasKey(x => new { x.CompanyId, x.ItemId, x.UOM });
+        b.Entity<ItemUom>().HasOne<Item>().WithMany(i => i.Conversions).HasForeignKey(x => new { x.CompanyId, x.ItemId }).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<ItemUom>().HasOne<UnitOfMeasure>().WithMany().HasForeignKey(x => x.UOM).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<UnitOfMeasure>().ToTable("tblUOM").HasKey(u => u.UOM);
+        b.Entity<Item>().HasOne<UnitOfMeasure>().WithMany().HasForeignKey(i => i.UOM).OnDelete(DeleteBehavior.Restrict);
+        var uomSeed = new DateTime(2026, 1, 1);
+        UnitOfMeasure U(string code, string desc) => new() { UOM = code, Description = desc, UpdatedOn = uomSeed, UpdatedBy = "system" };
+        b.Entity<UnitOfMeasure>().HasData(
+            U("PCS", "Piece"), U("DOZ", "Dozen"),
+            U("KG", "Kilogram"), U("G", "Gram"), U("LB", "Pound"),
+            U("L", "Litre"), U("ML", "Millilitre"),
+            U("M", "Metre"), U("CM", "Centimetre"));
+        b.Entity<Module>().HasData(
+            new Module { ModuleId = "DSH001", ModuleGroup = Models.Modules.Dashboard, Name = "Dashboard", IsAvailable = true },
+            new Module { ModuleId = "ORD001", ModuleGroup = Models.Modules.Orders, Name = "Orders" },
+            new Module { ModuleId = "PCK001", ModuleGroup = Models.Modules.Picklists, Name = "Picklists" },
+            new Module { ModuleId = "SHP001", ModuleGroup = Models.Modules.Shipping, Name = "Shipping (AWB)" },
+            new Module { ModuleId = "MKT001", ModuleGroup = Models.Modules.Marketplaces, Name = "Marketplaces" },
+            new Module { ModuleId = "CMP001", ModuleGroup = Models.Modules.Companies, Name = "Companies", IsAdmin = true, IsAvailable = true },
+            new Module { ModuleId = "ITM001", ModuleGroup = Models.Modules.Items, Name = "Items", IsAvailable = true },
+            new Module { ModuleId = "USR001", ModuleGroup = Models.Modules.Users, Name = "Users", IsAdmin = true, IsAvailable = true });
+
+        ApplyColumnDefaults(b);
+    }
+
+    /// <summary>Database defaults for every non-key, non-foreign-key, non-computed column: text '', bit 1, numbers 0, dates GETDATE().
+    /// ValueGenerated.Never makes EF always send the value it holds, so a false bit or an explicit value is never replaced by the default;
+    /// the defaults apply to rows inserted outside the app.</summary>
+    private static void ApplyColumnDefaults(ModelBuilder b)
+    {
+        foreach (var entity in b.Model.GetEntityTypes())
+        foreach (var p in entity.GetProperties())
+        {
+            if (p.IsPrimaryKey() || p.IsForeignKey() || p.GetComputedColumnSql() != null) continue;
+            var t = Nullable.GetUnderlyingType(p.ClrType) ?? p.ClrType;
+            if (t == typeof(string)) p.SetDefaultValue("");
+            else if (t == typeof(bool)) p.SetDefaultValue(true);
+            else if (t == typeof(int) || t == typeof(long) || t == typeof(short)) p.SetDefaultValue(Convert.ChangeType(0, t));
+            else if (t == typeof(decimal)) p.SetDefaultValue(0m);
+            else if (t == typeof(DateTime) || t == typeof(DateTimeOffset)) p.SetDefaultValueSql("GETDATE()");
+            else continue;
+            p.ValueGenerated = ValueGenerated.Never;
+        }
+    }
+
+    // Text columns default to '', so never store NULL from the app: normalise before saving.
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        EmptyInsteadOfNull();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        EmptyInsteadOfNull();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void EmptyInsteadOfNull()
+    {
+        foreach (var entry in ChangeTracker.Entries().Where(e => e.State is EntityState.Added or EntityState.Modified))
+        foreach (var prop in entry.Properties)
+            if (prop.CurrentValue == null && prop.Metadata.ClrType == typeof(string) && prop.Metadata.GetDefaultValue() is "")
+                prop.CurrentValue = "";
+    }
+}

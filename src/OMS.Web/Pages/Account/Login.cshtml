@@ -1,0 +1,24 @@
+@page
+@model OMS.Web.Pages.Account.LoginModel
+@{ ViewData["Title"] = "Sign in"; Layout = "_LoginLayout"; }
+<div class="oms-login-card">
+    <div class="text-center mb-4">
+        <span class="oms-logo text-white fw-bold mb-2" style="width:48px;height:48px;font-size:1.4rem">O</span>
+        <h1 class="h4 mb-0">Order Management System</h1>
+        <p class="text-muted small">Sign in to continue</p>
+    </div>
+    <form method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+        <div class="mb-3">
+            <label asp-for="Input.UserId" class="form-label"></label>
+            <input asp-for="Input.UserId" class="form-control" autocomplete="username" autofocus />
+            <span asp-validation-for="Input.UserId" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Input.Password" class="form-label"></label>
+            <input asp-for="Input.Password" class="form-control" autocomplete="current-password" />
+            <span asp-validation-for="Input.Password" class="text-danger small"></span>
+        </div>        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+        <button class="btn btn-primary w-100">Sign in</button>
+    </form>
+</div>

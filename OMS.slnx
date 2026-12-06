@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OMS.Web/OMS.Web.csproj" />
+  </Folder>
+</Solution>

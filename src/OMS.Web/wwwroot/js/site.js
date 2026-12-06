@@ -1,0 +1,62 @@
+// Auto-submit selects marked data-autosubmit (company switcher).
+document.querySelectorAll('select[data-autosubmit]').forEach(s => s.addEventListener('change', () => s.form.submit()));
+
+// Tiny dependency-free SVG charts for the dashboard.
+const NS = 'http://www.w3.org/2000/svg';
+function el(name, attrs, text) {
+    const e = document.createElementNS(NS, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    return e;
+}
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); return Math.ceil(v / p) * p; }
+
+function drawBars(box, labels, values, fmt, color) {
+    const W = 600, H = 260, L = 55, R = 10, T = 10, B = 40;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' });
+    const max = niceMax(Math.max(0, ...values)), plotH = H - T - B, plotW = W - L - R;
+    for (let i = 0; i <= 4; i++) {
+        const y = T + plotH - (plotH * i / 4);
+        svg.append(el('line', { x1: L, x2: W - R, y1: y, y2: y, stroke: '#e2e8f0' }));
+        svg.append(el('text', { x: L - 6, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#64748b' }, fmt(max * i / 4)));
+    }
+    const n = values.length, slot = plotW / Math.max(n, 1), bw = Math.min(slot * 0.7, 48);
+    const step = Math.ceil(n / 8);
+    values.forEach((v, i) => {
+        const h = plotH * v / max, x = L + slot * i + (slot - bw) / 2;
+        const r = el('rect', { x, y: T + plotH - h, width: bw, height: Math.max(h, 0), fill: color, rx: 2 });
+        r.append(el('title', {}, `${labels[i]}: ${fmt(v)}`));
+        svg.append(r);
+        if (i % step === 0) svg.append(el('text', { x: x + bw / 2, y: H - B + 16, 'text-anchor': 'middle', 'font-size': 11, fill: '#64748b' }, labels[i]));
+    });
+    if (values.every(v => v === 0))
+        svg.append(el('text', { x: W / 2, y: T + plotH / 2, 'text-anchor': 'middle', class: 'chart-empty' }, 'No sales data yet'));
+    box.replaceChildren(svg);
+}
+
+const dataEl = document.getElementById('dashboard-data');
+if (dataEl) {
+    const d = JSON.parse(dataEl.textContent);
+    const fmt = v => v.toLocaleString(undefined, { maximumFractionDigits: 0 });
+    drawBars(document.getElementById('chart-daily'), d.daily.map(x => x.label), d.daily.map(x => x.sales), fmt, '#3b82f6');
+    drawBars(document.getElementById('chart-channel'), d.channels.map(x => x.channel), d.channels.map(x => x.sales), fmt, '#14213d');
+}
+
+// Confirm before submitting forms marked data-confirm.
+document.querySelectorAll('form[data-confirm]').forEach(f => f.addEventListener('submit', e => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
+
+// Remember which sidebar groups the user expanded or collapsed (a group holding the current page is always open).
+document.querySelectorAll('details.oms-group').forEach(d => {
+    const key = 'oms.nav.' + d.dataset.group, saved = localStorage.getItem(key);
+    if (saved === 'open') d.open = true;
+    else if (saved === 'closed' && !d.querySelector('.nav-link.active')) d.open = false;
+    d.addEventListener('toggle', () => localStorage.setItem(key, d.open ? 'open' : 'closed'));
+});
+
+// "Clear" next to a file input: empties the chooser and, when the form has a "clear current image" checkbox, ticks it.
+document.querySelectorAll('[data-clear-file]').forEach(b => b.addEventListener('click', () => {
+    const form = b.closest('form');
+    form.querySelector('input[type=file]').value = '';
+    const box = form.querySelector('input[name=RemoveImage][type=checkbox]');
+    if (box) box.checked = true;
+}));
