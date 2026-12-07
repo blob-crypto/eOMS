@@ -27,12 +27,11 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
     public async Task<IActionResult> OnPostAsync()
     {
         Company.CompanyId = (Company.CompanyId ?? "").Trim().ToUpperInvariant();
-        Company.CurrencyCode = (Company.CurrencyCode ?? "").Trim().ToUpperInvariant();
         ModelState.Remove("Company.CompanyId"); ModelState.Remove("Company.CurrencyCode");
         if (Company.CompanyId.Length == 0) ModelState.AddModelError("Company.CompanyId", "Company ID is required.");
         else if (Creating && !Regex.IsMatch(Company.CompanyId, "^[A-Z0-9._-]{1,50}$"))
             ModelState.AddModelError("Company.CompanyId", "Use letters, numbers, dot, dash or underscore (max 50).");
-        // Country is picked from tblCountry; the (disabled, unposted) country code is derived from it here.
+        // Country is picked from tblCountry; the (disabled, unposted) country and currency codes are derived from it here.
         Countries = await db.Countries.AsNoTracking().OrderBy(c => c.Country).ToListAsync();
         Company.Country = string.IsNullOrWhiteSpace(Company.Country) ? null : Company.Country.Trim();
         ModelState.Remove("Company.Country"); ModelState.Remove("Company.CountryCode");
@@ -43,7 +42,11 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
             if (hit != null) Company.CountryCode = hit.CountryCode;
             else ModelState.AddModelError("Company.Country", "Choose a country from the list.");
         }
-        if (Company.CurrencyCode.Length != 3) ModelState.AddModelError("Company.CurrencyCode", "Use a 3-letter currency code.");
+        // A country without a currency (or none chosen) keeps the stored one; a new company starts as SGD.
+        var currency = Countries.FirstOrDefault(c => c.Country == Company.Country)?.CurrencyCode;
+        if (currency is not { Length: 3 })
+            currency = (Creating ? null : await db.Companies.Where(c => c.CompanyId == Company.CompanyId).Select(c => c.CurrencyCode).FirstOrDefaultAsync()) ?? "SGD";
+        Company.CurrencyCode = currency;
         if (Creating && await db.Companies.AnyAsync(c => c.CompanyId == Company.CompanyId))
             ModelState.AddModelError("Company.CompanyId", "This Company ID is already used.");
         if (!ModelState.IsValid) return Page();

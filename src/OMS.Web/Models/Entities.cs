@@ -289,6 +289,9 @@ public class SalesHeader
     [MaxLength(50)] public string ShipmentDocID { get; set; } = "";
     public bool IsAWBCreated { get; set; }
     public int PickListPrintCount { get; set; }
+    /// <summary>Weights in kg, set when the order is saved: sum over lines of the item weight x BaseQuantity.</summary>
+    [Precision(18, 2)] public decimal TotalItemWeightKg { get; set; }
+    [Precision(18, 2)] public decimal TotalShipWeight { get; set; }
     [MaxLength(150), Display(Name = "Tracking URL")] public string TrackingURL { get; set; } = "";
     [MaxLength(150), Display(Name = "AWB path")] public string AWBPath { get; set; } = "";
     /// <summary>The last user action: "Insert SO" or "Edit SO".</summary>
@@ -313,6 +316,8 @@ public class SalesLine
     public int BaseQuantity { get; set; }
     [MaxLength(10)] public string? BaseUOM { get; set; }
     [Precision(18, 2)] public decimal UnitPrice { get; set; }
+    /// <summary>Quantity x UnitPrice, set when the order is saved.</summary>
+    [Precision(18, 2)] public decimal TotalPrice { get; set; }
 }
 
 /// <summary>Inventory movement log (tblItemLedger, created by hand). Every change to tblRemainingQuantity must add an entry here, in the same transaction.

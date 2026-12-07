@@ -24,7 +24,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
     public class InputModel
     {
         [MaxLength(50), Display(Name = "Store ID")] public string StoreId { get; set; } = "";
-        [MaxLength(100), Display(Name = "Store name")] public string? StoreName { get; set; }
+        [Required, MaxLength(100), Display(Name = "Store name")] public string? StoreName { get; set; }
     }
 
     private async Task LoadContextAsync()

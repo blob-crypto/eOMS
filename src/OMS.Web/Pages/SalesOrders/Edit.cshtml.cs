@@ -16,7 +16,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
     public List<string> Countries { get; private set; } = new();
     /// <summary>Active items of the current company with their available quantity (for the picker).</summary>
     public record UomOption(string Uom, int Factor);
-    public record ItemOption(string Id, string Name, string Uom, decimal Price, int Available, List<UomOption> Uoms);
+    public record ItemOption(string Id, string Name, string Uom, decimal Price, int Available, List<UomOption> Uoms, decimal WeightKg, decimal ShipWeightKg);
     public List<ItemOption> ItemOptions { get; private set; } = new();
     public string? OrderNo { get; private set; }
     /// <summary>The stored order (or a new one), for the fields users cannot edit.</summary>
@@ -66,10 +66,10 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
         var conversions = (await db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == cid).OrderBy(u => u.Factor).ToListAsync()).ToLookup(u => u.ItemId);
         // Only this company's own (active) items can be picked.
         ItemOptions = (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.IsActive).OrderBy(i => i.ItemId)
-            .Select(i => new { i.ItemId, i.Name, i.UOM, i.RSP }).ToListAsync())
+            .Select(i => new { i.ItemId, i.Name, i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg }).ToListAsync())
             // Units an item can be ordered in: its base unit (factor 1) and its own tblItemUOM conversions.
             .Select(i => new ItemOption(i.ItemId, i.Name, i.UOM, i.RSP, stock.GetValueOrDefault(i.ItemId),
-                conversions[i.ItemId].Select(u => new UomOption(u.UOM, u.Factor)).Prepend(new UomOption(i.UOM, 1)).ToList())).ToList();
+                conversions[i.ItemId].Select(u => new UomOption(u.UOM, u.Factor)).Prepend(new UomOption(i.UOM, 1)).ToList(), i.WeightKg, i.ShipmentWeightKg)).ToList();
     }
 
     public async Task<IActionResult> OnGetAsync(string? id)
@@ -114,7 +114,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
         if (string.IsNullOrEmpty(Input.WebStoreId) || WebStoreOptions.All(w => w.WebStoreId != Input.WebStoreId))
             ModelState.AddModelError("Input.WebStoreId", "Choose one of this company's web stores.");
         Input.OrderDate ??= DateTime.Today;
-        if (!string.IsNullOrEmpty(Input.LocationId) && !LocationOptions.Contains(Input.LocationId))
+        if (string.IsNullOrEmpty(Input.LocationId) || !LocationOptions.Contains(Input.LocationId))
             ModelState.AddModelError("Input.LocationId", "Choose a location of this company's stores.");
 
         // Customer: either a Ship-To of this company (its details are copied) or an ad hoc address typed in.
@@ -124,10 +124,20 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
             shipTo = ShipToOptions.FirstOrDefault(s => s.ShipToId == Input.ShipToId);
             if (shipTo == null) ModelState.AddModelError("Input.ShipToId", "Choose a Ship-To, or tick Ad hoc to enter the address manually.");
         }
-        else
+
+        // Compulsory customer fields, whether typed in (ad hoc) or copied from the Ship-To.
+        if (Input.IsAdHoc || shipTo != null)
         {
-            if (string.IsNullOrWhiteSpace(Input.CustomerName)) ModelState.AddModelError("Input.CustomerName", "Customer name is required for an ad hoc order.");
-            if (string.IsNullOrWhiteSpace(Input.Address1)) ModelState.AddModelError("Input.Address1", "Address line 1 is required for an ad hoc order.");
+            foreach (var (field, label, value) in new[]
+            {
+                ("CustomerName", "Customer name", shipTo != null ? shipTo.Name : Input.CustomerName),
+                ("Address1", "Address line 1", shipTo != null ? shipTo.Address1 : Input.Address1),
+                ("PostalCode", "Postal code", shipTo != null ? shipTo.PostalCode : Input.PostalCode),
+                ("Country", "Country", shipTo != null ? shipTo.Country : Input.Country)
+            })
+                if (string.IsNullOrWhiteSpace(value))
+                    ModelState.AddModelError("Input." + field, shipTo == null ? $"{label} is required."
+                        : $"Ship-To {shipTo.ShipToId} has no {label.ToLowerInvariant()}. Add it under Setup → Ship-To, or tick Ad hoc.");
         }
 
         // Blank rows are ignored; every other row needs one of this company's items and a positive quantity.
@@ -145,6 +155,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
             if (l.Quantity is null or < 1) ModelState.AddModelError("", $"Line {n}: quantity must be at least 1.");
             else if (unit != null && (long)l.Quantity.Value * unit.Factor > int.MaxValue) ModelState.AddModelError("", $"Line {n}: quantity is too large.");
             if (l.UnitPrice is < 0) ModelState.AddModelError("", $"Line {n}: price cannot be negative.");
+            else if (unit != null && l.Quantity is > 0 && (l.UnitPrice ?? it.Price * unit.Factor) > 9_999_999_999_999_999m / l.Quantity.Value) ModelState.AddModelError("", $"Line {n}: the line total is too large.");
         }
         if (!ModelState.IsValid) return Page();
 
@@ -174,11 +185,19 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
         {
             var it = items[l.ItemId!];
             var factor = it.Uoms.First(u => u.Uom == l.UOM).Factor;
+            var price = Math.Round(l.UnitPrice ?? it.Price * factor, 2);   // a typed price wins; RSP is per base unit
             return new SalesLine
             {
                 CompanyId = cid, OrderNo = orderNo, LineNumber = no, ItemId = it.Id, ItemName = it.Name, UOM = l.UOM, Quantity = l.Quantity!.Value,
-                BaseUOM = it.Uom, BaseQuantity = l.Quantity.Value * factor, UnitPrice = Math.Round(l.UnitPrice ?? it.Price * factor, 2)   // RSP is per base unit
+                BaseUOM = it.Uom, BaseQuantity = l.Quantity.Value * factor, UnitPrice = price, TotalPrice = price * l.Quantity.Value
             };
+        }
+
+        // Item weights are per base unit, so each line weighs weight x BaseQuantity.
+        void Weigh(SalesHeader h, List<SalesLine> saved)
+        {
+            h.TotalItemWeightKg = saved.Sum(l => items[l.ItemId].WeightKg * l.BaseQuantity);
+            h.TotalShipWeight = saved.Sum(l => items[l.ItemId].ShipWeightKg * l.BaseQuantity);
         }
 
         if (existing != null)
@@ -187,7 +206,9 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
             existing.ActionTaken = "Edit SO";
             db.SalesLines.RemoveRange(existing.Lines);   // the line set is replaced
             var no = 0;
-            foreach (var l in lines) db.SalesLines.Add(NewLine(existing.OrderNo, ++no, l));
+            var replaced = lines.Select(l => NewLine(existing.OrderNo, ++no, l)).ToList();
+            db.SalesLines.AddRange(replaced);
+            Weigh(existing, replaced);
             await db.SaveChangesAsync();
             TempData["Message"] = $"Sales order {existing.OrderNo} updated.";
             return RedirectToPage("View", new { id = existing.OrderNo });
@@ -200,6 +221,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
             Fill(h);
             var no = 0;
             foreach (var l in lines) h.Lines.Add(NewLine(orderNo, ++no, l));
+            Weigh(h, h.Lines);
             db.SalesHeaders.Add(h);
             try { await db.SaveChangesAsync(); }
             catch (DbUpdateException) when (attempt < 3) { db.ChangeTracker.Clear(); continue; }   // someone else took this number: try the next

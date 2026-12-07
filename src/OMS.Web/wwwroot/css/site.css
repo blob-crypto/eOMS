@@ -99,3 +99,11 @@ h1 .nav-icon { width: 1.5rem; height: 1.5rem; margin-right: .5rem; vertical-alig
 .badge-portal-shopify { background: #ffc107; color: #212529; }
 .badge-portal-woocommerce { background: #7f54b3; color: #fff; }
 .badge-portal-zalora { background: #343a40; color: #fff; }
+
+/* Read-only field: looks filled in and locked, unlike the white editable boxes. */
+.oms-locked { cursor: not-allowed; }
+.oms-locked .input-group-text, .oms-locked .form-control { background: #e9ecef; border-style: dashed; color: #64748b; cursor: not-allowed; }
+.oms-locked .form-control:focus { box-shadow: none; border-color: var(--bs-border-color); }
+
+/* Marks a compulsory field. */
+.oms-req::after { content: " *"; color: #dc3545; font-weight: 700; }

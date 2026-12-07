@@ -7,11 +7,12 @@
 <form method="post" data-so-form>
     <input type="hidden" asp-for="Creating" />
     <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+    <partial name="_RequiredNote" />
     <div class="oms-card p-4 mb-3">
         <h2 class="h6 mb-3">Order</h2>
         <div class="row g-3">
             <div class="col-md-4">
-                <label asp-for="Input.WebStoreId" class="form-label"></label>
+                <label asp-for="Input.WebStoreId" class="form-label oms-req"></label>
                 <select asp-for="Input.WebStoreId" class="form-select">
                     <option value="">(select a web store)</option>
                     @foreach (var w in Model.WebStoreOptions) { <option value="@w.WebStoreId" selected="@(w.WebStoreId == Model.Input.WebStoreId)">@w.WebStoreId - @w.Portal (store @w.StoreId)</option> }
@@ -28,7 +29,7 @@
         <h2 class="h6 mb-3">Customer and delivery address</h2>
         <div class="row g-3">
             <div class="col-md-6">
-                <label asp-for="Input.ShipToId" class="form-label"></label>
+                <label asp-for="Input.ShipToId" class="form-label oms-req" data-so-shipto-label></label>
                 <select asp-for="Input.ShipToId" class="form-select" data-so-shipto>
                     <option value="">(select a Ship-To)</option>
                     @foreach (var s in Model.ShipToOptions) { <option value="@s.ShipToId" selected="@(s.ShipToId == Model.Input.ShipToId)">@s.ShipToId - @s.Name</option> }
@@ -40,32 +41,42 @@
                 <input asp-for="Input.IsAdHoc" class="form-check-input" data-so-adhoc />
                 <label asp-for="Input.IsAdHoc" class="form-check-label"></label>
             </div></div>
-            <div class="col-md-4"><label asp-for="Input.CustomerName" class="form-label"></label><input asp-for="Input.CustomerName" class="form-control" data-so-addr="name" /><span asp-validation-for="Input.CustomerName" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="Input.CustomerName" class="form-label oms-req"></label><input asp-for="Input.CustomerName" class="form-control" data-so-addr="name" /><span asp-validation-for="Input.CustomerName" class="text-danger small"></span></div>
             <div class="col-md-4"><label asp-for="Input.Phone" class="form-label"></label><input asp-for="Input.Phone" class="form-control" data-so-addr="phone" /></div>
             <div class="col-md-4"><label asp-for="Input.Email" class="form-label"></label><input asp-for="Input.Email" class="form-control" data-so-addr="email" /></div>
-            <div class="col-md-6"><label asp-for="Input.Address1" class="form-label"></label><input asp-for="Input.Address1" class="form-control" data-so-addr="address1" /><span asp-validation-for="Input.Address1" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Input.Address1" class="form-label oms-req"></label><input asp-for="Input.Address1" class="form-control" data-so-addr="address1" /><span asp-validation-for="Input.Address1" class="text-danger small"></span></div>
             <div class="col-md-6"><label asp-for="Input.Address2" class="form-label"></label><input asp-for="Input.Address2" class="form-control" data-so-addr="address2" /></div>
             <div class="col-md-3"><label asp-for="Input.City" class="form-label"></label><input asp-for="Input.City" class="form-control" data-so-addr="city" /></div>
             <div class="col-md-3"><label asp-for="Input.State" class="form-label"></label><input asp-for="Input.State" class="form-control" data-so-addr="state" /></div>
-            <div class="col-md-3"><label asp-for="Input.PostalCode" class="form-label"></label><input asp-for="Input.PostalCode" class="form-control" data-so-addr="postalCode" /></div>
-            <div class="col-md-3"><label asp-for="Input.Country" class="form-label"></label><input asp-for="Input.Country" class="form-control" list="so-countries" data-so-addr="country" /><datalist id="so-countries">@foreach (var c in Model.Countries) { <option value="@c"></option> }</datalist></div>
+            <div class="col-md-3"><label asp-for="Input.PostalCode" class="form-label oms-req"></label><input asp-for="Input.PostalCode" class="form-control" data-so-addr="postalCode" /><span asp-validation-for="Input.PostalCode" class="text-danger small"></span></div>
+            <div class="col-md-3"><label asp-for="Input.Country" class="form-label oms-req"></label><input asp-for="Input.Country" class="form-control" list="so-countries" data-so-addr="country" /><span asp-validation-for="Input.Country" class="text-danger small"></span><datalist id="so-countries">@foreach (var c in Model.Countries) { <option value="@c"></option> }</datalist></div>
         </div>
     </div>
     <div class="oms-card p-4 mb-3">
         <h2 class="h6 mb-3">Shipping</h2>
         <div class="row g-3">
             <div class="col-md-4">
-                <label asp-for="Input.LocationId" class="form-label"></label>
+                <label asp-for="Input.LocationId" class="form-label oms-req"></label>
                 <select asp-for="Input.LocationId" class="form-select">
-                    <option value="">(none)</option>
+                    <option value="">(select a location)</option>
                     @foreach (var l in Model.LocationOptions) { <option value="@l" selected="@(l == Model.Input.LocationId)">@l</option> }
                 </select>
                 <span asp-validation-for="Input.LocationId" class="text-danger small"></span>
+                @if (Model.LocationOptions.Count == 0) { <div class="form-text">No store of this company has a location yet. Assign one under Setup &rarr; Stores.</div> }
             </div>
             <div class="col-md-4"><label asp-for="Input.CarrierName" class="form-label"></label><input asp-for="Input.CarrierName" class="form-control" /></div>
             <div class="col-md-4"><label asp-for="Input.PackageTrackingNo" class="form-label"></label><input asp-for="Input.PackageTrackingNo" class="form-control" /></div>
-            <div class="col-md-6"><label class="form-label">Tracking URL</label><input class="form-control" value="@Model.Order.TrackingURL" readonly /></div>
-            <div class="col-md-6"><label class="form-label">AWB path</label><input class="form-control" value="@Model.Order.AWBPath" readonly /></div>
+            @* Read-only fields: grey, dashed and padlocked. No name attribute, so they are never posted. *@
+            @foreach (var (id, label, value) in new[] { ("so-tracking-url", "Tracking URL", Model.Order.TrackingURL), ("so-awb-path", "AWB path", Model.Order.AWBPath) })
+            {
+                <div class="col-md-6">
+                    <label for="@id" class="form-label text-muted">@label <span class="small">(read-only)</span></label>
+                    <div class="input-group oms-locked" title="Filled by the system; you cannot edit it">
+                        <span class="input-group-text">@Html.Raw(NavIcons.Svg("lock"))</span>
+                        <input id="@id" class="form-control" value="@value" placeholder="Filled by the system" readonly tabindex="-1" />
+                    </div>
+                </div>
+            }
         </div>
     </div>
     <div class="oms-card p-4 mb-3">
@@ -75,7 +86,7 @@
             @foreach (var i in Model.ItemOptions) { <option value="@i.Id" label="@i.Name - available @i.Available.ToString("N0") @i.Uom"></option> }
         </datalist>
         <div class="table-responsive"><table class="table align-middle mb-2">
-            <thead><tr><th style="width:18%">Item ID</th><th>Name</th><th class="text-end" style="width:105px">Available</th><th style="width:100px">Qty</th><th style="width:105px">UOM</th><th class="text-end" style="width:105px">Base qty</th><th style="width:120px">Price (@cur)</th><th class="text-end" style="width:110px">Amount</th><th style="width:44px"></th></tr></thead>
+            <thead><tr><th style="width:18%" class="oms-req">Item ID</th><th>Name</th><th class="text-end" style="width:105px">Available</th><th style="width:100px" class="oms-req">Qty</th><th style="width:105px">UOM</th><th class="text-end" style="width:105px">Base qty</th><th style="width:120px">Price (@cur)</th><th class="text-end" style="width:110px">Amount</th><th style="width:44px"></th></tr></thead>
             <tbody data-so-lines></tbody>
             <tfoot><tr class="fw-semibold"><td colspan="7" class="text-end">Total</td><td class="text-end" data-so-total>0.00</td><td></td></tr></tfoot>
         </table></div>

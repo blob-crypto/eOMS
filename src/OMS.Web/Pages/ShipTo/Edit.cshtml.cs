@@ -27,11 +27,11 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
         [MaxLength(150), Display(Name = "Contact person")] public string? ContactPerson { get; set; }
         [EmailAddress, MaxLength(150)] public string? Email { get; set; }
         [MaxLength(50)] public string? Phone { get; set; }
-        [MaxLength(300), Display(Name = "Address line 1")] public string? Address1 { get; set; }
+        [Required, MaxLength(300), Display(Name = "Address line 1")] public string? Address1 { get; set; }
         [MaxLength(300), Display(Name = "Address line 2")] public string? Address2 { get; set; }
         [MaxLength(100)] public string? City { get; set; }
         [MaxLength(100)] public string? State { get; set; }
-        [MaxLength(20), Display(Name = "Postal code")] public string? PostalCode { get; set; }
+        [Required, MaxLength(20), Display(Name = "Postal code")] public string? PostalCode { get; set; }
         [MaxLength(100)] public string? Country { get; set; }
         public string? CountryCode { get; set; }
     }
@@ -75,6 +75,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
             if (hit != null) Input.CountryCode = hit.CountryCode;
             else ModelState.AddModelError("Input.Country", "Choose a country from the list.");
         }
+        else ModelState.AddModelError("Input.Country", "Country is required.");
 
         Models.ShipTo? s = null;
         if (!Creating)

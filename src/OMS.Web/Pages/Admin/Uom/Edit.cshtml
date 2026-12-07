@@ -4,10 +4,11 @@
 <h1 class="h4 mb-3">@ViewData["Title"]</h1>
 <form method="post" class="oms-card p-4" style="max-width:620px">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    @if (Model.Creating) { <partial name="_RequiredNote" /> }
     <input type="hidden" asp-for="Creating" />
     <div class="row g-3">
         <div class="col-md-4">
-            <label asp-for="Input.UOM" class="form-label"></label>
+            <label asp-for="Input.UOM" class="form-label @(Model.Creating ? "oms-req" : null)"></label>
             @if (Model.Creating) { <input asp-for="Input.UOM" class="form-control text-uppercase" maxlength="10" /> } else { <input asp-for="Input.UOM" class="form-control" readonly /> }
             <span asp-validation-for="Input.UOM" class="text-danger small"></span>
         </div>

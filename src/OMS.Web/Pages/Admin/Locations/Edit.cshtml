@@ -4,14 +4,15 @@
 <h1 class="h4 mb-3">@ViewData["Title"]</h1>
 <form method="post" class="oms-card p-4" style="max-width:760px">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <partial name="_RequiredNote" />
     <input type="hidden" asp-for="Creating" />
     <div class="row g-3">
         <div class="col-md-4">
-            <label asp-for="Input.LocationId" class="form-label"></label>
+            <label asp-for="Input.LocationId" class="form-label @(Model.Creating ? "oms-req" : null)"></label>
             @if (Model.Creating) { <input asp-for="Input.LocationId" class="form-control text-uppercase" maxlength="50" /> } else { <input asp-for="Input.LocationId" class="form-control" readonly /> }
             <span asp-validation-for="Input.LocationId" class="text-danger small"></span>
         </div>
-        <div class="col-md-8"><label asp-for="Input.LocationName" class="form-label"></label><input asp-for="Input.LocationName" class="form-control" /><span asp-validation-for="Input.LocationName" class="text-danger small"></span></div>
+        <div class="col-md-8"><label asp-for="Input.LocationName" class="form-label oms-req"></label><input asp-for="Input.LocationName" class="form-control" /><span asp-validation-for="Input.LocationName" class="text-danger small"></span></div>
         <div class="col-12"><label asp-for="Input.Description" class="form-label"></label><textarea asp-for="Input.Description" class="form-control" rows="2"></textarea></div>
     </div>
     <div class="d-flex gap-2 mt-3"><button class="btn btn-primary">Save</button><a asp-page="Index" class="btn btn-outline-secondary">Cancel</a>

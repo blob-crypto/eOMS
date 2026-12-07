@@ -36,7 +36,7 @@ public class IndexModel(AppDbContext db, CurrentUserContext cu) : PageModel
             .Select(h => new
             {
                 h.OrderNo, h.OrderDate, h.WebStoreId, h.ExternalOrderNo, h.CustomerName, h.Status,
-                Lines = h.Lines.Count, Qty = h.Lines.Sum(l => (int?)l.Quantity) ?? 0, Amount = h.Lines.Sum(l => (decimal?)(l.Quantity * l.UnitPrice)) ?? 0m
+                Lines = h.Lines.Count, Qty = h.Lines.Sum(l => (int?)l.Quantity) ?? 0, Amount = h.Lines.Sum(l => (decimal?)l.TotalPrice) ?? 0m
             }).ToPagedAsync(pageNo, pageSize);
         Pager = pager;
         var portals = WebStoreOptions.ToDictionary(w => w.WebStoreId, w => w.Portal);

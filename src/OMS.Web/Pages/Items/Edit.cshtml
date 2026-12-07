@@ -5,6 +5,7 @@
 <div class="text-muted small mb-3">@Model.Company.Name@if (Model.UpdatedOn != null) { <text> · Last updated @Model.UpdatedOn.Value.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(Model.UpdatedBy) ? " by " + Model.UpdatedBy : "")</text> }</div>
 <form method="post" enctype="multipart/form-data">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <partial name="_RequiredNote" />
     <input type="hidden" asp-for="Creating" />
     <div class="row g-3">
         <div class="col-lg-8">
@@ -12,17 +13,17 @@
                 <h2 class="h6 mb-3">Details</h2>
                 <div class="row g-3">
                     <div class="col-md-4">
-                        <label asp-for="Input.ItemId" class="form-label"></label>
+                        <label asp-for="Input.ItemId" class="form-label @(Model.Creating ? "oms-req" : null)"></label>
                         @if (Model.Creating) { <input asp-for="Input.ItemId" class="form-control text-uppercase" maxlength="50" /> } else { <input asp-for="Input.ItemId" class="form-control" readonly /> }
                         <span asp-validation-for="Input.ItemId" class="text-danger small"></span>
                     </div>
-                    <div class="col-md-8"><label asp-for="Input.Name" class="form-label"></label><input asp-for="Input.Name" class="form-control" /><span asp-validation-for="Input.Name" class="text-danger small"></span></div>
+                    <div class="col-md-8"><label asp-for="Input.Name" class="form-label oms-req"></label><input asp-for="Input.Name" class="form-control" /><span asp-validation-for="Input.Name" class="text-danger small"></span></div>
                     <div class="col-12"><label asp-for="Input.Description1" class="form-label"></label><textarea asp-for="Input.Description1" class="form-control" rows="2"></textarea></div>
                     <div class="col-12"><label asp-for="Input.Description2" class="form-label"></label><textarea asp-for="Input.Description2" class="form-control" rows="2"></textarea></div>
-                    <div class="col-md-3"><label asp-for="Input.Barcode" class="form-label"></label><input asp-for="Input.Barcode" class="form-control" required maxlength="50" /><span asp-validation-for="Input.Barcode" class="text-danger small"></span></div>
+                    <div class="col-md-3"><label asp-for="Input.Barcode" class="form-label oms-req"></label><input asp-for="Input.Barcode" class="form-control" required maxlength="50" /><span asp-validation-for="Input.Barcode" class="text-danger small"></span></div>
                     <div class="col-md-3"><label asp-for="Input.Category" class="form-label"></label><input asp-for="Input.Category" class="form-control" list="categories" /><datalist id="categories">@foreach (var c in Model.Categories) { <option value="@c"></option> }</datalist></div>
                     <div class="col-md-3"><label asp-for="Input.Brand" class="form-label"></label><input asp-for="Input.Brand" class="form-control" /></div>
-                    <div class="col-md-3"><label asp-for="Input.UOM" class="form-label"></label><select asp-for="Input.UOM" class="form-select">@foreach (var u in Model.Uoms) { <option value="@u">@u</option> }</select><span asp-validation-for="Input.UOM" class="text-danger small"></span></div>
+                    <div class="col-md-3"><label asp-for="Input.UOM" class="form-label oms-req"></label><select asp-for="Input.UOM" class="form-select">@foreach (var u in Model.Uoms) { <option value="@u">@u</option> }</select><span asp-validation-for="Input.UOM" class="text-danger small"></span></div>
                 </div>
             </div>
             <div class="oms-card p-4 mb-3">

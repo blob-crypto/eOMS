@@ -98,10 +98,15 @@ document.querySelectorAll('[data-nav-toggle]').forEach(b => b.addEventListener('
 }));
 
 // Country select: show the chosen country's code (data-code of the option) in the disabled input whose id is in data-country-select.
+// With data-currency-target, picking a country also shows the option's data-currency in that (disabled) input.
 document.querySelectorAll('select[data-country-select]').forEach(s => {
     const out = document.getElementById(s.dataset.countrySelect);
     const sync = () => { if (out) out.value = s.selectedOptions[0]?.dataset.code || ''; };
-    s.addEventListener('change', sync);
+    s.addEventListener('change', () => {
+        sync();
+        const money = document.getElementById(s.dataset.currencyTarget), code = s.selectedOptions[0]?.dataset.currency;
+        if (money) money.value = code || money.defaultValue;   // no currency for the country: the stored one stays
+    });
 });
 
 // Sales order entry: item rows with available quantity, price and amount.
@@ -202,6 +207,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
     const addr = [...form.querySelectorAll('[data-so-addr]')];
     function syncCustomer(fill) {
         const manual = adhoc.checked;
+        form.querySelector('[data-so-shipto-label]').classList.toggle('oms-req', !manual);   // not needed for an ad hoc address
         shipSel.disabled = manual;
         addr.forEach(f => { f.readOnly = !manual; });
         if (!manual && fill) {
@@ -301,6 +307,7 @@ function omsDraftForm(form, discardForm, status, allLines) {
             if (it && !it.expiry) exp.value = '';
         }
         exp.disabled = dir === '-' || !!(it && !it.expiry);
+        exp.parentElement.classList.toggle('oms-req', dir === '+' && !!it?.expiry);
         ref.readOnly = dir === '-';
         $(tr, '.adj-uom').textContent = it ? it.uom : '';
         $(tr, '.adj-name').textContent = it ? it.name : ($(tr, '.adj-item').value.trim() ? 'Not an item of this company' : '');
@@ -312,7 +319,7 @@ function omsDraftForm(form, discardForm, status, allLines) {
         tr.innerHTML = '<td><input class="form-control form-control-sm adj-item" list="adj-items" autocomplete="off" /><div class="small adj-name"></div></td>' +
             '<td><select class="form-select form-select-sm adj-dir"><option value="+">Increase</option><option value="-">Decrease</option></select></td>' +
             '<td><select class="form-select form-select-sm adj-place"></select><input class="form-control form-control-sm mt-1 adj-lot" maxlength="50" placeholder="Lot no (blank = new lot)" /></td>' +
-            '<td><input type="date" class="form-control form-control-sm adj-exp" /></td>' +
+            '<td><div class="d-flex align-items-center gap-1"><input type="date" class="form-control form-control-sm adj-exp" /></div></td>' +
             '<td><input class="form-control form-control-sm adj-ref" maxlength="50" /></td>' +
             '<td><div class="input-group input-group-sm"><input type="number" min="1" step="1" class="form-control adj-qty" /><span class="input-group-text adj-uom"></span></div></td>' +
             '<td><input class="form-control form-control-sm adj-remarks" maxlength="50" /></td>' +

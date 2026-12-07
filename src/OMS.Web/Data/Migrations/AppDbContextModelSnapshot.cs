@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207125820_RenameShipmentCarrier";
+    public override string LastMigrationId => "20261207132351_SalesLineTotalPrice";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1067,6 +1067,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(20)")
                     .HasDefaultValue("");
 
+                b.Property<decimal>("TotalItemWeightKg")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)")
+                    .HasDefaultValue(0m);
+
+                b.Property<decimal>("TotalShipWeight")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)")
+                    .HasDefaultValue(0m);
+
                 b.Property<string>("TrackingURL")
                     .IsRequired()
                     .HasMaxLength(150)
@@ -1130,6 +1140,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Quantity")
                     .HasColumnType("int")
                     .HasDefaultValue(0);
+
+                b.Property<decimal>("TotalPrice")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)")
+                    .HasDefaultValue(0m);
 
                 b.Property<string>("UOM")
                     .HasMaxLength(10)
