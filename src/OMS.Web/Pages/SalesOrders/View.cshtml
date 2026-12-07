@@ -1,11 +1,11 @@
 @page "{id}"
 @model OMS.Web.Pages.SalesOrders.ViewModel
-@{ ViewData["Title"] = "Sales order " + Model.Order.OrderNo; var o = Model.Order; var cur = Model.Company.CurrencyCode;
+@{ ViewData["Title"] = "Sales order " + Model.Order.DocumentNo; var o = Model.Order; var cur = Model.Company.CurrencyCode;
    var addr = string.Join(", ", new[] { o.Address1, o.Address2, o.City, o.State, o.Country, o.PostalCode }.Where(x => !string.IsNullOrWhiteSpace(x)));
    string Show(string v) => string.IsNullOrEmpty(v) ? "-" : v; }
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <div><h1 class="h4 mb-0">@o.OrderNo <span class="badge @(o.Status == "OPEN" ? "text-bg-success" : "text-bg-secondary") fs-6 align-middle">@o.Status</span></h1><div class="text-muted small">@Model.Company.Name · last updated @o.UpdatedOn.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(o.UpdatedBy) ? " by " + o.UpdatedBy : "")</div></div>
-    <div class="d-flex gap-2">@if (o.Status == "OPEN") { <a asp-page="Edit" asp-route-id="@o.OrderNo" class="btn btn-primary btn-sm">Edit</a> }<a asp-page="Index" class="btn btn-outline-secondary btn-sm">Back to list</a></div>
+    <div><h1 class="h4 mb-0">@o.DocumentNo <span class="badge @(o.Status == "OPEN" ? "text-bg-success" : "text-bg-secondary") fs-6 align-middle">@o.Status</span></h1><div class="text-muted small">@Model.Company.Name · last updated @o.UpdatedOn.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(o.UpdatedBy) ? " by " + o.UpdatedBy : "")</div></div>
+    <div class="d-flex gap-2">@if (o.Status == "OPEN") { <a asp-page="Edit" asp-route-id="@o.DocumentNo" class="btn btn-primary btn-sm">Edit</a> }<a asp-page="Index" class="btn btn-outline-secondary btn-sm">Back to list</a></div>
 </div>
 @if (TempData["Message"] is string msg) { <div class="alert alert-success py-2">@msg</div> }
 @if (TempData["Error"] is string err) { <div class="alert alert-danger py-2">@err</div> }
@@ -38,9 +38,9 @@
 <table class="table mb-0 align-middle">
     <thead><tr><th>#</th><th>Item ID</th><th>Name</th><th class="text-end">Qty</th><th>UOM</th><th class="text-end">Base qty</th><th class="text-end">Unit price (@cur)</th><th class="text-end">Total price (@cur)</th></tr></thead>
     <tbody>
-    @foreach (var l in o.Lines.OrderBy(x => x.LineNumber))
+    @foreach (var l in o.Lines.OrderBy(x => x.DocumentLineNo))
     {
-        <tr><td>@l.LineNumber</td><td class="fw-semibold">@l.ItemId</td><td>@l.ItemName</td><td class="text-end">@l.Quantity.ToString("N0")</td><td>@l.UOM</td><td class="text-end">@l.BaseQuantity.ToString("N0") @l.BaseUOM</td><td class="text-end">@l.UnitPrice.ToString("N2")</td><td class="text-end">@l.TotalPrice.ToString("N2")</td></tr>
+        <tr><td>@l.DocumentLineNo</td><td class="fw-semibold">@l.ItemId</td><td>@l.ItemName</td><td class="text-end">@l.Quantity.ToString("N0")</td><td>@l.UOM</td><td class="text-end">@l.BaseQuantity.ToString("N0") @l.BaseUOM</td><td class="text-end">@l.UnitPrice.ToString("N2")</td><td class="text-end">@l.TotalPrice.ToString("N2")</td></tr>
     }
     </tbody>
     <tfoot><tr class="fw-semibold"><td colspan="3" class="text-end">Total</td><td class="text-end">@o.Lines.Sum(l => l.Quantity).ToString("N0")</td><td></td><td class="text-end">@o.Lines.Sum(l => l.BaseQuantity).ToString("N0")</td><td></td><td class="text-end">@o.Lines.Sum(l => l.TotalPrice).ToString("N2")</td></tr></tfoot>

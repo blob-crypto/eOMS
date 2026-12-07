@@ -32,7 +32,7 @@ public class TransferLine
     public string? Remarks { get; set; }
 }
 
-/// <summary>The only place that changes stock: tblRemainingQuantity and tblItemLedger are written together in one transaction.</summary>
+/// <summary>The only place that changes stock: tblQuantityRemaining and tblItemLedger are written together in one transaction.</summary>
 public class InventoryService(AppDbContext db)
 {
     private static readonly DateTime NoExpiry = new(1900, 1, 1);

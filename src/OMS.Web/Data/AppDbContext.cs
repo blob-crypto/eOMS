@@ -43,13 +43,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<ShipTo>().ToTable("tblCompanyShipTo");
         b.Entity<CompanyStore>().ToTable("tblCompanyStore").HasKey(s => s.StoreId);
         b.Entity<CompanyWebStore>().ToTable("tblCompanyWebStore").HasKey(s => s.WebStoreId);
-        b.Entity<RemainingQuantity>().ToTable("tblRemainingQuantity").HasKey(x => new { x.CompanyId, x.ItemId, x.LocationId, x.BinCode, x.LotNo });
+        b.Entity<RemainingQuantity>().ToTable("tblQuantityRemaining").HasKey(x => new { x.CompanyId, x.ItemId, x.LocationId, x.BinCode, x.LotNo });
         b.Entity<ItemLedger>().ToTable("tblItemLedger").HasKey(x => x.LedgerId);
-        b.Entity<SalesHeader>().ToTable("tblSalesHeader").HasKey(x => new { x.CompanyId, x.OrderNo });
+        b.Entity<SalesHeader>().ToTable("tblSalesHeader").HasKey(x => new { x.CompanyId, x.DocumentNo });
         b.Entity<SalesHeader>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<SalesHeader>().HasOne<CompanyWebStore>().WithMany().HasForeignKey(x => x.WebStoreId).OnDelete(DeleteBehavior.Restrict);
-        b.Entity<SalesLine>().ToTable("tblSalesLine").HasKey(x => new { x.CompanyId, x.OrderNo, x.LineNumber });
-        b.Entity<SalesLine>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.OrderNo }).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<SalesLine>().ToTable("tblSalesLine").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
+        b.Entity<SalesLine>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.DocumentNo }).OnDelete(DeleteBehavior.Cascade);
         b.Entity<SalesLine>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemId }).OnDelete(DeleteBehavior.Restrict);
         // Friendlier names for the Identity tables.
         b.Entity<ApplicationUser>().ToTable("tblUser");

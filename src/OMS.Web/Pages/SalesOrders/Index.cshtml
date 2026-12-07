@@ -7,7 +7,7 @@
 </div>
 @if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
 <form method="get" class="row g-2 mb-3">
-    <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search order no, external document no or customer" /></div>
+    <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search document no, external document no or customer" /></div>
     <div class="col-md-3">
         <select name="webStore" class="form-select form-select-sm">
             <option value="">All web stores</option>
@@ -18,12 +18,12 @@
 </form>
 <div class="oms-card">
 <table class="table table-hover mb-0 align-middle">
-    <thead><tr><th>Order No</th><th>Date</th><th>Web Store</th><th>Customer</th><th class="text-end">Lines</th><th class="text-end">Qty</th><th class="text-end">Amount (@cur)</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th>Document No</th><th>Date</th><th>Web Store</th><th>Customer</th><th class="text-end">Lines</th><th class="text-end">Qty</th><th class="text-end">Amount (@cur)</th><th>Status</th><th></th></tr></thead>
     <tbody>
     @foreach (var o in Model.Items)
     {
         <tr>
-            <td class="fw-semibold"><a asp-page="View" asp-route-id="@o.OrderNo" class="text-decoration-none">@o.OrderNo</a>@if (!string.IsNullOrEmpty(o.ExternalOrderNo)) { <div class="text-muted small">@o.ExternalOrderNo</div> }</td>
+            <td class="fw-semibold"><a asp-page="View" asp-route-id="@o.DocumentNo" class="text-decoration-none">@o.DocumentNo</a>@if (!string.IsNullOrEmpty(o.ExternalOrderNo)) { <div class="text-muted small">@o.ExternalOrderNo</div> }</td>
             <td>@o.OrderDate.ToString("d MMM yyyy")</td>
             <td>@o.WebStoreId @if (!string.IsNullOrEmpty(o.Portal)) { <span class="badge text-bg-light border">@o.Portal</span> }</td>
             <td>@o.CustomerName</td>
@@ -32,10 +32,10 @@
             <td class="text-end">@o.Amount.ToString("N2")</td>
             <td><span class="badge @(o.Status == "OPEN" ? "text-bg-success" : "text-bg-secondary")">@o.Status</span></td>
             <td class="text-end text-nowrap">
-                <a asp-page="View" asp-route-id="@o.OrderNo" class="btn btn-sm btn-outline-primary">View</a>
+                <a asp-page="View" asp-route-id="@o.DocumentNo" class="btn btn-sm btn-outline-primary">View</a>
                 @if (o.Status == "OPEN")
                 {
-                    <form method="post" asp-page-handler="Delete" asp-route-id="@o.OrderNo" class="d-inline" data-confirm="Permanently delete sales order '@o.OrderNo'? This cannot be undone.">
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@o.DocumentNo" class="d-inline" data-confirm="Permanently delete sales order '@o.DocumentNo'? This cannot be undone.">
                         <button class="btn btn-sm btn-outline-danger">Delete</button>
                     </form>
                 }

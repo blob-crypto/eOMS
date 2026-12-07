@@ -1,7 +1,7 @@
 @page "{id?}"
 @model OMS.Web.Pages.SalesOrders.EditModel
 @using System.Text.Json
-@{ ViewData["Title"] = Model.Creating ? "New sales order" : "Edit sales order " + Model.OrderNo; var cur = Model.Company.CurrencyCode; }
+@{ ViewData["Title"] = Model.Creating ? "New sales order" : "Edit sales order " + Model.DocumentNo; var cur = Model.Company.CurrencyCode; }
 <h1 class="h4 mb-1">@ViewData["Title"]</h1>
 <div class="text-muted small mb-3">@Model.Company.Name</div>
 <form method="post" data-so-form>
@@ -97,5 +97,5 @@
         <h2 class="h6 mb-3">System information</h2>
         <partial name="_SystemFields" model="Model.Order" />
     </div>
-    <div class="d-flex gap-2"><button class="btn btn-primary">@(Model.Creating ? "Create sales order" : "Save changes")</button><a asp-page="@(Model.Creating ? "Index" : "View")" asp-route-id="@Model.OrderNo" class="btn btn-outline-secondary">Cancel</a></div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">@(Model.Creating ? "Create sales order" : "Save changes")</button><a asp-page="@(Model.Creating ? "Index" : "View")" asp-route-id="@Model.DocumentNo" class="btn btn-outline-secondary">Cancel</a></div>
 </form>

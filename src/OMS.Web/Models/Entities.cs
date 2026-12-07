@@ -232,7 +232,7 @@ public static class WebStorePortals
     public static readonly string[] All = { "OFFLINE", "LAZADA", "SHOPEE", "SHOPIFY", "WOOCOMMERCE", "ZALORA", "TIKTOK" };
 }
 
-/// <summary>Stock on hand (tblRemainingQuantity, created by hand): quantity of an item per location, bin and lot. Key = (CompanyId, ItemId, LocationId, BinCode, LotNo). Quantity is in the item's base unit.</summary>
+/// <summary>Stock on hand (tblQuantityRemaining, created by hand): quantity of an item per location, bin and lot. Key = (CompanyId, ItemId, LocationId, BinCode, LotNo). Quantity is in the item's base unit.</summary>
 public class RemainingQuantity
 {
     [MaxLength(50)] public string CompanyId { get; set; } = "";
@@ -247,12 +247,12 @@ public class RemainingQuantity
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
 }
 
-/// <summary>A sales order (tblSalesHeader) of one company, placed on one of its web stores. Key = (CompanyId, OrderNo); OrderNo is generated (SO000001...).</summary>
+/// <summary>A sales order (tblSalesHeader) of one company, placed on one of its web stores. Key = (CompanyId, DocumentNo); DocumentNo is generated (SO-yy-000001).</summary>
 public class SalesHeader
 {
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     public Company Company { get; set; } = null!;
-    [MaxLength(50), Display(Name = "Order No")] public string OrderNo { get; set; } = "";
+    [MaxLength(50), Display(Name = "Document No")] public string DocumentNo { get; set; } = "";
     [MaxLength(50), Display(Name = "Web Store")] public string WebStoreId { get; set; } = "";
     public DateTime OrderDate { get; set; } = DateTime.Today;
     [MaxLength(100), Display(Name = "External Document No")] public string? ExternalOrderNo { get; set; }
@@ -301,13 +301,13 @@ public class SalesHeader
     public List<SalesLine> Lines { get; set; } = new();
 }
 
-/// <summary>One item line of a sales order (tblSalesLine). Key = (CompanyId, OrderNo, LineNumber). Quantity is in the chosen UOM; BaseQuantity (in the base unit) may exceed the available stock.</summary>
+/// <summary>One item line of a sales order (tblSalesLine). Key = (CompanyId, DocumentNo, DocumentLineNo). Quantity is in the chosen UOM; BaseQuantity (in the base unit) may exceed the available stock.</summary>
 public class SalesLine
 {
     [MaxLength(50)] public string CompanyId { get; set; } = "";
-    [MaxLength(50)] public string OrderNo { get; set; } = "";
+    [MaxLength(50)] public string DocumentNo { get; set; } = "";
     public SalesHeader Header { get; set; } = null!;
-    public int LineNumber { get; set; }
+    public int DocumentLineNo { get; set; }
     [MaxLength(50)] public string ItemId { get; set; } = "";
     [MaxLength(200)] public string? ItemName { get; set; }
     [MaxLength(10)] public string? UOM { get; set; }
@@ -320,7 +320,7 @@ public class SalesLine
     [Precision(18, 2)] public decimal TotalPrice { get; set; }
 }
 
-/// <summary>Inventory movement log (tblItemLedger, created by hand). Every change to tblRemainingQuantity must add an entry here, in the same transaction.
+/// <summary>Inventory movement log (tblItemLedger, created by hand). Every change to tblQuantityRemaining must add an entry here, in the same transaction.
 /// Quantity is signed (negative = stock going out), in the item's base unit.</summary>
 public class ItemLedger
 {

@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207132351_SalesLineTotalPrice";
+    public override string LastMigrationId => "20261207153552_RenameQuantityRemaining";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -877,7 +877,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("CompanyId", "ItemId", "LocationId", "BinCode", "LotNo");
 
-                b.ToTable("tblRemainingQuantity");
+                b.ToTable("tblQuantityRemaining");
             });
 
         modelBuilder.Entity("OMS.Web.Models.RoleModule", b =>
@@ -901,7 +901,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
-                b.Property<string>("OrderNo")
+                b.Property<string>("DocumentNo")
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
@@ -1098,7 +1098,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
-                b.HasKey("CompanyId", "OrderNo");
+                b.HasKey("CompanyId", "DocumentNo");
 
                 b.HasIndex("WebStoreId");
 
@@ -1111,11 +1111,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
-                b.Property<string>("OrderNo")
+                b.Property<string>("DocumentNo")
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
-                b.Property<int>("LineNumber")
+                b.Property<int>("DocumentLineNo")
                     .HasColumnType("int");
 
                 b.Property<int>("BaseQuantity")
@@ -1156,7 +1156,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("decimal(18,2)")
                     .HasDefaultValue(0m);
 
-                b.HasKey("CompanyId", "OrderNo", "LineNumber");
+                b.HasKey("CompanyId", "DocumentNo", "DocumentLineNo");
 
                 b.HasIndex("CompanyId", "ItemId");
 
@@ -1487,16 +1487,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("OMS.Web.Models.SalesLine", b =>
             {
+                b.HasOne("OMS.Web.Models.SalesHeader", "Header")
+                    .WithMany("Lines")
+                    .HasForeignKey("CompanyId", "DocumentNo")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
                 b.HasOne("OMS.Web.Models.Item", null)
                     .WithMany()
                     .HasForeignKey("CompanyId", "ItemId")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
-                b.HasOne("OMS.Web.Models.SalesHeader", "Header")
-                    .WithMany("Lines")
-                    .HasForeignKey("CompanyId", "OrderNo")
-                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
                 b.Navigation("Header");

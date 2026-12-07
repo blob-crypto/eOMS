@@ -18,7 +18,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
     public record UomOption(string Uom, int Factor);
     public record ItemOption(string Id, string Name, string Uom, decimal Price, int Available, List<UomOption> Uoms, decimal WeightKg, decimal ShipWeightKg);
     public List<ItemOption> ItemOptions { get; private set; } = new();
-    public string? OrderNo { get; private set; }
+    public string? DocumentNo { get; private set; }
     /// <summary>The stored order (or a new one), for the fields users cannot edit.</summary>
     public SalesHeader Order { get; private set; } = new();
     /// <summary>Locations of the company's stores.</summary>
@@ -76,10 +76,10 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
     {
         await LoadAsync();
         if (string.IsNullOrEmpty(id)) { Creating = true; Input.OrderDate = DateTime.Today; return Page(); }
-        var h = await db.SalesHeaders.AsNoTracking().Include(x => x.Lines).FirstOrDefaultAsync(x => x.CompanyId == Company.CompanyId && x.OrderNo == id);
+        var h = await db.SalesHeaders.AsNoTracking().Include(x => x.Lines).FirstOrDefaultAsync(x => x.CompanyId == Company.CompanyId && x.DocumentNo == id);
         if (h == null) return NotFound();
         if (h.Status != "OPEN") { TempData["Error"] = $"Order {id} is {h.Status} and can no longer be edited."; return RedirectToPage("View", new { id }); }
-        OrderNo = h.OrderNo;
+        DocumentNo = h.DocumentNo;
         Order = h;
         // A saved location stays selectable even if no store uses it any more.
         if (h.LocationId != "" && !LocationOptions.Contains(h.LocationId)) LocationOptions.Add(h.LocationId);
@@ -90,7 +90,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
             PostalCode = h.PostalCode, Country = h.Country, Remarks = h.Remarks, OrderNotes = h.OrderNotes, LocationId = h.LocationId,
             CarrierName = h.CarrierName, PackageTrackingNo = h.PackageTrackingNo
         };
-        Lines = h.Lines.OrderBy(l => l.LineNumber).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, UnitPrice = l.UnitPrice }).ToList();
+        Lines = h.Lines.OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, UnitPrice = l.UnitPrice }).ToList();
         return Page();
     }
 
@@ -103,10 +103,10 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
         SalesHeader? existing = null;
         if (!Creating)
         {
-            existing = await db.SalesHeaders.Include(x => x.Lines).FirstOrDefaultAsync(x => x.CompanyId == cid && x.OrderNo == id);
+            existing = await db.SalesHeaders.Include(x => x.Lines).FirstOrDefaultAsync(x => x.CompanyId == cid && x.DocumentNo == id);
             if (existing == null) return NotFound();
             if (existing.Status != "OPEN") { TempData["Error"] = $"Order {id} is {existing.Status} and can no longer be edited."; return RedirectToPage("View", new { id }); }
-            OrderNo = existing.OrderNo;
+            DocumentNo = existing.DocumentNo;
             Order = existing;
             if (existing.LocationId != "" && !LocationOptions.Contains(existing.LocationId)) LocationOptions.Add(existing.LocationId);
         }
@@ -181,14 +181,14 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
             h.UpdatedOn = DateTime.UtcNow; h.UpdatedBy = cu.User?.Id ?? "";
         }
         // Quantities above the available stock are allowed by design.
-        SalesLine NewLine(string orderNo, int no, LineInput l)
+        SalesLine NewLine(string documentNo, int no, LineInput l)
         {
             var it = items[l.ItemId!];
             var factor = it.Uoms.First(u => u.Uom == l.UOM).Factor;
             var price = Math.Round(l.UnitPrice ?? it.Price * factor, 2);   // a typed price wins; RSP is per base unit
             return new SalesLine
             {
-                CompanyId = cid, OrderNo = orderNo, LineNumber = no, ItemId = it.Id, ItemName = it.Name, UOM = l.UOM, Quantity = l.Quantity!.Value,
+                CompanyId = cid, DocumentNo = documentNo, DocumentLineNo = no, ItemId = it.Id, ItemName = it.Name, UOM = l.UOM, Quantity = l.Quantity!.Value,
                 BaseUOM = it.Uom, BaseQuantity = l.Quantity.Value * factor, UnitPrice = price, TotalPrice = price * l.Quantity.Value
             };
         }
@@ -206,35 +206,35 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
             existing.ActionTaken = "Edit SO";
             db.SalesLines.RemoveRange(existing.Lines);   // the line set is replaced
             var no = 0;
-            var replaced = lines.Select(l => NewLine(existing.OrderNo, ++no, l)).ToList();
+            var replaced = lines.Select(l => NewLine(existing.DocumentNo, ++no, l)).ToList();
             db.SalesLines.AddRange(replaced);
             Weigh(existing, replaced);
             await db.SaveChangesAsync();
-            TempData["Message"] = $"Sales order {existing.OrderNo} updated.";
-            return RedirectToPage("View", new { id = existing.OrderNo });
+            TempData["Message"] = $"Sales order {existing.DocumentNo} updated.";
+            return RedirectToPage("View", new { id = existing.DocumentNo });
         }
 
         for (var attempt = 0; ; attempt++)
         {
-            var orderNo = await NextOrderNoAsync(cid);
-            var h = new SalesHeader { CompanyId = cid, OrderNo = orderNo, Status = "OPEN", ActionTaken = "Insert SO" };
+            var documentNo = await NextDocumentNoAsync(cid);
+            var h = new SalesHeader { CompanyId = cid, DocumentNo = documentNo, Status = "OPEN", ActionTaken = "Insert SO" };
             Fill(h);
             var no = 0;
-            foreach (var l in lines) h.Lines.Add(NewLine(orderNo, ++no, l));
+            foreach (var l in lines) h.Lines.Add(NewLine(documentNo, ++no, l));
             Weigh(h, h.Lines);
             db.SalesHeaders.Add(h);
             try { await db.SaveChangesAsync(); }
             catch (DbUpdateException) when (attempt < 3) { db.ChangeTracker.Clear(); continue; }   // someone else took this number: try the next
-            TempData["Message"] = $"Sales order {orderNo} created.";
-            return RedirectToPage("View", new { id = orderNo });
+            TempData["Message"] = $"Sales order {documentNo} created.";
+            return RedirectToPage("View", new { id = documentNo });
         }
     }
 
     // SO-26-000001: two-digit year and a running number per company that restarts every year.
-    private async Task<string> NextOrderNoAsync(string cid)
+    private async Task<string> NextDocumentNoAsync(string cid)
     {
         var prefix = $"SO-{DateTime.Today:yy}-";
-        var last = await db.SalesHeaders.Where(h => h.CompanyId == cid && h.OrderNo.StartsWith(prefix)).OrderByDescending(h => h.OrderNo).Select(h => h.OrderNo).FirstOrDefaultAsync();
+        var last = await db.SalesHeaders.Where(h => h.CompanyId == cid && h.DocumentNo.StartsWith(prefix)).OrderByDescending(h => h.DocumentNo).Select(h => h.DocumentNo).FirstOrDefaultAsync();
         var n = last != null && int.TryParse(last.AsSpan(prefix.Length), out var v) ? v : 0;
         return prefix + (n + 1).ToString("D6");
     }
