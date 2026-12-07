@@ -17,6 +17,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<CompanyStore> CompanyStores => Set<CompanyStore>();
     public DbSet<CompanyWebStore> CompanyWebStores => Set<CompanyWebStore>();
     public DbSet<RemainingQuantity> RemainingQuantities => Set<RemainingQuantity>();
+    public DbSet<ReservedQuantity> ReservedQuantities => Set<ReservedQuantity>();
     public DbSet<SalesHeader> SalesHeaders => Set<SalesHeader>();
     public DbSet<ItemLedger> ItemLedgers => Set<ItemLedger>();
     public DbSet<SalesLine> SalesLines => Set<SalesLine>();
@@ -44,10 +45,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<CompanyStore>().ToTable("tblCompanyStore").HasKey(s => s.StoreId);
         b.Entity<CompanyWebStore>().ToTable("tblCompanyWebStore").HasKey(s => s.WebStoreId);
         b.Entity<RemainingQuantity>().ToTable("tblQuantityRemaining").HasKey(x => new { x.CompanyId, x.ItemId, x.LocationId, x.BinCode, x.LotNo });
+        b.Entity<ReservedQuantity>().ToTable("tblQuantityReserved").HasKey(x => x.ReservedId);
+        b.Entity<ReservedQuantity>().HasIndex(x => new { x.CompanyId, x.DocumentNo });
         b.Entity<ItemLedger>().ToTable("tblItemLedger").HasKey(x => x.LedgerId);
         b.Entity<SalesHeader>().ToTable("tblSalesHeader").HasKey(x => new { x.CompanyId, x.DocumentNo });
         b.Entity<SalesHeader>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<SalesHeader>().HasOne<CompanyWebStore>().WithMany().HasForeignKey(x => x.WebStoreId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<SalesHeader>().Property(x => x.Status).IsConcurrencyToken();
         b.Entity<SalesLine>().ToTable("tblSalesLine").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
         b.Entity<SalesLine>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.DocumentNo }).OnDelete(DeleteBehavior.Cascade);
         b.Entity<SalesLine>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemId }).OnDelete(DeleteBehavior.Restrict);
@@ -140,6 +144,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         // No expiry is stored as 1900-01-01, matching the hand-made table's default.
         b.Entity<RemainingQuantity>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
         b.Entity<ItemLedger>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
+        b.Entity<ReservedQuantity>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
         b.Entity<SalesHeader>().Property(x => x.PostingDate).HasDefaultValueSql("'01-Jan-1900'");
         var awb = b.Entity<SalesHeader>().Property(x => x.IsAWBCreated).Metadata;   // false, not the default-true of other bits
         awb.SetDefaultValue(false); awb.ValueGenerated = ValueGenerated.Never;

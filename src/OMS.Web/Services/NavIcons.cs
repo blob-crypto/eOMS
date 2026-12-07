@@ -36,13 +36,14 @@ public static class NavIcons
         ["lock"] = "<rect x='3' y='11' width='18' height='11' rx='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/>",
         ["store"] = "<path d='M3 9l1.5-5h15L21 9'/><path d='M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0'/><path d='M5 12v8h14v-8'/><path d='M10 20v-5h4v5'/>",
         ["globe"] = "<circle cx='12' cy='12' r='9'/><path d='M3 12h18'/><path d='M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18'/>",
+        ["list"] = "<line x1='8' y1='6' x2='21' y2='6'/><line x1='8' y1='12' x2='21' y2='12'/><line x1='8' y1='18' x2='21' y2='18'/><line x1='3' y1='6' x2='3.01' y2='6'/><line x1='3' y1='12' x2='3.01' y2='12'/><line x1='3' y1='18' x2='3.01' y2='18'/>",
         ["menu"] = "<line x1='3' y1='6' x2='21' y2='6'/><line x1='3' y1='12' x2='21' y2='12'/><line x1='3' y1='18' x2='21' y2='18'/>",
     };
 
     // Icon of each screen, shared by the sidebar and the page titles. A key also covers the pages in its folder.
     static readonly Dictionary<string, string> Screens = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["/Index"] = "dashboard", ["/Items"] = "tag", ["/Adjustments"] = "sliders", ["/Transfers"] = "repeat", ["/SalesOrders"] = "cart",
+        ["/Index"] = "dashboard", ["/Items"] = "tag", ["/Adjustments"] = "sliders", ["/Transfers"] = "repeat", ["/SalesOrders"] = "cart", ["/SOOverview"] = "list",
         ["/ShipTo"] = "book", ["/Stores"] = "store", ["/WebStores"] = "globe", ["/Admin/Users"] = "users", ["/Admin/Roles"] = "shield",
         ["/Admin/Companies"] = "briefcase", ["/Admin/Uom"] = "ruler", ["/Admin/Locations"] = "map-pin", ["/Admin/Bins"] = "archive"
     };

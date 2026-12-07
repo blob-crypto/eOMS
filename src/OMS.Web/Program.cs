@@ -78,6 +78,7 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AuthorizeFolder("/Adjustments", "Adjustments");
     o.Conventions.AuthorizeFolder("/Transfers", "Transfers");
     o.Conventions.AuthorizeFolder("/SalesOrders", "Orders");
+    o.Conventions.AuthorizeFolder("/SOOverview", "Orders");
     o.Conventions.AuthorizeFolder("/Admin/Users", "UserAdmin");
 });
 

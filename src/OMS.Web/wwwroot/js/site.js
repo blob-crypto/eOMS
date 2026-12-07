@@ -67,6 +67,19 @@ if (dataEl) {
 // Confirm before submitting forms marked data-confirm.
 document.querySelectorAll('form[data-confirm]').forEach(f => f.addEventListener('submit', e => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
 
+// Tick boxes in a list: data-check-all="name" ticks every box of that name; data-check-count="name" shows how many are ticked.
+document.querySelectorAll('input[data-check-all]').forEach(all => {
+    const name = all.dataset.checkAll, boxes = [...document.querySelectorAll(`input[type="checkbox"][name="${name}"]`)];
+    const count = document.querySelector(`[data-check-count="${name}"]`);
+    const refresh = () => {
+        const n = boxes.filter(b => b.checked).length;
+        all.checked = n > 0 && n === boxes.length;
+        all.indeterminate = n > 0 && n < boxes.length;
+        if (count) count.textContent = `${n} selected`;
+    };
+    all.addEventListener('change', () => { boxes.forEach(b => b.checked = all.checked); refresh(); });
+    boxes.forEach(b => b.addEventListener('change', refresh));
+});
 
 // "Clear" next to a file input: empties the chooser and, when the form has a "clear current image" checkbox, ticks it.
 document.querySelectorAll('[data-clear-file]').forEach(b => b.addEventListener('click', () => {

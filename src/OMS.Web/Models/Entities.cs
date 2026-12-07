@@ -247,6 +247,25 @@ public class RemainingQuantity
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
 }
 
+/// <summary>Stock set aside for released sales order lines (tblQuantityReserved, created by hand; CompanyId and ItemId added later). One row per line and source stock row.
+/// Quantity is in the item's base unit. It has left tblQuantityRemaining, so it is no longer available.</summary>
+public class ReservedQuantity
+{
+    public long ReservedId { get; set; }
+    [MaxLength(50)] public string CompanyId { get; set; } = "";
+    [MaxLength(50)] public string DocumentNo { get; set; } = "";
+    public int DocumentLineNo { get; set; }
+    [MaxLength(50)] public string ItemId { get; set; } = "";
+    [MaxLength(50)] public string LocationId { get; set; } = "";
+    [MaxLength(50)] public string BinCode { get; set; } = "";
+    [MaxLength(50)] public string LotNo { get; set; } = "";
+    public DateTime ExpirationDate { get; set; } = new DateTime(1900, 1, 1);
+    public int Quantity { get; set; }
+    [MaxLength(50)] public string CustomerLotRef { get; set; } = "";
+    [MaxLength(50)] public string UpdatedBy { get; set; } = "";
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+}
+
 /// <summary>A sales order (tblSalesHeader) of one company, placed on one of its web stores. Key = (CompanyId, DocumentNo); DocumentNo is generated (SO-yy-000001).</summary>
 public class SalesHeader
 {
@@ -350,4 +369,5 @@ public static class EntryTypes
 {
     public const string PositiveAdjustment = "POSITIVE ADJUSTMENT", NegativeAdjustment = "NEGATIVE ADJUSTMENT";
     public const string PositiveTransfer = "POSITIVE TRANSFER", NegativeTransfer = "NEGATIVE TRANSFER";
+    public const string Reserved = "RESERVED", ReOpen = "RE-OPEN";
 }

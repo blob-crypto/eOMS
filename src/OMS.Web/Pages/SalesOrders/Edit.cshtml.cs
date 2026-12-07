@@ -209,7 +209,8 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
             var replaced = lines.Select(l => NewLine(existing.DocumentNo, ++no, l)).ToList();
             db.SalesLines.AddRange(replaced);
             Weigh(existing, replaced);
-            await db.SaveChangesAsync();
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { TempData["Error"] = $"Order {id} was changed by someone else, so your edit was not saved."; return RedirectToPage("View", new { id }); }
             TempData["Message"] = $"Sales order {existing.DocumentNo} updated.";
             return RedirectToPage("View", new { id = existing.DocumentNo });
         }
