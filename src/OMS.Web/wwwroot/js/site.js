@@ -404,11 +404,9 @@ function omsDraftForm(form, discardForm, status, allLines) {
         });
         const chosen = inBin.find(s => s.lotNo === lot);
 
-        // Destinations: any bin of a granted location or of the source location, plus bins already holding this lot; never the source bin.
-        const places = [...data.bins.filter(b => b.granted || b.locationId === loc), ...(chosen ? stock.filter(s => s.lotNo === lot) : [])]
-            .filter(p => !(p.locationId === loc && p.binCode === bin));
-        const toLoc = show('.trf-toloc', 'toLocationId', unique(places.map(p => p.locationId)).sort(), 'Location');
-        show('.trf-tobin', 'toBinCode', unique(places.filter(p => p.locationId === toLoc).map(p => p.binCode)).sort(), 'Bin');
+        // Destinations: the locations of the company's stores and all their bins; never the source bin.
+        const toLoc = show('.trf-toloc', 'toLocationId', data.locations, 'Location');
+        show('.trf-tobin', 'toBinCode', data.bins.filter(b => b.locationId === toLoc && !(toLoc === loc && b.binCode === bin)).map(b => b.binCode), 'Bin');
 
         $(tr, '.trf-qty').max = chosen ? chosen.quantity : '';
         $(tr, '.trf-uom').textContent = it ? it.uom : '';

@@ -98,13 +98,12 @@ public class IndexModel(AppDbContext db, CurrentUserContext cu, DraftStore draft
                 .OrderBy(r => r.LocationId).ThenBy(r => r.BinCode).ThenBy(r => r.LotNo).ToListAsync())
             .Select(r => new { itemId = r.ItemId, locationId = r.LocationId, binCode = r.BinCode, lotNo = r.LotNo, quantity = r.Quantity,
                 expiry = r.ExpirationDate.Year > 1900 ? r.ExpirationDate.ToString("yyyy-MM-dd") : "", customerLotRef = r.CustomerLotRef });
-        // Destinations: every bin of the granted locations, plus those of locations already holding stock (moves within them).
-        var granted = await inventory.GrantedLocationIds(cid).ToListAsync();
-        var stocked = await db.RemainingQuantities.Where(r => r.CompanyId == cid && r.Quantity > 0).Select(r => r.LocationId).Distinct().ToListAsync();
-        var bins = (await db.LocationBins.AsNoTracking().Where(b => granted.Contains(b.LocationId) || stocked.Contains(b.LocationId))
-                .OrderBy(b => b.LocationId).ThenBy(b => b.BinCode).ToListAsync())
-            .Select(b => new { locationId = b.LocationId, binCode = b.BinCode, granted = granted.Contains(b.LocationId, StringComparer.OrdinalIgnoreCase) });
+        // Destinations: the distinct locations of the company's stores (tblLocationStore joined to tblCompanyStore) and all their bins.
+        var granted = inventory.GrantedLocationIds(cid);
+        var locations = await granted.Distinct().OrderBy(id => id).ToListAsync();
+        var bins = await db.LocationBins.AsNoTracking().Where(b => granted.Contains(b.LocationId))
+            .OrderBy(b => b.LocationId).ThenBy(b => b.BinCode).Select(b => new { locationId = b.LocationId, binCode = b.BinCode }).ToListAsync();
         // The default encoder escapes < and >, so the JSON cannot break out of its script element.
-        DataJson = JsonSerializer.Serialize(new { items, stock, bins, lines = Lines }, Json);
+        DataJson = JsonSerializer.Serialize(new { items, stock, locations, bins, lines = Lines }, Json);
     }
 }

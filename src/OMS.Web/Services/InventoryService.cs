@@ -141,10 +141,9 @@ public class InventoryService(AppDbContext db)
             .ToDictionary(i => i.ItemId, StringComparer.OrdinalIgnoreCase);
         var ids = items.Values.Select(i => i.ItemId).ToList();
         var stock = await db.RemainingQuantities.Where(r => r.CompanyId == companyId && ids.Contains(r.ItemId)).ToListAsync();
-        // Any bin (active or not) of a location the company's stores use, or of the location the stock is already in.
-        var granted = await GrantedLocationIds(companyId).ToListAsync();
-        var sourceLocations = lines.Select(l => (l.LocationId ?? "").Trim()).Distinct().ToList();
-        var bins = await db.LocationBins.AsNoTracking().Where(b => granted.Contains(b.LocationId) || sourceLocations.Contains(b.LocationId)).ToListAsync();
+        // The destination is any bin (active or not) of a location granted to one of the company's stores.
+        var granted = await GrantedLocationIds(companyId).Distinct().ToListAsync();
+        var bins = await db.LocationBins.AsNoTracking().Where(b => granted.Contains(b.LocationId)).ToListAsync();
 
         var documentNo = await NextDocumentNoAsync(companyId, "TRF");
         var now = DateTime.UtcNow;
@@ -167,6 +166,7 @@ public class InventoryService(AppDbContext db)
             if (toLocation.Length == 0 || toBin.Length == 0) { Fail("choose the destination bin."); continue; }
             if (remarks.Length > 50) { Fail("remarks are limited to 50 characters."); continue; }
             if (Same(fromLocation, toLocation) && Same(fromBin, toBin)) { Fail("the destination is the same as the source."); continue; }
+            if (!granted.Any(g => Same(g, toLocation))) { Fail($"{toLocation} is not a location of this company's stores."); continue; }
 
             RemainingQuantity? Find(string location, string bin) =>
                 stock.FirstOrDefault(r => Same(r.ItemId, item.ItemId) && Same(r.LocationId, location) && Same(r.BinCode, bin) && Same(r.LotNo, lot));
@@ -177,9 +177,8 @@ public class InventoryService(AppDbContext db)
             var to = Find(toLocation, toBin);
             if (to == null)
             {
-                var usable = Same(toLocation, fromLocation) || granted.Any(g => Same(g, toLocation));
-                var target = usable ? bins.FirstOrDefault(b => Same(b.LocationId, toLocation) && Same(b.BinCode, toBin)) : null;
-                if (target == null) { Fail($"{toLocation} / {toBin} is not a bin of a location this company can use."); continue; }
+                var target = bins.FirstOrDefault(b => Same(b.LocationId, toLocation) && Same(b.BinCode, toBin));
+                if (target == null) { Fail($"{toLocation} / {toBin} is not a bin of that location."); continue; }
                 to = new RemainingQuantity
                 {
                     CompanyId = companyId, ItemId = item.ItemId, LocationId = target.LocationId, BinCode = target.BinCode, LotNo = from.LotNo,
