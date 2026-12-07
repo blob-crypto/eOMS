@@ -49,6 +49,7 @@ body { background: var(--oms-bg); font-size: .925rem; }
 .oms-group > summary .nav-icon { margin-right: .65rem; }
 .oms-group > summary .nav-text { flex: 1; }
 .nav-icon { flex-shrink: 0; }
+h1 .nav-icon { width: 1.5rem; height: 1.5rem; margin-right: .5rem; vertical-align: -.25rem; color: #64748b; }
 .oms-shell.collapsed .oms-sidebar { width: 68px; padding-left: .5rem; padding-right: .5rem; }
 .oms-shell.collapsed .nav-text, .oms-shell.collapsed .oms-group > summary::after { display: none; }
 .oms-shell.collapsed .oms-brand-row { flex-direction: column; gap: .25rem; }

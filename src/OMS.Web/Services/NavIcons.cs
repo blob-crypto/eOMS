@@ -39,6 +39,18 @@ public static class NavIcons
         ["menu"] = "<line x1='3' y1='6' x2='21' y2='6'/><line x1='3' y1='12' x2='21' y2='12'/><line x1='3' y1='18' x2='21' y2='18'/>",
     };
 
+    // Icon of each screen, shared by the sidebar and the page titles. A key also covers the pages in its folder.
+    static readonly Dictionary<string, string> Screens = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["/Index"] = "dashboard", ["/Items"] = "tag", ["/Adjustments"] = "sliders", ["/Transfers"] = "repeat", ["/SalesOrders"] = "cart",
+        ["/ShipTo"] = "book", ["/Stores"] = "store", ["/WebStores"] = "globe", ["/Admin/Users"] = "users", ["/Admin/Roles"] = "shield",
+        ["/Admin/Companies"] = "briefcase", ["/Admin/Uom"] = "ruler", ["/Admin/Locations"] = "map-pin", ["/Admin/Bins"] = "archive"
+    };
+
+    /// <summary>Icon name for a page path such as "/Items/Edit", or null for pages that are not in the sidebar.</summary>
+    public static string? ForPage(string? page) => page == null ? null : Screens.FirstOrDefault(s =>
+        page.Equals(s.Key, StringComparison.OrdinalIgnoreCase) || page.StartsWith(s.Key + "/", StringComparison.OrdinalIgnoreCase)).Value;
+
     public static string Svg(string name) =>
         $"<svg class=\"nav-icon\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">{(Paths.TryGetValue(name, out var p) ? p : "")}</svg>";
 }
