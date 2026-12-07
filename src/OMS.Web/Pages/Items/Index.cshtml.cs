@@ -11,7 +11,7 @@ public class IndexModel(AppDbContext db, CurrentUserContext cu, ImageStore image
 {
     // Row projection: never loads the image bytes.
     public record Row(string ItemId, string Name, string? Brand, string? Category, string? Description1, string? Description2,
-        bool IsExpiry, bool IsActive, bool HasImage, DateTime UpdatedOn);
+        bool IsExpiry, bool IsActive, bool HasImage, DateTime UpdatedOn, int Available = 0);
 
     public Company Company { get; private set; } = null!;
     public List<Row> Items { get; set; } = new();
@@ -40,6 +40,12 @@ public class IndexModel(AppDbContext db, CurrentUserContext cu, ImageStore image
         (Items, Pager) = await query.OrderBy(i => i.ItemId)
             .Select(i => new Row(i.ItemId, i.Name, i.Brand, i.Category, i.Description1, i.Description2, i.IsExpiry,
                 i.IsActive, i.ImagePath != null && i.ImagePath != "", i.UpdatedOn)).ToPagedAsync(pageNo, pageSize);
+
+        // Available quantity per item: stock of this company (all locations, bins and lots).
+        var ids = Items.Select(i => i.ItemId).ToList();
+        var qty = await db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid && ids.Contains(r.ItemId))
+            .GroupBy(r => r.ItemId).Select(g => new { g.Key, Total = g.Sum(r => r.Quantity) }).ToDictionaryAsync(x => x.Key, x => x.Total);
+        Items = Items.Select(i => i with { Available = qty.GetValueOrDefault(i.ItemId) }).ToList();
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(string id)

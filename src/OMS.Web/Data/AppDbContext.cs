@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<ShipTo> ShipTos => Set<ShipTo>();
     public DbSet<CompanyStore> CompanyStores => Set<CompanyStore>();
     public DbSet<CompanyWebStore> CompanyWebStores => Set<CompanyWebStore>();
+    public DbSet<RemainingQuantity> RemainingQuantities => Set<RemainingQuantity>();
     public DbSet<UnitOfMeasure> Uoms => Set<UnitOfMeasure>();
     public DbSet<CountryInfo> Countries => Set<CountryInfo>();
     public DbSet<ItemUom> ItemUoms => Set<ItemUom>();
@@ -39,6 +40,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<ShipTo>().ToTable("tblCompanyShipTo");
         b.Entity<CompanyStore>().ToTable("tblCompanyStore").HasKey(s => s.StoreId);
         b.Entity<CompanyWebStore>().ToTable("tblCompanyWebStore").HasKey(s => s.WebStoreId);
+        b.Entity<RemainingQuantity>().ToTable("tblRemainingQuantity").HasKey(x => new { x.CompanyId, x.ItemId, x.LocationId, x.BinCode, x.LotNo });
         // Friendlier names for the Identity tables.
         b.Entity<ApplicationUser>().ToTable("tblUser");
         b.Entity<AppRole>().ToTable("tblRole");
@@ -123,6 +125,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         // Exception to the default-true rule for bits: a new bin is inactive until switched on.
         var activeBin = b.Entity<LocationBin>().Property(x => x.IsActiveBin).Metadata;
         activeBin.SetDefaultValue(false); activeBin.ValueGenerated = ValueGenerated.Never;
+        // No expiry is stored as 1900-01-01, matching the hand-made table's default.
+        b.Entity<RemainingQuantity>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
     }
 
     /// <summary>Database defaults for every non-key, non-foreign-key, non-computed column: text '', bit 1, numbers 0, dates GETDATE().

@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207034257_CompanyWebStore";
+    public override string LastMigrationId => "20261207043948_Tmp";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -690,6 +690,57 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         ModuleGroup = "Admin",
                         Name = "Users"
                     });
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.RemainingQuantity", b =>
+            {
+                b.Property<string>("CompanyId")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("ItemId")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("LocationId")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("BinCode")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("LotNo")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("CustomerLotRef")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<DateTime>("ExpirationDate")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("'01-Jan-1900'");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("int")
+                    .HasDefaultValue(0);
+
+                b.Property<string>("UpdatedBy")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<DateTime>("UpdatedOn")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.HasKey("CompanyId", "ItemId", "LocationId", "BinCode", "LotNo");
+
+                b.ToTable("tblRemainingQuantity");
             });
 
         modelBuilder.Entity("OMS.Web.Models.RoleModule", b =>

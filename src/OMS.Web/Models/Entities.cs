@@ -229,5 +229,20 @@ public class CompanyWebStore
 
 public static class WebStorePortals
 {
-    public static readonly string[] All = { "OFFLINE", "LAZADA", "SHOPEE", "SHOPIFY", "ZALORA", "TIKTOK" };
+    public static readonly string[] All = { "OFFLINE", "LAZADA", "SHOPEE", "SHOPIFY", "WOOCOMMERCE", "ZALORA", "TIKTOK" };
+}
+
+/// <summary>Stock on hand (tblRemainingQuantity, created by hand): quantity of an item per location, bin and lot. Key = (CompanyId, ItemId, LocationId, BinCode, LotNo). Quantity is in the item's base unit.</summary>
+public class RemainingQuantity
+{
+    [MaxLength(100)] public string CompanyId { get; set; } = "";
+    [MaxLength(100)] public string ItemId { get; set; } = "";
+    [MaxLength(100)] public string LocationId { get; set; } = "";
+    [MaxLength(100)] public string BinCode { get; set; } = "";
+    [MaxLength(100)] public string LotNo { get; set; } = "";
+    public DateTime ExpirationDate { get; set; } = new DateTime(1900, 1, 1);
+    public int Quantity { get; set; }
+    [MaxLength(100)] public string CustomerLotRef { get; set; } = "";
+    [MaxLength(100)] public string UpdatedBy { get; set; } = "";
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
 }
