@@ -17,6 +17,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<CompanyStore> CompanyStores => Set<CompanyStore>();
     public DbSet<CompanyWebStore> CompanyWebStores => Set<CompanyWebStore>();
     public DbSet<RemainingQuantity> RemainingQuantities => Set<RemainingQuantity>();
+    public DbSet<SalesHeader> SalesHeaders => Set<SalesHeader>();
+    public DbSet<ItemLedger> ItemLedgers => Set<ItemLedger>();
+    public DbSet<SalesLine> SalesLines => Set<SalesLine>();
     public DbSet<UnitOfMeasure> Uoms => Set<UnitOfMeasure>();
     public DbSet<CountryInfo> Countries => Set<CountryInfo>();
     public DbSet<ItemUom> ItemUoms => Set<ItemUom>();
@@ -41,6 +44,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<CompanyStore>().ToTable("tblCompanyStore").HasKey(s => s.StoreId);
         b.Entity<CompanyWebStore>().ToTable("tblCompanyWebStore").HasKey(s => s.WebStoreId);
         b.Entity<RemainingQuantity>().ToTable("tblRemainingQuantity").HasKey(x => new { x.CompanyId, x.ItemId, x.LocationId, x.BinCode, x.LotNo });
+        b.Entity<ItemLedger>().ToTable("tblItemLedger").HasKey(x => x.LedgerId);
+        b.Entity<SalesHeader>().ToTable("tblSalesHeader").HasKey(x => new { x.CompanyId, x.OrderNo });
+        b.Entity<SalesHeader>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<SalesHeader>().HasOne<CompanyWebStore>().WithMany().HasForeignKey(x => x.WebStoreId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<SalesLine>().ToTable("tblSalesLine").HasKey(x => new { x.CompanyId, x.OrderNo, x.LineNumber });
+        b.Entity<SalesLine>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.OrderNo }).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<SalesLine>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemId }).OnDelete(DeleteBehavior.Restrict);
         // Friendlier names for the Identity tables.
         b.Entity<ApplicationUser>().ToTable("tblUser");
         b.Entity<AppRole>().ToTable("tblRole");
@@ -106,7 +116,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             U("M", "Metre"), U("CM", "Centimetre"));
         b.Entity<Module>().HasData(
             new Module { ModuleId = "DSH001", ModuleGroup = "Dashboard", Name = "Dashboard", IsAvailable = true },
-            new Module { ModuleId = "ORD001", ModuleGroup = "Outgoing", Name = "Orders" },
+            new Module { ModuleId = "ORD001", ModuleGroup = "Outgoing", Name = "Sales Orders", IsAvailable = true },
             new Module { ModuleId = "PCK001", ModuleGroup = "Outgoing", Name = "Picklists" },
             new Module { ModuleId = "SHP001", ModuleGroup = "Outgoing", Name = "Shipping (AWB)" },
             new Module { ModuleId = "MKT001", ModuleGroup = "Outgoing", Name = "Marketplaces" },
@@ -115,6 +125,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             new Module { ModuleId = "SHT001", ModuleGroup = "Setup", Name = "Ship-To", IsAvailable = true },
             new Module { ModuleId = "STR001", ModuleGroup = "Setup", Name = "Stores", IsAvailable = true },
             new Module { ModuleId = "WST001", ModuleGroup = "Setup", Name = "Web Stores", IsAvailable = true },
+            new Module { ModuleId = "ADJ001", ModuleGroup = "Inventory", Name = "Inventory Adjustments", IsAvailable = true },
             new Module { ModuleId = "ROL001", ModuleGroup = "Admin", Name = "Roles", IsAvailable = true },
             new Module { ModuleId = "UOM001", ModuleGroup = "Admin", Name = "Units of measure", IsAvailable = true },
             new Module { ModuleId = "LOC001", ModuleGroup = "Admin", Name = "Locations", IsAvailable = true },
@@ -127,6 +138,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         activeBin.SetDefaultValue(false); activeBin.ValueGenerated = ValueGenerated.Never;
         // No expiry is stored as 1900-01-01, matching the hand-made table's default.
         b.Entity<RemainingQuantity>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
+        b.Entity<ItemLedger>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
     }
 
     /// <summary>Database defaults for every non-key, non-foreign-key, non-computed column: text '', bit 1, numbers 0, dates GETDATE().

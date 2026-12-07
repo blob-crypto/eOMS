@@ -11,7 +11,7 @@ namespace OMS.Web.Pages.WebStores;
 
 public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
 {
-    static readonly Regex IdRx = new("^[A-Z0-9._-]{1,100}$");
+    static readonly Regex IdRx = new("^[A-Z0-9._-]{1,50}$");
 
     [BindProperty] public bool Creating { get; set; }
     [BindProperty] public InputModel Input { get; set; } = new();
@@ -22,7 +22,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
 
     public class InputModel
     {
-        [MaxLength(100), Display(Name = "Web Store ID")] public string WebStoreId { get; set; } = "";
+        [MaxLength(50), Display(Name = "Web Store ID")] public string WebStoreId { get; set; } = "";
         [Display(Name = "Store")] public string? StoreId { get; set; }
         public string? Portal { get; set; }
     }
@@ -52,7 +52,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
         var id = Input.WebStoreId.Trim().ToUpperInvariant();
         ModelState.Remove("Input.WebStoreId");
         if (id.Length == 0) ModelState.AddModelError("Input.WebStoreId", "Web Store ID is required.");
-        else if (Creating && !IdRx.IsMatch(id)) ModelState.AddModelError("Input.WebStoreId", "Use letters, numbers, dot, dash or underscore (max 100).");
+        else if (Creating && !IdRx.IsMatch(id)) ModelState.AddModelError("Input.WebStoreId", "Use letters, numbers, dot, dash or underscore (max 50).");
         // WebStoreId is the table's only key, so it must be unique across every company.
         if (Creating && id.Length > 0 && await db.CompanyWebStores.AnyAsync(x => x.WebStoreId == id))
             ModelState.AddModelError("Input.WebStoreId", "This Web Store ID is already used.");

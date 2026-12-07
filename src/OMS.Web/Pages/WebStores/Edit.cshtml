@@ -10,7 +10,7 @@
         <div class="row g-3">
             <div class="col-md-12">
                 <label asp-for="Input.WebStoreId" class="form-label"></label>
-                @if (Model.Creating) { <input asp-for="Input.WebStoreId" class="form-control text-uppercase" maxlength="100" /> } else { <input asp-for="Input.WebStoreId" class="form-control" readonly /> }
+                @if (Model.Creating) { <input asp-for="Input.WebStoreId" class="form-control text-uppercase" maxlength="50" /> } else { <input asp-for="Input.WebStoreId" class="form-control" readonly /> }
                 <span asp-validation-for="Input.WebStoreId" class="text-danger small"></span>
             </div>
             <div class="col-md-6">

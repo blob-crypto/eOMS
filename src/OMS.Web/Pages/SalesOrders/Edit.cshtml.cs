@@ -1,0 +1,199 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using OMS.Web.Data;
+using OMS.Web.Models;
+using OMS.Web.Services;
+
+namespace OMS.Web.Pages.SalesOrders;
+
+public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
+{
+    public Company Company { get; private set; } = null!;
+    public List<CompanyWebStore> WebStoreOptions { get; private set; } = new();
+    public List<Models.ShipTo> ShipToOptions { get; private set; } = new();
+    public List<string> Countries { get; private set; } = new();
+    /// <summary>Active items of the current company with their available quantity (for the picker).</summary>
+    public record UomOption(string Uom, int Factor);
+    public record ItemOption(string Id, string Name, string Uom, decimal Price, int Available, List<UomOption> Uoms);
+    public List<ItemOption> ItemOptions { get; private set; } = new();
+    public string? OrderNo { get; private set; }
+
+    [BindProperty] public bool Creating { get; set; }
+    [BindProperty] public InputModel Input { get; set; } = new();
+    [BindProperty] public List<LineInput> Lines { get; set; } = new();
+
+    public class InputModel
+    {
+        [Display(Name = "Web Store")] public string? WebStoreId { get; set; }
+        [Display(Name = "Order date")] public DateTime? OrderDate { get; set; }
+        [MaxLength(100), Display(Name = "Marketplace order no")] public string? ExternalOrderNo { get; set; }
+        [Display(Name = "Ad hoc (enter the address manually)")] public bool IsAdHoc { get; set; }
+        [Display(Name = "Ship-To")] public string? ShipToId { get; set; }
+        [MaxLength(200), Display(Name = "Customer name")] public string? CustomerName { get; set; }
+        [MaxLength(50)] public string? Phone { get; set; }
+        [MaxLength(200), EmailAddress] public string? Email { get; set; }
+        [MaxLength(300), Display(Name = "Address line 1")] public string? Address1 { get; set; }
+        [MaxLength(300), Display(Name = "Address line 2")] public string? Address2 { get; set; }
+        [MaxLength(100)] public string? City { get; set; }
+        [MaxLength(100)] public string? State { get; set; }
+        [MaxLength(20), Display(Name = "Postal code")] public string? PostalCode { get; set; }
+        [MaxLength(100)] public string? Country { get; set; }
+        [MaxLength(1000)] public string? Remarks { get; set; }
+    }
+    public class LineInput { public string? ItemId { get; set; } public string? UOM { get; set; } public int? Quantity { get; set; } public decimal? UnitPrice { get; set; } }
+
+    private async Task LoadAsync()
+    {
+        await cu.LoadAsync();
+        Company = cu.CurrentCompany!;
+        var cid = Company.CompanyId;
+        WebStoreOptions = await db.CompanyWebStores.AsNoTracking().Where(w => w.CompanyId == cid).OrderBy(w => w.WebStoreId).ToListAsync();
+        ShipToOptions = await db.ShipTos.AsNoTracking().Where(s => s.CompanyId == cid).OrderBy(s => s.ShipToId).ToListAsync();
+        Countries = await db.Countries.AsNoTracking().OrderBy(c => c.Country).Select(c => c.Country).ToListAsync();
+        var stock = await db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid)
+            .GroupBy(r => r.ItemId).Select(g => new { g.Key, Total = g.Sum(r => r.Quantity) }).ToDictionaryAsync(x => x.Key, x => x.Total);
+        var conversions = (await db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == cid).OrderBy(u => u.Factor).ToListAsync()).ToLookup(u => u.ItemId);
+        // Only this company's own (active) items can be picked.
+        ItemOptions = (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.IsActive).OrderBy(i => i.ItemId)
+            .Select(i => new { i.ItemId, i.Name, i.UOM, i.RSP }).ToListAsync())
+            // Units an item can be ordered in: its base unit (factor 1) and its own tblItemUOM conversions.
+            .Select(i => new ItemOption(i.ItemId, i.Name, i.UOM, i.RSP, stock.GetValueOrDefault(i.ItemId),
+                conversions[i.ItemId].Select(u => new UomOption(u.UOM, u.Factor)).Prepend(new UomOption(i.UOM, 1)).ToList())).ToList();
+    }
+
+    public async Task<IActionResult> OnGetAsync(string? id)
+    {
+        await LoadAsync();
+        if (string.IsNullOrEmpty(id)) { Creating = true; Input.OrderDate = DateTime.Today; return Page(); }
+        var h = await db.SalesHeaders.AsNoTracking().Include(x => x.Lines).FirstOrDefaultAsync(x => x.CompanyId == Company.CompanyId && x.OrderNo == id);
+        if (h == null) return NotFound();
+        if (h.Status != "OPEN") { TempData["Error"] = $"Order {id} is {h.Status} and can no longer be edited."; return RedirectToPage("View", new { id }); }
+        OrderNo = h.OrderNo;
+        Input = new InputModel
+        {
+            WebStoreId = h.WebStoreId, OrderDate = h.OrderDate, ExternalOrderNo = h.ExternalOrderNo, IsAdHoc = h.IsAdHoc, ShipToId = h.ShipToId,
+            CustomerName = h.CustomerName, Phone = h.Phone, Email = h.Email, Address1 = h.Address1, Address2 = h.Address2, City = h.City, State = h.State,
+            PostalCode = h.PostalCode, Country = h.Country, Remarks = h.Remarks
+        };
+        Lines = h.Lines.OrderBy(l => l.LineNumber).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, UnitPrice = l.UnitPrice }).ToList();
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostAsync(string? id)
+    {
+        await LoadAsync();
+        var cid = Company.CompanyId;
+        var items = ItemOptions.ToDictionary(i => i.Id, StringComparer.OrdinalIgnoreCase);
+
+        SalesHeader? existing = null;
+        if (!Creating)
+        {
+            existing = await db.SalesHeaders.Include(x => x.Lines).FirstOrDefaultAsync(x => x.CompanyId == cid && x.OrderNo == id);
+            if (existing == null) return NotFound();
+            if (existing.Status != "OPEN") { TempData["Error"] = $"Order {id} is {existing.Status} and can no longer be edited."; return RedirectToPage("View", new { id }); }
+            OrderNo = existing.OrderNo;
+        }
+
+        if (string.IsNullOrEmpty(Input.WebStoreId) || WebStoreOptions.All(w => w.WebStoreId != Input.WebStoreId))
+            ModelState.AddModelError("Input.WebStoreId", "Choose one of this company's web stores.");
+        Input.OrderDate ??= DateTime.Today;
+
+        // Customer: either a Ship-To of this company (its details are copied) or an ad hoc address typed in.
+        Models.ShipTo? shipTo = null;
+        if (!Input.IsAdHoc)
+        {
+            shipTo = ShipToOptions.FirstOrDefault(s => s.ShipToId == Input.ShipToId);
+            if (shipTo == null) ModelState.AddModelError("Input.ShipToId", "Choose a Ship-To, or tick Ad hoc to enter the address manually.");
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(Input.CustomerName)) ModelState.AddModelError("Input.CustomerName", "Customer name is required for an ad hoc order.");
+            if (string.IsNullOrWhiteSpace(Input.Address1)) ModelState.AddModelError("Input.Address1", "Address line 1 is required for an ad hoc order.");
+        }
+
+        // Blank rows are ignored; every other row needs one of this company's items and a positive quantity.
+        var lines = Lines.Where(l => !string.IsNullOrWhiteSpace(l.ItemId) || l.Quantity != null).ToList();
+        if (lines.Count == 0) ModelState.AddModelError("", "Add at least one item line.");
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var l = lines[i]; var n = i + 1;
+            var iid = (l.ItemId ?? "").Trim();
+            if (!items.TryGetValue(iid, out var it)) { ModelState.AddModelError("", $"Line {n}: '{iid}' is not an active item of {Company.Name}."); continue; }
+            l.ItemId = it.Id;
+            if (string.IsNullOrWhiteSpace(l.UOM)) l.UOM = it.Uom;
+            var unit = it.Uoms.FirstOrDefault(u => u.Uom == l.UOM);
+            if (unit == null) ModelState.AddModelError("", $"Line {n}: unit '{l.UOM}' is not defined for item {it.Id}.");
+            if (l.Quantity is null or < 1) ModelState.AddModelError("", $"Line {n}: quantity must be at least 1.");
+            else if (unit != null && (long)l.Quantity.Value * unit.Factor > int.MaxValue) ModelState.AddModelError("", $"Line {n}: quantity is too large.");
+            if (l.UnitPrice is < 0) ModelState.AddModelError("", $"Line {n}: price cannot be negative.");
+        }
+        if (!ModelState.IsValid) return Page();
+
+        void Fill(SalesHeader h)
+        {
+            h.WebStoreId = Input.WebStoreId!; h.OrderDate = Input.OrderDate!.Value.Date;
+            h.ExternalOrderNo = Input.ExternalOrderNo?.Trim(); h.Remarks = Input.Remarks?.Trim();
+            h.IsAdHoc = Input.IsAdHoc;
+            if (shipTo != null)
+            {
+                h.ShipToId = shipTo.ShipToId; h.CustomerName = shipTo.Name; h.Phone = shipTo.Phone; h.Email = shipTo.Email;
+                h.Address1 = shipTo.Address1; h.Address2 = shipTo.Address2; h.City = shipTo.City; h.State = shipTo.State;
+                h.PostalCode = shipTo.PostalCode; h.Country = shipTo.Country;
+            }
+            else
+            {
+                h.ShipToId = ""; h.CustomerName = Input.CustomerName?.Trim(); h.Phone = Input.Phone?.Trim(); h.Email = Input.Email?.Trim();
+                h.Address1 = Input.Address1?.Trim(); h.Address2 = Input.Address2?.Trim(); h.City = Input.City?.Trim(); h.State = Input.State?.Trim();
+                h.PostalCode = Input.PostalCode?.Trim(); h.Country = Input.Country?.Trim();
+            }
+            h.UpdatedOn = DateTime.UtcNow; h.UpdatedBy = cu.User?.Id ?? "";
+        }
+        // Quantities above the available stock are allowed by design.
+        SalesLine NewLine(string orderNo, int no, LineInput l)
+        {
+            var it = items[l.ItemId!];
+            var factor = it.Uoms.First(u => u.Uom == l.UOM).Factor;
+            return new SalesLine
+            {
+                CompanyId = cid, OrderNo = orderNo, LineNumber = no, ItemId = it.Id, ItemName = it.Name, UOM = l.UOM, Quantity = l.Quantity!.Value,
+                BaseUOM = it.Uom, BaseQuantity = l.Quantity.Value * factor, UnitPrice = Math.Round(l.UnitPrice ?? it.Price * factor, 2)   // RSP is per base unit
+            };
+        }
+
+        if (existing != null)
+        {
+            Fill(existing);
+            db.SalesLines.RemoveRange(existing.Lines);   // the line set is replaced
+            var no = 0;
+            foreach (var l in lines) db.SalesLines.Add(NewLine(existing.OrderNo, ++no, l));
+            await db.SaveChangesAsync();
+            TempData["Message"] = $"Sales order {existing.OrderNo} updated.";
+            return RedirectToPage("View", new { id = existing.OrderNo });
+        }
+
+        for (var attempt = 0; ; attempt++)
+        {
+            var orderNo = await NextOrderNoAsync(cid);
+            var h = new SalesHeader { CompanyId = cid, OrderNo = orderNo, Status = "OPEN" };
+            Fill(h);
+            var no = 0;
+            foreach (var l in lines) h.Lines.Add(NewLine(orderNo, ++no, l));
+            db.SalesHeaders.Add(h);
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateException) when (attempt < 3) { db.ChangeTracker.Clear(); continue; }   // someone else took this number: try the next
+            TempData["Message"] = $"Sales order {orderNo} created.";
+            return RedirectToPage("View", new { id = orderNo });
+        }
+    }
+
+    // SO-26-000001: two-digit year and a running number per company that restarts every year.
+    private async Task<string> NextOrderNoAsync(string cid)
+    {
+        var prefix = $"SO-{DateTime.Today:yy}-";
+        var last = await db.SalesHeaders.Where(h => h.CompanyId == cid && h.OrderNo.StartsWith(prefix)).OrderByDescending(h => h.OrderNo).Select(h => h.OrderNo).FirstOrDefaultAsync();
+        var n = last != null && int.TryParse(last.AsSpan(prefix.Length), out var v) ? v : 0;
+        return prefix + (n + 1).ToString("D6");
+    }
+}

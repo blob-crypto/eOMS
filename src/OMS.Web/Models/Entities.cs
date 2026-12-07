@@ -84,7 +84,7 @@ public class RoleModule
 public static class Modules
 {
     public const string Dashboard = "DSH001", Orders = "ORD001", Picklists = "PCK001",
-        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", Roles = "ROL001", Uom = "UOM001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001";
+        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001";
 }
 
 /// <summary>A product/SKU belonging to one company. Key = (CompanyId, ItemId).</summary>
@@ -219,12 +219,12 @@ public class CompanyStore
 /// <summary>A web store (tblCompanyWebStore): a sales channel of one store on one portal. Key = WebStoreId alone (unique across all companies); CompanyId and StoreId have no foreign keys, as created in the database.</summary>
 public class CompanyWebStore
 {
-    [MaxLength(100), Display(Name = "Web Store ID")] public string WebStoreId { get; set; } = "";
-    [MaxLength(100)] public string? CompanyId { get; set; }
-    [MaxLength(100), Display(Name = "Store")] public string? StoreId { get; set; }
-    [MaxLength(100)] public string? Portal { get; set; }
+    [MaxLength(50), Display(Name = "Web Store ID")] public string WebStoreId { get; set; } = "";
+    [MaxLength(50)] public string? CompanyId { get; set; }
+    [MaxLength(50), Display(Name = "Store")] public string? StoreId { get; set; }
+    [MaxLength(50)] public string? Portal { get; set; }
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
-    [MaxLength(100)] public string? UpdatedBy { get; set; }
+    [MaxLength(50)] public string? UpdatedBy { get; set; }
 }
 
 public static class WebStorePortals
@@ -235,14 +235,90 @@ public static class WebStorePortals
 /// <summary>Stock on hand (tblRemainingQuantity, created by hand): quantity of an item per location, bin and lot. Key = (CompanyId, ItemId, LocationId, BinCode, LotNo). Quantity is in the item's base unit.</summary>
 public class RemainingQuantity
 {
-    [MaxLength(100)] public string CompanyId { get; set; } = "";
-    [MaxLength(100)] public string ItemId { get; set; } = "";
-    [MaxLength(100)] public string LocationId { get; set; } = "";
-    [MaxLength(100)] public string BinCode { get; set; } = "";
-    [MaxLength(100)] public string LotNo { get; set; } = "";
+    [MaxLength(50)] public string CompanyId { get; set; } = "";
+    [MaxLength(50)] public string ItemId { get; set; } = "";
+    [MaxLength(50)] public string LocationId { get; set; } = "";
+    [MaxLength(50)] public string BinCode { get; set; } = "";
+    [MaxLength(50)] public string LotNo { get; set; } = "";
     public DateTime ExpirationDate { get; set; } = new DateTime(1900, 1, 1);
     public int Quantity { get; set; }
-    [MaxLength(100)] public string CustomerLotRef { get; set; } = "";
-    [MaxLength(100)] public string UpdatedBy { get; set; } = "";
+    [MaxLength(50)] public string CustomerLotRef { get; set; } = "";
+    [MaxLength(50)] public string UpdatedBy { get; set; } = "";
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>A sales order (tblSalesHeader) of one company, placed on one of its web stores. Key = (CompanyId, OrderNo); OrderNo is generated (SO000001...).</summary>
+public class SalesHeader
+{
+    [MaxLength(50)] public string CompanyId { get; set; } = "";
+    public Company Company { get; set; } = null!;
+    [MaxLength(50), Display(Name = "Order No")] public string OrderNo { get; set; } = "";
+    [MaxLength(50), Display(Name = "Web Store")] public string WebStoreId { get; set; } = "";
+    public DateTime OrderDate { get; set; } = DateTime.Today;
+    [MaxLength(100), Display(Name = "Marketplace order no")] public string? ExternalOrderNo { get; set; }
+    [MaxLength(20)] public string Status { get; set; } = "OPEN";
+    /// <summary>The Ship-To the customer details were copied from (a snapshot: later Ship-To edits or deletes do not change the order). Empty when IsAdHoc.</summary>
+    [MaxLength(50), Display(Name = "Ship-To")] public string? ShipToId { get; set; }
+    [Display(Name = "Ad hoc")] public bool IsAdHoc { get; set; }
+    [MaxLength(200), Display(Name = "Customer name")] public string? CustomerName { get; set; }
+    [MaxLength(50)] public string? Phone { get; set; }
+    [MaxLength(200)] public string? Email { get; set; }
+    [MaxLength(300), Display(Name = "Address line 1")] public string? Address1 { get; set; }
+    [MaxLength(300), Display(Name = "Address line 2")] public string? Address2 { get; set; }
+    [MaxLength(100)] public string? City { get; set; }
+    [MaxLength(100)] public string? State { get; set; }
+    [MaxLength(20), Display(Name = "Postal code")] public string? PostalCode { get; set; }
+    [MaxLength(100)] public string? Country { get; set; }
+    [MaxLength(1000)] public string? Remarks { get; set; }
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+    [MaxLength(50)] public string UpdatedBy { get; set; } = "";
+    public List<SalesLine> Lines { get; set; } = new();
+}
+
+/// <summary>One item line of a sales order (tblSalesLine). Key = (CompanyId, OrderNo, LineNumber). Quantity is in the chosen UOM; BaseQuantity (in the base unit) may exceed the available stock.</summary>
+public class SalesLine
+{
+    [MaxLength(50)] public string CompanyId { get; set; } = "";
+    [MaxLength(50)] public string OrderNo { get; set; } = "";
+    public SalesHeader Header { get; set; } = null!;
+    public int LineNumber { get; set; }
+    [MaxLength(50)] public string ItemId { get; set; } = "";
+    [MaxLength(200)] public string? ItemName { get; set; }
+    [MaxLength(10)] public string? UOM { get; set; }
+    public int Quantity { get; set; }
+    /// <summary>Quantity converted to the item's base unit (Quantity x the unit's factor), as at order time.</summary>
+    public int BaseQuantity { get; set; }
+    [MaxLength(10)] public string? BaseUOM { get; set; }
+    [Precision(18, 2)] public decimal UnitPrice { get; set; }
+}
+
+/// <summary>Inventory movement log (tblItemLedger, created by hand). Every change to tblRemainingQuantity must add an entry here, in the same transaction.
+/// Quantity is signed (negative = stock going out), in the item's base unit.</summary>
+public class ItemLedger
+{
+    public long LedgerId { get; set; }
+    [MaxLength(50)] public string EntryType { get; set; } = "";
+    [MaxLength(20)] public string DocumentNo { get; set; } = "";
+    [MaxLength(20)] public string DocumentLineNo { get; set; } = "";
+    [MaxLength(20)] public string RefDocumentNo { get; set; } = "";
+    [MaxLength(20)] public string RefDocumentLineNo { get; set; } = "";
+    [MaxLength(50)] public string ItemId { get; set; } = "";
+    [MaxLength(50)] public string CompanyId { get; set; } = "";
+    [MaxLength(50)] public string StoreId { get; set; } = "";
+    [MaxLength(50)] public string WebStoreId { get; set; } = "";
+    [MaxLength(50)] public string LocationId { get; set; } = "";
+    [MaxLength(50)] public string BinCode { get; set; } = "";
+    [MaxLength(50)] public string LotNo { get; set; } = "";
+    public int Quantity { get; set; }
+    [MaxLength(10)] public string UOM { get; set; } = "";
+    public DateTime ExpirationDate { get; set; } = new DateTime(1900, 1, 1);
+    [MaxLength(50)] public string CustomerLotRef { get; set; } = "";
+    [MaxLength(50)] public string Remarks { get; set; } = "";
+    [MaxLength(50)] public string UpdatedBy { get; set; } = "";
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+}
+
+public static class EntryTypes
+{
+    public const string PositiveAdjustment = "POSITIVE ADJUSTMENT", NegativeAdjustment = "NEGATIVE ADJUSTMENT";
 }

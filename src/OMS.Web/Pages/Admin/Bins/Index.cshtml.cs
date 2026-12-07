@@ -37,6 +37,11 @@ public class IndexModel(AppDbContext db) : PageModel
     {
         var bin = await db.LocationBins.FindAsync(locationId, binCode);
         if (bin == null) return RedirectToPage(new { location });
+        if (await db.RemainingQuantities.AnyAsync(r => r.LocationId == locationId && r.BinCode == binCode))
+        {
+            Message = $"Bin '{binCode}' of {locationId} holds stock and cannot be deleted."; IsError = true;
+            return RedirectToPage(new { location });
+        }
         db.LocationBins.Remove(bin); await db.SaveChangesAsync();
         Message = $"Bin '{binCode}' of {locationId} deleted.";
         return RedirectToPage(new { location });

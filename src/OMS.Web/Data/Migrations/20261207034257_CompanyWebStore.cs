@@ -13,12 +13,12 @@ public partial class _20261207034257_CompanyWebStore : Migration
         // tblCompanyWebStore may already exist (created by hand in the live database): create it only when missing.
         migrationBuilder.Sql(@"IF OBJECT_ID(N'tblCompanyWebStore', N'U') IS NULL
 CREATE TABLE tblCompanyWebStore (
-    WebStoreId nvarchar(100) NOT NULL,
-    CompanyId nvarchar(100) NULL CONSTRAINT DF_tblCompanyWebStore_CompanyId DEFAULT '',
-    StoreId nvarchar(100) NULL CONSTRAINT DF_tblCompanyWebStore_StoreId DEFAULT '',
-    Portal nvarchar(100) NULL CONSTRAINT DF_tblCompanyWebStore_Portal DEFAULT '',
+    WebStoreId nvarchar(50) NOT NULL,
+    CompanyId nvarchar(50) NULL CONSTRAINT DF_tblCompanyWebStore_CompanyId DEFAULT '',
+    StoreId nvarchar(50) NULL CONSTRAINT DF_tblCompanyWebStore_StoreId DEFAULT '',
+    Portal nvarchar(50) NULL CONSTRAINT DF_tblCompanyWebStore_Portal DEFAULT '',
     UpdatedOn datetime2 NOT NULL CONSTRAINT DF_tblCompanyWebStore_UpdatedOn DEFAULT GETDATE(),
-    UpdatedBy nvarchar(100) NULL CONSTRAINT DF_tblCompanyWebStore_UpdatedBy DEFAULT '',
+    UpdatedBy nvarchar(50) NULL CONSTRAINT DF_tblCompanyWebStore_UpdatedBy DEFAULT '',
     CONSTRAINT PK_tblCompanyWebStore PRIMARY KEY (WebStoreId)
 )");
         // A hand-made table may lack some default constraints; add the missing ones.

@@ -103,3 +103,243 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
     const sync = () => { if (out) out.value = s.selectedOptions[0]?.dataset.code || ''; };
     s.addEventListener('change', sync);
 });
+
+// Sales order entry: item rows with available quantity, price and amount.
+(function () {
+    const form = document.querySelector('form[data-so-form]');
+    if (!form) return;
+    const data = JSON.parse(document.getElementById('so-data').textContent);
+    const byId = new Map(data.items.map(i => [i.id.toUpperCase(), i]));
+    const body = form.querySelector('[data-so-lines]'), totalEl = form.querySelector('[data-so-total]');
+    const fmt = (n, d) => n.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+
+    const itemOf = tr => byId.get(tr.querySelector('.so-item').value.trim().toUpperCase());
+    const factorOf = (it, tr) => it?.uoms.find(u => u.uom === tr.querySelector('.so-uom').value)?.factor ?? 1;
+    // Offer the picked item's own units; keep the current choice if it is still one of them.
+    function fillUoms(tr, wanted) {
+        const sel = tr.querySelector('.so-uom'), it = itemOf(tr);
+        const keep = wanted || sel.value;
+        sel.replaceChildren(...(it ? it.uoms : []).map(u => new Option(u.factor === 1 ? u.uom : `${u.uom} (${u.factor})`, u.uom)));
+        if (it && it.uoms.some(u => u.uom === keep)) sel.value = keep;
+        else if (it && wanted) { sel.append(new Option(`${wanted} (not defined)`, wanted)); sel.value = wanted; }
+    }
+    // Default price = RSP (per base unit) x factor; a price typed by the user is left alone.
+    function defaultPrice(tr) {
+        const it = itemOf(tr), price = tr.querySelector('.so-price');
+        if (!it || (price.value !== '' && price.value !== tr.dataset.auto)) return;
+        price.value = tr.dataset.auto = (it.price * factorOf(it, tr)).toFixed(2);
+    }
+    function recalc() {
+        let total = 0;
+        body.querySelectorAll('tr').forEach(tr => {
+            const it = byId.get(tr.querySelector('.so-item').value.trim().toUpperCase());
+            const qty = parseInt(tr.querySelector('.so-qty').value, 10) || 0, price = parseFloat(tr.querySelector('.so-price').value) || 0;
+            const base = qty * factorOf(it, tr);
+            tr.querySelector('.so-base').textContent = it && qty ? `${fmt(base, 0)} ${it.uom}` : '';
+            tr.querySelector('.so-name').textContent = it ? it.name : (tr.querySelector('.so-item').value.trim() ? 'Not an active item of this company' : '');
+            tr.querySelector('.so-name').classList.toggle('text-danger', !it && tr.querySelector('.so-item').value.trim() !== '');
+            const av = tr.querySelector('.so-avail');
+            av.textContent = it ? `${fmt(it.available, 0)} ${it.uom}` : '';
+            av.classList.toggle('text-danger', !!it && base > it.available);
+            av.title = it && base > it.available ? `Ordering ${fmt(base - it.available, 0)} ${it.uom} more than available` : '';
+            const amt = qty * price; total += amt;
+            tr.querySelector('.so-amt').textContent = it || qty ? fmt(amt, 2) : '';
+        });
+        totalEl.textContent = fmt(total, 2);
+    }
+    function reindex() {
+        body.querySelectorAll('tr').forEach((tr, i) => {
+            tr.querySelector('.so-item').name = `Lines[${i}].ItemId`;
+            tr.querySelector('.so-qty').name = `Lines[${i}].Quantity`;
+            tr.querySelector('.so-uom').name = `Lines[${i}].UOM`;
+            tr.querySelector('.so-price').name = `Lines[${i}].UnitPrice`;
+        });
+    }
+    function addRow(line) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td><input class="form-control form-control-sm so-item" list="so-items" autocomplete="off" /></td>' +
+            '<td class="so-name small"></td><td class="text-end so-avail small"></td>' +
+            '<td><input type="number" min="1" step="1" class="form-control form-control-sm so-qty" /></td>' +
+            '<td><select class="form-select form-select-sm so-uom"></select></td><td class="text-end so-base small"></td>' +
+            '<td><input type="number" min="0" step="0.01" class="form-control form-control-sm so-price" /></td>' +
+            '<td class="text-end so-amt"></td>' +
+            '<td><button type="button" class="btn btn-sm btn-outline-danger so-del" title="Remove">&times;</button></td>';
+        if (line) {
+            tr.querySelector('.so-item').value = line.itemId || '';
+            if (line.quantity != null) tr.querySelector('.so-qty').value = line.quantity;
+            if (line.unitPrice != null) tr.querySelector('.so-price').value = line.unitPrice;
+        }
+        fillUoms(tr, line?.uom);
+        // A saved price that is still the default keeps following the unit; any other price is left as typed.
+        const it = itemOf(tr), price = tr.querySelector('.so-price');
+        if (it && price.value !== '' && Number(price.value) === Number((it.price * factorOf(it, tr)).toFixed(2))) tr.dataset.auto = price.value;
+        body.append(tr); reindex(); recalc();
+        return tr;
+    }
+    body.addEventListener('input', e => {
+        const tr = e.target.closest('tr');
+        if (e.target.classList.contains('so-item')) {
+            // Picking an item offers its units and fills the default price and a quantity of 1.
+            fillUoms(tr);
+            defaultPrice(tr);
+            const qty = tr.querySelector('.so-qty');
+            if (itemOf(tr) && qty.value === '') qty.value = 1;
+        }
+        if (e.target.classList.contains('so-uom')) defaultPrice(tr);
+        recalc();
+    });
+    body.addEventListener('click', e => {
+        if (!e.target.classList.contains('so-del')) return;
+        e.target.closest('tr').remove();
+        if (!body.children.length) addRow();
+        reindex(); recalc();
+    });
+    form.querySelector('[data-so-add]').addEventListener('click', () => addRow().querySelector('.so-item').focus());
+    form.addEventListener('submit', reindex);
+    // Customer: a Ship-To fills the (read-only) address fields; "Ad hoc" unlocks them for manual entry.
+    const shipSel = form.querySelector('[data-so-shipto]'), adhoc = form.querySelector('[data-so-adhoc]');
+    const shipTos = new Map((data.shipTos || []).map(s => [s.id, s]));
+    const addr = [...form.querySelectorAll('[data-so-addr]')];
+    function syncCustomer(fill) {
+        const manual = adhoc.checked;
+        shipSel.disabled = manual;
+        addr.forEach(f => { f.readOnly = !manual; });
+        if (!manual && fill) {
+            const s = shipTos.get(shipSel.value);
+            addr.forEach(f => { f.value = s ? (s[f.dataset.soAddr] || '') : ''; });
+        }
+    }
+    shipSel.addEventListener('change', () => syncCustomer(true));
+    adhoc.addEventListener('change', () => syncCustomer(false));
+    syncCustomer(true);
+    (data.lines.length ? data.lines : [null]).forEach(addRow);
+})();
+
+// Inventory adjustment entry, autosaved as a draft on the server.
+(function () {
+    const form = document.querySelector('form[data-adj-form]');
+    if (!form) return;
+    const data = JSON.parse(document.getElementById('adj-data').textContent);
+    const upper = s => (s || '').trim().toUpperCase();
+    const items = new Map(data.items.map(i => [upper(i.id), i]));
+    const body = form.querySelector('[data-adj-lines]'), status = form.querySelector('[data-adj-status]');
+    const payload = form.querySelector('input[name="payload"]');
+    document.getElementById('adj-items').append(...data.items.map(i => { const o = new Option('', i.id); o.label = i.name; return o; }));
+
+    const $ = (tr, c) => tr.querySelector(c);
+    const key = s => JSON.stringify([s.locationId, s.binCode, s.lotNo || '']);
+
+    function read(tr) {
+        const dir = $(tr, '.adj-dir').value;
+        const place = $(tr, '.adj-place').value ? JSON.parse($(tr, '.adj-place').value) : ['', '', ''];
+        const qty = parseInt($(tr, '.adj-qty').value, 10);
+        return {
+            itemId: $(tr, '.adj-item').value.trim(), direction: dir, locationId: place[0], binCode: place[1],
+            lotNo: dir === '-' ? place[2] : $(tr, '.adj-lot').value.trim(),
+            quantity: Number.isFinite(qty) ? qty : null, expirationDate: $(tr, '.adj-exp').value || null,
+            customerLotRef: $(tr, '.adj-ref').value.trim(), remarks: $(tr, '.adj-remarks').value.trim()
+        };
+    }
+    const allLines = () => [...body.children].map(read).filter(l => l.itemId || l.quantity != null);
+
+    // Decrease picks an existing stock row; increase picks an active bin and (optionally) a lot number.
+    function sync(tr, wanted) {
+        const dir = $(tr, '.adj-dir').value, it = items.get(upper($(tr, '.adj-item').value));
+        const sel = $(tr, '.adj-place');
+        const keep = wanted ? key(wanted) : sel.value;
+        const stock = it ? data.stock.filter(s => upper(s.itemId) === upper(it.id)) : [];
+        const options = dir === '-'
+            ? stock.map(s => new Option(`${s.locationId} / ${s.binCode} / ${s.lotNo} (${s.quantity} on hand)`, key(s)))
+            : data.bins.map(b => new Option(`${b.locationId} / ${b.binCode}`, key(b)));
+        sel.replaceChildren(new Option(options.length ? '(choose)' : (dir === '-' ? 'No stock for this item' : 'No active bins'), ''), ...options);
+        if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+        else if (wanted && wanted.locationId) {   // saved choice no longer offered: keep it visible, posting will explain
+            sel.append(new Option(`${wanted.locationId} / ${wanted.binCode}${wanted.lotNo ? ' / ' + wanted.lotNo : ''}`, keep));
+            sel.value = keep;
+        }
+        $(tr, '.adj-lot').hidden = dir === '-';
+        const chosen = dir === '-' && sel.value ? stock.find(s => key(s) === sel.value) : null;
+        const exp = $(tr, '.adj-exp'), ref = $(tr, '.adj-ref');
+        if (dir === '-') { exp.value = chosen ? chosen.expiry : ''; ref.value = chosen ? chosen.customerLotRef : ''; tr.dataset.fromStock = '1'; }
+        else {
+            // Leaving Decrease: drop the values copied from the stock row.
+            if (tr.dataset.fromStock) { exp.value = ''; ref.value = ''; delete tr.dataset.fromStock; }
+            if (it && !it.expiry) exp.value = '';
+        }
+        exp.disabled = dir === '-' || !!(it && !it.expiry);
+        ref.readOnly = dir === '-';
+        $(tr, '.adj-uom').textContent = it ? it.uom : '';
+        $(tr, '.adj-name').textContent = it ? it.name : ($(tr, '.adj-item').value.trim() ? 'Not an item of this company' : '');
+        $(tr, '.adj-name').classList.toggle('text-danger', !it);
+    }
+
+    function addRow(line) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td><input class="form-control form-control-sm adj-item" list="adj-items" autocomplete="off" /><div class="small adj-name"></div></td>' +
+            '<td><select class="form-select form-select-sm adj-dir"><option value="+">Increase</option><option value="-">Decrease</option></select></td>' +
+            '<td><select class="form-select form-select-sm adj-place"></select><input class="form-control form-control-sm mt-1 adj-lot" maxlength="50" placeholder="Lot no (blank = new lot)" /></td>' +
+            '<td><input type="date" class="form-control form-control-sm adj-exp" /></td>' +
+            '<td><input class="form-control form-control-sm adj-ref" maxlength="50" /></td>' +
+            '<td><div class="input-group input-group-sm"><input type="number" min="1" step="1" class="form-control adj-qty" /><span class="input-group-text adj-uom"></span></div></td>' +
+            '<td><input class="form-control form-control-sm adj-remarks" maxlength="50" /></td>' +
+            '<td><button type="button" class="btn btn-sm btn-outline-danger adj-del" title="Remove">&times;</button></td>';
+        if (line) {
+            $(tr, '.adj-item').value = line.itemId || '';
+            $(tr, '.adj-dir').value = line.direction === '-' ? '-' : '+';
+            $(tr, '.adj-lot').value = line.direction === '-' ? '' : (line.lotNo || '');
+            $(tr, '.adj-exp').value = (line.expirationDate || '').slice(0, 10);
+            $(tr, '.adj-ref').value = line.customerLotRef || '';
+            if (line.quantity != null) $(tr, '.adj-qty').value = line.quantity;
+            $(tr, '.adj-remarks').value = line.remarks || '';
+        }
+        body.append(tr);
+        // For an increase the lot is typed separately, so the bin choice is keyed without it.
+        sync(tr, line ? { locationId: line.locationId, binCode: line.binCode, lotNo: line.direction === '-' ? line.lotNo : '' } : null);
+        return tr;
+    }
+
+    let timer = null, saving = Promise.resolve(), posting = false;
+    function draftData() {
+        const fd = new FormData();
+        fd.append('__RequestVerificationToken', form.querySelector('input[name="__RequestVerificationToken"]').value);
+        fd.append('companyId', form.querySelector('input[name="companyId"]').value);
+        fd.append('payload', JSON.stringify(allLines()));
+        return fd;
+    }
+    function save() {
+        timer = null;
+        const fd = draftData();
+        saving = saving.then(() => fetch(form.dataset.saveUrl, { method: 'POST', body: fd }))
+            .then(r => { status.textContent = r.ok && !r.redirected ? `Draft saved ${new Date().toLocaleTimeString()}` : 'Draft not saved. Reload the page.'; })
+            .catch(() => { status.textContent = 'Draft not saved (no connection).'; });
+    }
+    function changed() { if (posting) return; clearTimeout(timer); timer = setTimeout(save, 600); status.textContent = 'Saving draft…'; }
+    function stopSaving() { posting = true; clearTimeout(timer); timer = null; }
+
+    body.addEventListener('input', e => {
+        if (e.target.matches('.adj-item, .adj-dir, .adj-place')) sync(e.target.closest('tr'));
+        changed();
+    });
+    body.addEventListener('click', e => {
+        if (!e.target.classList.contains('adj-del')) return;
+        e.target.closest('tr').remove();
+        if (!body.children.length) addRow();
+        changed();
+    });
+    form.querySelector('[data-adj-add]').addEventListener('click', () => addRow().querySelector('.adj-item').focus());
+    // Leaving the page: flush a pending save.
+    window.addEventListener('pagehide', () => { if (timer && !posting) navigator.sendBeacon(form.dataset.saveUrl, draftData()); });
+    document.getElementById('adj-discard').addEventListener('submit', e => { if (!e.defaultPrevented) stopSaving(); });
+    // Runs after the data-confirm handler. Waits for any save in flight so it cannot re-create the draft after posting.
+    form.addEventListener('submit', e => {
+        if (e.defaultPrevented) return;
+        e.preventDefault();
+        if (posting) return;
+        stopSaving();
+        form.querySelectorAll('button').forEach(b => b.disabled = true);
+        payload.value = JSON.stringify(allLines());
+        saving.finally(() => form.submit());
+    });
+
+    (data.lines.length ? data.lines : [null]).forEach(addRow);
+})();
