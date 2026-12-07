@@ -5,7 +5,7 @@ namespace OMS.Web.Security;
 
 public class AccessRequirement(string kind, string? module = null) : IAuthorizationRequirement
 {
-    public string Kind { get; } = kind;       // "SuperAdmin" | "UserAdmin" | "Module"
+    public string Kind { get; } = kind;       // "SuperAdmin" | "UserAdmin" | "Module" | "GlobalModule"
     public string? Module { get; } = module;
 }
 
@@ -20,6 +20,7 @@ public class AccessHandler(CurrentUserContext ctx) : AuthorizationHandler<Access
             "SuperAdmin" => ctx.IsSuperAdmin,
             "UserAdmin" => ctx.CanManageUsers,
             "Module" => ctx.CurrentCompany != null && ctx.HasModule(r.Module!),
+            "GlobalModule" => ctx.HasModule(r.Module!),   // company-independent screens
             _ => false
         };
         if (ok) context.Succeed(r);

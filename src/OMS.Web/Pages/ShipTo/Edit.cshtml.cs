@@ -29,6 +29,8 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
         [MaxLength(50)] public string? Phone { get; set; }
         [MaxLength(300), Display(Name = "Address line 1")] public string? Address1 { get; set; }
         [MaxLength(300), Display(Name = "Address line 2")] public string? Address2 { get; set; }
+        [MaxLength(100)] public string? City { get; set; }
+        [MaxLength(100)] public string? State { get; set; }
         [MaxLength(20), Display(Name = "Postal code")] public string? PostalCode { get; set; }
         [MaxLength(100)] public string? Country { get; set; }
         public string? CountryCode { get; set; }
@@ -48,7 +50,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
         var s = await db.ShipTos.AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == Company.CompanyId && x.ShipToId == id);
         if (s == null) return NotFound();
         Input = new InputModel { ShipToId = s.ShipToId, Name = s.Name, ContactPerson = s.ContactPerson, Email = s.Email, Phone = s.Phone,
-            Address1 = s.Address1, Address2 = s.Address2, PostalCode = s.PostalCode, Country = s.Country, CountryCode = s.CountryCode };
+            Address1 = s.Address1, Address2 = s.Address2, City = s.City, State = s.State, PostalCode = s.PostalCode, Country = s.Country, CountryCode = s.CountryCode };
         UpdatedOn = s.UpdatedOn; UpdatedBy = s.UpdatedBy;
         return Page();
     }
@@ -85,7 +87,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
         if (Creating) { s = new Models.ShipTo { CompanyId = cid, ShipToId = id }; db.ShipTos.Add(s); }
         s!.Name = Input.Name.Trim();
         s.ContactPerson = Input.ContactPerson?.Trim(); s.Email = Input.Email?.Trim(); s.Phone = Input.Phone?.Trim();
-        s.Address1 = Input.Address1?.Trim(); s.Address2 = Input.Address2?.Trim(); s.PostalCode = Input.PostalCode?.Trim();
+        s.Address1 = Input.Address1?.Trim(); s.Address2 = Input.Address2?.Trim(); s.City = Input.City?.Trim(); s.State = Input.State?.Trim(); s.PostalCode = Input.PostalCode?.Trim();
         s.Country = Input.Country; s.CountryCode = Input.CountryCode;
         s.UpdatedOn = DateTime.UtcNow; s.UpdatedBy = cu.User?.Id;
         await db.SaveChangesAsync();

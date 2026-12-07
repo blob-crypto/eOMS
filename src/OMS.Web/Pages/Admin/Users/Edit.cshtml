@@ -35,7 +35,7 @@
             </tbody></table>
         </div></div>
         <div class="col-lg-5"><div class="oms-card p-4 h-100">
-            <h2 class="h6">Role <span class="text-muted fw-normal">(grants access to modules, in all their companies)</span></h2>
+            <h2 class="h6">Role <span class="text-danger">*</span> <span class="text-muted fw-normal">(grants access to modules, in all their companies; not needed for Super Admins)</span></h2>
             @if (Model.RoleLocked)
             {
                 <input class="form-control" value="@Model.RoleId" readonly />
@@ -44,7 +44,7 @@
             else
             {
                 <select asp-for="RoleId" class="form-select">
-                    <option value="">(no role)</option>
+                    <option value="">(select a role)</option>
                     @foreach (var r in Model.RoleOptions)
                     { <option value="@r.Id" selected="@(r.Id == Model.RoleId)">@r.Id@(string.IsNullOrWhiteSpace(r.Description) ? "" : " - " + r.Description)</option> }
                 </select>

@@ -29,6 +29,8 @@ public class Company
     [MaxLength(50)] public string? Phone { get; set; }
     [MaxLength(300), Display(Name = "Address line 1")] public string? Address1 { get; set; }
     [MaxLength(300), Display(Name = "Address line 2")] public string? Address2 { get; set; }
+    [MaxLength(100)] public string? City { get; set; }
+    [MaxLength(100)] public string? State { get; set; }
     [MaxLength(20), Display(Name = "Postal code")] public string? PostalCode { get; set; }
     [MaxLength(100)] public string? Country { get; set; }
     [MaxLength(2), Display(Name = "Country code")] public string? CountryCode { get; set; }
@@ -54,7 +56,7 @@ public class Module
 {
     /// <summary>Short code such as ORD001 or SHP001 (3-letter area prefix + running number).</summary>
     [Key, MaxLength(10)] public string ModuleId { get; set; } = "";
-    /// <summary>Module group, e.g. "Orders". Access checks in code use this value (see <see cref="Modules"/>).</summary>
+    /// <summary>Module group, e.g. "Orders". Display grouping only (matches the sidebar group); code checks access by ModuleId (see <see cref="Modules"/>).</summary>
     [Required, MaxLength(30)] public string ModuleGroup { get; set; } = "";
     [Required, MaxLength(60)] public string Name { get; set; } = "";
     public bool IsAdmin { get; set; }
@@ -81,8 +83,8 @@ public class RoleModule
 
 public static class Modules
 {
-    public const string Dashboard = "Dashboard", Orders = "Orders", Picklists = "Picklists",
-        Shipping = "Shipping", Marketplaces = "Marketplaces", Items = "Items", ShipTo = "ShipTo", Companies = "Companies", Users = "Users";
+    public const string Dashboard = "DSH001", Orders = "ORD001", Picklists = "PCK001",
+        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", Roles = "ROL001", Uom = "UOM001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001";
 }
 
 /// <summary>A product/SKU belonging to one company. Key = (CompanyId, ItemId).</summary>
@@ -157,7 +159,7 @@ public class ItemUom
     [MaxLength(50)] public string? UpdatedBy { get; set; }
 }
 
-/// <summary>A warehouse location. Items are stored in its bins. Which customers (companies) may use it is tblLocationCompany.</summary>
+/// <summary>A warehouse location. Items are stored in its bins. Which stores may use it is tblLocationStore.</summary>
 public class Location
 {
     [MaxLength(50), Display(Name = "Location ID")] public string LocationId { get; set; } = "";
@@ -176,11 +178,11 @@ public class LocationBin
     [Display(Name = "Active")] public bool IsActiveBin { get; set; } = false;
 }
 
-/// <summary>Grants a company (customer) access to a location. Key = (LocationId, CompanyId).</summary>
-public class LocationCompany
+/// <summary>Grants a store (of a company) access to a location. Key = (LocationId, StoreId); a store can have many locations.</summary>
+public class LocationStore
 {
     [MaxLength(50)] public string LocationId { get; set; } = "";
-    [MaxLength(50)] public string CompanyId { get; set; } = "";
+    [MaxLength(50)] public string StoreId { get; set; } = "";
 }
 
 /// <summary>A delivery destination (Ship-To) of one company: contact details and address. A company can have many. Key = (CompanyId, ShipToId).</summary>
@@ -195,9 +197,37 @@ public class ShipTo
     [MaxLength(50)] public string? Phone { get; set; }
     [MaxLength(300), Display(Name = "Address line 1")] public string? Address1 { get; set; }
     [MaxLength(300), Display(Name = "Address line 2")] public string? Address2 { get; set; }
+    [MaxLength(100)] public string? City { get; set; }
+    [MaxLength(100)] public string? State { get; set; }
     [MaxLength(20), Display(Name = "Postal code")] public string? PostalCode { get; set; }
     [MaxLength(100)] public string? Country { get; set; }
     [MaxLength(2), Display(Name = "Country code")] public string? CountryCode { get; set; }
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
     [MaxLength(50)] public string? UpdatedBy { get; set; }
+}
+
+/// <summary>A store of one company (tblCompanyStore). Key = StoreId alone, so a Store ID is unique across all companies; CompanyId says which company owns it (no foreign key, as created in the database).</summary>
+public class CompanyStore
+{
+    [MaxLength(50), Display(Name = "Store ID")] public string StoreId { get; set; } = "";
+    [MaxLength(50)] public string CompanyId { get; set; } = "";
+    [MaxLength(100), Display(Name = "Store name")] public string? StoreName { get; set; }
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+    [MaxLength(50)] public string UpdatedBy { get; set; } = "";
+}
+
+/// <summary>A web store (tblCompanyWebStore): a sales channel of one store on one portal. Key = WebStoreId alone (unique across all companies); CompanyId and StoreId have no foreign keys, as created in the database.</summary>
+public class CompanyWebStore
+{
+    [MaxLength(100), Display(Name = "Web Store ID")] public string WebStoreId { get; set; } = "";
+    [MaxLength(100)] public string? CompanyId { get; set; }
+    [MaxLength(100), Display(Name = "Store")] public string? StoreId { get; set; }
+    [MaxLength(100)] public string? Portal { get; set; }
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+    [MaxLength(100)] public string? UpdatedBy { get; set; }
+}
+
+public static class WebStorePortals
+{
+    public static readonly string[] All = { "OFFLINE", "LAZADA", "SHOPEE", "SHOPIFY", "ZALORA", "TIKTOK" };
 }

@@ -7,7 +7,7 @@
 </div>
 @if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
 <form method="get" class="row g-2 mb-3">
-    <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search ID, name, contact, address, postal code" /></div>
+    <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search ID, name, contact, address, city, state, postal code" /></div>
     <div class="col-md-3">
         <select name="country" class="form-select form-select-sm">
             <option value="">All countries</option>
@@ -22,7 +22,7 @@
     <tbody>
     @foreach (var s in Model.Items)
     {
-        var addr = string.Join(", ", new[] { s.Address1, s.Address2, s.Country, s.PostalCode }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        var addr = string.Join(", ", new[] { s.Address1, s.Address2, s.City, s.State, s.Country, s.PostalCode }.Where(x => !string.IsNullOrWhiteSpace(x)));
         <tr>
             <td class="fw-semibold">@s.ShipToId</td>
             <td>@s.Name</td>

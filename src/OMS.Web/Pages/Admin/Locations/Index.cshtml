@@ -12,7 +12,7 @@
 </form>
 <div class="oms-card">
 <table class="table table-hover mb-0 align-middle">
-    <thead><tr><th>Location ID</th><th>Name</th><th>Description</th><th class="text-end">Bins (active / total)</th><th class="text-end">Companies</th><th></th></tr></thead>
+    <thead><tr><th>Location ID</th><th>Name</th><th>Description</th><th class="text-end">Bins (active / total)</th><th class="text-end">Stores</th><th></th></tr></thead>
     <tbody>
     @foreach (var l in Model.Items)
     {
@@ -21,7 +21,7 @@
             <td>@l.LocationName</td>
             <td class="item-desc">@l.Description</td>
             <td class="text-end"><a asp-page="/Admin/Bins/Index" asp-route-location="@l.LocationId">@l.ActiveBins / @l.Bins</a></td>
-            <td class="text-end">@l.Companies</td>
+            <td class="text-end">@l.Stores</td>
             <td class="text-end text-nowrap">
                 <a asp-page="Edit" asp-route-id="@l.LocationId" class="btn btn-sm btn-outline-primary">Edit</a>
                 <form method="post" asp-page-handler="Delete" asp-route-id="@l.LocationId" class="d-inline" data-confirm="Delete location '@l.LocationId'?">
@@ -35,4 +35,4 @@
 </table>
 </div>
 <partial name="_Pager" model="Model.Pager" />
-<div class="form-text mt-2">Which companies can use a location is set on the company screen (Setup &rarr; Companies).</div>
+<div class="form-text mt-2">Which stores can use a location is set on the store screen (Setup &rarr; Stores).</div>

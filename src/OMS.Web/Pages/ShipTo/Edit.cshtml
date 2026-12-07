@@ -25,7 +25,9 @@
         <div class="row g-3">
             <div class="col-md-6"><label asp-for="Input.Address1" class="form-label"></label><input asp-for="Input.Address1" class="form-control" /></div>
             <div class="col-md-6"><label asp-for="Input.Address2" class="form-label"></label><input asp-for="Input.Address2" class="form-control" /></div>
-            <div class="col-md-3"><label asp-for="Input.PostalCode" class="form-label"></label><input asp-for="Input.PostalCode" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Input.City" class="form-label"></label><input asp-for="Input.City" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Input.State" class="form-label"></label><input asp-for="Input.State" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Input.PostalCode" class="form-label"></label><input asp-for="Input.PostalCode" class="form-control" /></div>
             <div class="col-md-6"><label asp-for="Input.Country" class="form-label"></label>
                 <select asp-for="Input.Country" class="form-select" data-country-select="countryCode">
                     <option value="">- Not specified -</option>

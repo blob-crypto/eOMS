@@ -3,7 +3,7 @@ body { background: var(--oms-bg); font-size: .925rem; }
 .oms-shell { display: flex; min-height: 100vh; }
 .oms-sidebar { width: 240px; background: var(--oms-navy); color: #cbd5e1; padding: 1rem .75rem; flex-shrink: 0; }
 .oms-brand { display: flex; align-items: center; gap: .6rem; color: #fff; font-weight: 700; font-size: 1.2rem; text-decoration: none; padding: .25rem .5rem 1.25rem; }
-.oms-logo { background: var(--oms-accent); width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; }
+.oms-logo { color: #fff; background: var(--oms-accent); width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; }
 .oms-nav-label { text-transform: uppercase; font-size: .7rem; letter-spacing: .08em; color: #64748b; padding: 1rem .5rem .35rem; }
 .oms-sidebar .nav-link { color: #cbd5e1; border-radius: 6px; padding: .5rem .75rem; }
 .oms-sidebar .nav-link:hover { background: rgba(255,255,255,.08); color: #fff; }

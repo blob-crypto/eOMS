@@ -17,15 +17,20 @@
         ("Warehouse", "home", new() { Planned("Transfers", "repeat"), Planned("Cycle counts", "check-square") }),
         ("Reports", "bar-chart", new() { Planned("Sales report", "trending-up"), Planned("Inventory report", "pie-chart") }),
         ("Setup", "settings", new() {
-            ("Users", "/Admin/Users", Cu.CanManageUsers || Cu.IsSuperAdmin, "users"), ("Roles", "/Admin/Roles", Cu.IsSuperAdmin, "shield"),
-            ("Companies", "/Admin/Companies", Cu.IsSuperAdmin, "briefcase"),
             ("Ship-To", "/ShipTo", hasCo && Cu.HasModule(Modules.ShipTo), "book"),
-            ("Units of measure", "/Admin/Uom", Cu.IsSuperAdmin, "ruler"), ("Locations", "/Admin/Locations", Cu.IsSuperAdmin, "map-pin"), ("Bins", "/Admin/Bins", Cu.IsSuperAdmin, "archive") }),
+            ("Stores", "/Stores", hasCo && Cu.HasModule(Modules.Stores), "store"),
+            ("Web Stores", "/WebStores", hasCo && Cu.HasModule(Modules.WebStores), "globe") }),
+        ("Admin", "shield", new() {
+            ("Users", "/Admin/Users", Cu.CanManageUsers || Cu.IsSuperAdmin, "users"), ("Roles", "/Admin/Roles", Cu.HasModule(Modules.Roles), "shield"),
+            ("Companies", "/Admin/Companies", Cu.IsSuperAdmin, "briefcase"),
+            ("Units of measure", "/Admin/Uom", Cu.HasModule(Modules.Uom), "ruler"),
+            ("Locations", "/Admin/Locations", Cu.HasModule(Modules.Locations), "map-pin"), ("Bins", "/Admin/Bins", Cu.HasModule(Modules.Bins), "archive") }),
     };
 }
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - OMS</title>
@@ -38,7 +43,7 @@
     <div class="oms-shell @(collapsed ? "collapsed" : "")" id="oms-shell">
         <aside class="oms-sidebar">
             <div class="oms-brand-row">
-                <a class="oms-brand" href="/" title="OMS"><span class="oms-logo">O</span><span class="nav-text">OMS</span></a>
+                <a class="oms-brand" href="/" title="OMS"><span class="oms-logo"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 3l8 4.5-8 4.5-8-4.5z"/><path fill-opacity=".72" d="M4 7.5l8 4.5v9l-8-4.5z"/><path fill-opacity=".45" d="M20 7.5v9l-8 4.5v-9z"/></svg></span><span class="nav-text">OMS</span></a>
                 <button type="button" class="oms-nav-toggle" data-nav-toggle title="Collapse or expand the menu" aria-label="Collapse or expand the menu">@Html.Raw(NavIcons.Svg("menu"))</button>
             </div>
             <nav class="nav flex-column">

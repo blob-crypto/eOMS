@@ -46,7 +46,13 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy("UserAdmin", p => p.AddRequirements(new AccessRequirement("UserAdmin")))
     .AddPolicy("Dashboard", p => p.AddRequirements(new AccessRequirement("Module", Modules.Dashboard)))
     .AddPolicy("Items", p => p.AddRequirements(new AccessRequirement("Module", Modules.Items)))
-    .AddPolicy("ShipTo", p => p.AddRequirements(new AccessRequirement("Module", Modules.ShipTo)));
+    .AddPolicy("ShipTo", p => p.AddRequirements(new AccessRequirement("Module", Modules.ShipTo)))
+    .AddPolicy("Stores", p => p.AddRequirements(new AccessRequirement("Module", Modules.Stores)))
+    .AddPolicy("WebStores", p => p.AddRequirements(new AccessRequirement("Module", Modules.WebStores)))
+    .AddPolicy("Roles", p => p.AddRequirements(new AccessRequirement("GlobalModule", Modules.Roles)))
+    .AddPolicy("Uom", p => p.AddRequirements(new AccessRequirement("GlobalModule", Modules.Uom)))
+    .AddPolicy("Locations", p => p.AddRequirements(new AccessRequirement("GlobalModule", Modules.Locations)))
+    .AddPolicy("Bins", p => p.AddRequirements(new AccessRequirement("GlobalModule", Modules.Bins)));
 
 builder.Services.AddRazorPages(o =>
 {
@@ -56,12 +62,14 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AllowAnonymousToPage("/Error");
     o.Conventions.AuthorizePage("/Index", "Dashboard");
     o.Conventions.AuthorizeFolder("/Admin/Companies", "SuperAdmin");
-    o.Conventions.AuthorizeFolder("/Admin/Roles", "SuperAdmin");
-    o.Conventions.AuthorizeFolder("/Admin/Uom", "SuperAdmin");
-    o.Conventions.AuthorizeFolder("/Admin/Locations", "SuperAdmin");
-    o.Conventions.AuthorizeFolder("/Admin/Bins", "SuperAdmin");
+    o.Conventions.AuthorizeFolder("/Admin/Roles", "Roles");
+    o.Conventions.AuthorizeFolder("/Admin/Uom", "Uom");
+    o.Conventions.AuthorizeFolder("/Admin/Locations", "Locations");
+    o.Conventions.AuthorizeFolder("/Admin/Bins", "Bins");
     o.Conventions.AuthorizeFolder("/Items", "Items");
     o.Conventions.AuthorizeFolder("/ShipTo", "ShipTo");
+    o.Conventions.AuthorizeFolder("/Stores", "Stores");
+    o.Conventions.AuthorizeFolder("/WebStores", "WebStores");
     o.Conventions.AuthorizeFolder("/Admin/Users", "UserAdmin");
 });
 

@@ -1,0 +1,37 @@
+@page "{id?}"
+@model OMS.Web.Pages.WebStores.EditModel
+@{ ViewData["Title"] = Model.Creating ? "New web store" : "Edit web store"; }
+<h1 class="h4 mb-1">@ViewData["Title"]</h1>
+<div class="text-muted small mb-3">@Model.Company.Name@if (Model.UpdatedOn != null) { <text> · Last updated @Model.UpdatedOn.Value.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(Model.UpdatedBy) ? " by " + Model.UpdatedBy : "")</text> }</div>
+<form method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <input type="hidden" asp-for="Creating" />
+    <div class="oms-card p-4 mb-3" style="max-width:720px">
+        <div class="row g-3">
+            <div class="col-md-12">
+                <label asp-for="Input.WebStoreId" class="form-label"></label>
+                @if (Model.Creating) { <input asp-for="Input.WebStoreId" class="form-control text-uppercase" maxlength="100" /> } else { <input asp-for="Input.WebStoreId" class="form-control" readonly /> }
+                <span asp-validation-for="Input.WebStoreId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.StoreId" class="form-label"></label>
+                <select asp-for="Input.StoreId" class="form-select">
+                    <option value="">(select a store)</option>
+                    @foreach (var s in Model.StoreOptions) { <option value="@s.StoreId" selected="@(s.StoreId == Model.Input.StoreId)">@s.StoreId@(string.IsNullOrWhiteSpace(s.StoreName) ? "" : " - " + s.StoreName)</option> }
+                </select>
+                <span asp-validation-for="Input.StoreId" class="text-danger small"></span>
+                @if (Model.StoreOptions.Count == 0) { <div class="form-text">This company has no stores yet. Create one under Setup &rarr; Stores.</div> }
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.Portal" class="form-label">Portal</label>
+                <select asp-for="Input.Portal" class="form-select">
+                    <option value="">(select a portal)</option>
+                    @foreach (var p in WebStorePortals.All) { <option value="@p" selected="@(p == Model.Input.Portal)">@p</option> }
+                </select>
+                <span asp-validation-for="Input.Portal" class="text-danger small"></span>
+            </div>
+        </div>
+    </div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">Save</button><a asp-page="Index" class="btn btn-outline-secondary">Cancel</a></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

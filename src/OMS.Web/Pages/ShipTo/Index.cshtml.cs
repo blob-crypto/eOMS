@@ -10,7 +10,7 @@ namespace OMS.Web.Pages.ShipTo;
 public class IndexModel(AppDbContext db, CurrentUserContext cu) : PageModel
 {
     public record Row(string ShipToId, string Name, string? ContactPerson, string? Phone, string? Email,
-        string? Address1, string? Address2, string? PostalCode, string? Country);
+        string? Address1, string? Address2, string? City, string? State, string? PostalCode, string? Country);
 
     public Company Company { get; private set; } = null!;
     public List<Row> Items { get; set; } = new();
@@ -31,10 +31,10 @@ public class IndexModel(AppDbContext db, CurrentUserContext cu) : PageModel
         Countries = await query.Where(s => s.Country != "").Select(s => s.Country!).Distinct().OrderBy(c => c).ToListAsync();
         if (!string.IsNullOrWhiteSpace(q))
             query = query.Where(s => s.ShipToId.Contains(q) || s.Name.Contains(q) || s.ContactPerson!.Contains(q)
-                || s.Address1!.Contains(q) || s.Address2!.Contains(q) || s.PostalCode!.Contains(q));
+                || s.Address1!.Contains(q) || s.Address2!.Contains(q) || s.City!.Contains(q) || s.State!.Contains(q) || s.PostalCode!.Contains(q));
         if (!string.IsNullOrEmpty(country)) query = query.Where(s => s.Country == country);
         (Items, Pager) = await query.OrderBy(s => s.ShipToId)
-            .Select(s => new Row(s.ShipToId, s.Name, s.ContactPerson, s.Phone, s.Email, s.Address1, s.Address2, s.PostalCode, s.Country))
+            .Select(s => new Row(s.ShipToId, s.Name, s.ContactPerson, s.Phone, s.Email, s.Address1, s.Address2, s.City, s.State, s.PostalCode, s.Country))
             .ToPagedAsync(pageNo, pageSize);
     }
 

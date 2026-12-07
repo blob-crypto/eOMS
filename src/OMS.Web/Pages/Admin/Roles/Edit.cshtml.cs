@@ -19,12 +19,12 @@ public class EditModel(AppDbContext db) : PageModel
         [Required, MaxLength(100), RegularExpression(@"^[A-Za-z0-9 ._-]+$", ErrorMessage = "Use letters, numbers, space, dot, dash or underscore only."), Display(Name = "Role name")] public string Name { get; set; } = "";
         [MaxLength(200)] public string? Description { get; set; }
     }
-    public class ModuleRow { public string ModuleId { get; set; } = ""; public bool Selected { get; set; } public string Name { get; set; } = ""; public bool IsAvailable { get; set; } }
+    public class ModuleRow { public string ModuleId { get; set; } = ""; public bool Selected { get; set; } public string Name { get; set; } = ""; public string Group { get; set; } = ""; public bool IsAvailable { get; set; } }
 
     private async Task LoadModulesAsync(HashSet<string> selected)
     {
-        Modules = (await db.Modules.AsNoTracking().Where(m => !m.IsAdmin).OrderBy(m => m.ModuleId).ToListAsync())
-            .Select(m => new ModuleRow { ModuleId = m.ModuleId, Name = m.Name, IsAvailable = m.IsAvailable, Selected = selected.Contains(m.ModuleId) }).ToList();
+        Modules = (await db.Modules.AsNoTracking().Where(m => !m.IsAdmin).OrderBy(m => m.ModuleGroup).ThenBy(m => m.ModuleId).ToListAsync())
+            .Select(m => new ModuleRow { ModuleId = m.ModuleId, Name = m.Name, Group = m.ModuleGroup, IsAvailable = m.IsAvailable, Selected = selected.Contains(m.ModuleId) }).ToList();
     }
 
     public async Task<IActionResult> OnGetAsync(string? id)

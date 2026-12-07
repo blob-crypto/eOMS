@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206155646_RenameShipToToCompanyShipTo";
+    public override string LastMigrationId => "20261207034257_CompanyWebStore";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -161,6 +161,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(300)")
                     .HasDefaultValue("");
 
+                b.Property<string>("City")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
                 b.Property<string>("Country")
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)")
@@ -186,7 +191,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAddOrUpdate()
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)")
-                    .HasComputedColumnSql("CAST(CONCAT_WS(', ', NULLIF(Address1, ''), NULLIF(Address2, ''), NULLIF(CONCAT_WS(' ', NULLIF(Country, ''), NULLIF(PostalCode, '')), '')) AS nvarchar(500))");
+                    .HasComputedColumnSql("CAST(CONCAT_WS(', ', NULLIF(Address1, ''), NULLIF(Address2, ''), NULLIF(City, ''), NULLIF(State, ''), NULLIF(CONCAT_WS(' ', NULLIF(Country, ''), NULLIF(PostalCode, '')), '')) AS nvarchar(500))");
 
                 b.Property<bool>("IsActive")
                     .HasColumnType("bit")
@@ -208,6 +213,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(20)")
                     .HasDefaultValue("");
 
+                b.Property<string>("State")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
                 b.Property<string>("UpdatedBy")
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)")
@@ -220,6 +230,73 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("CompanyId");
 
                 b.ToTable("tblCompany");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.CompanyStore", b =>
+            {
+                b.Property<string>("StoreId")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("CompanyId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("StoreName")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("UpdatedBy")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<DateTime>("UpdatedOn")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.HasKey("StoreId");
+
+                b.ToTable("tblCompanyStore");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.CompanyWebStore", b =>
+            {
+                b.Property<string>("WebStoreId")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("CompanyId")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Portal")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("StoreId")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("UpdatedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<DateTime>("UpdatedOn")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.HasKey("WebStoreId");
+
+                b.ToTable("tblCompanyWebStore");
             });
 
         modelBuilder.Entity("OMS.Web.Models.CountryInfo", b =>
@@ -445,21 +522,21 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("tblLocationBin");
             });
 
-        modelBuilder.Entity("OMS.Web.Models.LocationCompany", b =>
+        modelBuilder.Entity("OMS.Web.Models.LocationStore", b =>
             {
                 b.Property<string>("LocationId")
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
-                b.Property<string>("CompanyId")
+                b.Property<string>("StoreId")
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
-                b.HasKey("LocationId", "CompanyId");
+                b.HasKey("LocationId", "StoreId");
 
-                b.HasIndex("CompanyId");
+                b.HasIndex("StoreId");
 
-                b.ToTable("tblLocationCompany");
+                b.ToTable("tblLocationStore");
             });
 
         modelBuilder.Entity("OMS.Web.Models.Module", b =>
@@ -490,9 +567,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("ModuleId");
 
-                b.HasIndex("ModuleGroup")
-                    .IsUnique();
-
                 b.ToTable("tblModule");
 
                 b.HasData(
@@ -509,7 +583,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         ModuleId = "ORD001",
                         IsAdmin = false,
                         IsAvailable = false,
-                        ModuleGroup = "Orders",
+                        ModuleGroup = "Outgoing",
                         Name = "Orders"
                     },
                     new
@@ -517,7 +591,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         ModuleId = "PCK001",
                         IsAdmin = false,
                         IsAvailable = false,
-                        ModuleGroup = "Picklists",
+                        ModuleGroup = "Outgoing",
                         Name = "Picklists"
                     },
                     new
@@ -525,7 +599,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         ModuleId = "SHP001",
                         IsAdmin = false,
                         IsAvailable = false,
-                        ModuleGroup = "Shipping",
+                        ModuleGroup = "Outgoing",
                         Name = "Shipping (AWB)"
                     },
                     new
@@ -533,7 +607,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         ModuleId = "MKT001",
                         IsAdmin = false,
                         IsAvailable = false,
-                        ModuleGroup = "Marketplaces",
+                        ModuleGroup = "Outgoing",
                         Name = "Marketplaces"
                     },
                     new
@@ -541,7 +615,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         ModuleId = "CMP001",
                         IsAdmin = true,
                         IsAvailable = true,
-                        ModuleGroup = "Companies",
+                        ModuleGroup = "Admin",
                         Name = "Companies"
                     },
                     new
@@ -549,7 +623,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         ModuleId = "ITM001",
                         IsAdmin = false,
                         IsAvailable = true,
-                        ModuleGroup = "Items",
+                        ModuleGroup = "Inventory",
                         Name = "Items"
                     },
                     new
@@ -557,15 +631,63 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         ModuleId = "SHT001",
                         IsAdmin = false,
                         IsAvailable = true,
-                        ModuleGroup = "ShipTo",
+                        ModuleGroup = "Setup",
                         Name = "Ship-To"
+                    },
+                    new
+                    {
+                        ModuleId = "STR001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Setup",
+                        Name = "Stores"
+                    },
+                    new
+                    {
+                        ModuleId = "WST001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Setup",
+                        Name = "Web Stores"
+                    },
+                    new
+                    {
+                        ModuleId = "ROL001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Admin",
+                        Name = "Roles"
+                    },
+                    new
+                    {
+                        ModuleId = "UOM001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Admin",
+                        Name = "Units of measure"
+                    },
+                    new
+                    {
+                        ModuleId = "LOC001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Admin",
+                        Name = "Locations"
+                    },
+                    new
+                    {
+                        ModuleId = "BIN001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Admin",
+                        Name = "Bins"
                     },
                     new
                     {
                         ModuleId = "USR001",
                         IsAdmin = true,
                         IsAvailable = true,
-                        ModuleGroup = "Users",
+                        ModuleGroup = "Admin",
                         Name = "Users"
                     });
             });
@@ -605,6 +727,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(300)")
                     .HasDefaultValue("");
 
+                b.Property<string>("City")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
                 b.Property<string>("ContactPerson")
                     .HasMaxLength(150)
                     .HasColumnType("nvarchar(150)")
@@ -639,6 +766,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("PostalCode")
                     .HasMaxLength(20)
                     .HasColumnType("nvarchar(20)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("State")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
 
                 b.Property<string>("UpdatedBy")
@@ -846,17 +978,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
-        modelBuilder.Entity("OMS.Web.Models.LocationCompany", b =>
+        modelBuilder.Entity("OMS.Web.Models.LocationStore", b =>
             {
-                b.HasOne("OMS.Web.Models.Company", null)
-                    .WithMany()
-                    .HasForeignKey("CompanyId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired();
-
                 b.HasOne("OMS.Web.Models.Location", null)
                     .WithMany()
                     .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("OMS.Web.Models.CompanyStore", null)
+                    .WithMany()
+                    .HasForeignKey("StoreId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

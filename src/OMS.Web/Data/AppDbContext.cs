@@ -14,12 +14,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<RoleModule> RoleModules => Set<RoleModule>();
     public DbSet<Item> Items => Set<Item>();
     public DbSet<ShipTo> ShipTos => Set<ShipTo>();
+    public DbSet<CompanyStore> CompanyStores => Set<CompanyStore>();
+    public DbSet<CompanyWebStore> CompanyWebStores => Set<CompanyWebStore>();
     public DbSet<UnitOfMeasure> Uoms => Set<UnitOfMeasure>();
     public DbSet<CountryInfo> Countries => Set<CountryInfo>();
     public DbSet<ItemUom> ItemUoms => Set<ItemUom>();
     public DbSet<Location> Locations => Set<Location>();
     public DbSet<LocationBin> LocationBins => Set<LocationBin>();
-    public DbSet<LocationCompany> LocationCompanies => Set<LocationCompany>();
+    public DbSet<LocationStore> LocationStores => Set<LocationStore>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -35,6 +37,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<RoleModule>().ToTable("tblRoleModule");
         b.Entity<Item>().ToTable("tblItem");
         b.Entity<ShipTo>().ToTable("tblCompanyShipTo");
+        b.Entity<CompanyStore>().ToTable("tblCompanyStore").HasKey(s => s.StoreId);
+        b.Entity<CompanyWebStore>().ToTable("tblCompanyWebStore").HasKey(s => s.WebStoreId);
         // Friendlier names for the Identity tables.
         b.Entity<ApplicationUser>().ToTable("tblUser");
         b.Entity<AppRole>().ToTable("tblRole");
@@ -63,16 +67,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         // Claims tables are not used.
         b.Ignore<IdentityUserClaim<string>>();
         b.Ignore<IdentityRoleClaim<string>>();
-        // "Address1, Address2, <Country PostalCode>" with empty parts skipped.
+        // "Address1, Address2, City, State, <Country PostalCode>" with empty parts skipped.
         b.Entity<Company>().Property(c => c.FullAddress).HasComputedColumnSql(
-            "CAST(CONCAT_WS(', ', NULLIF(Address1, ''), NULLIF(Address2, ''), NULLIF(CONCAT_WS(' ', NULLIF(Country, ''), NULLIF(PostalCode, '')), '')) AS nvarchar(500))").HasMaxLength(500);
+            "CAST(CONCAT_WS(', ', NULLIF(Address1, ''), NULLIF(Address2, ''), NULLIF(City, ''), NULLIF(State, ''), NULLIF(CONCAT_WS(' ', NULLIF(Country, ''), NULLIF(PostalCode, '')), '')) AS nvarchar(500))").HasMaxLength(500);
         b.Entity<UserCompany>().HasKey(x => new { x.UserId, x.CompanyId });
         b.Entity<UserCompany>().HasOne(x => x.User).WithMany(u => u.Companies).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<UserCompany>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<RoleModule>().HasKey(x => new { x.RoleId, x.ModuleId });
         b.Entity<RoleModule>().HasOne(x => x.Role).WithMany(r => r.Modules).HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<RoleModule>().HasOne(x => x.Module).WithMany().HasForeignKey(x => x.ModuleId).OnDelete(DeleteBehavior.Cascade);
-        b.Entity<Module>().HasIndex(m => m.ModuleGroup).IsUnique();
         b.Entity<Item>().HasKey(i => new { i.CompanyId, i.ItemId });
         b.Entity<Item>().HasOne(i => i.Company).WithMany().HasForeignKey(i => i.CompanyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<ShipTo>().HasKey(s => new { s.CompanyId, s.ShipToId });
@@ -84,9 +87,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<Location>().ToTable("tblLocation").HasKey(l => l.LocationId);
         b.Entity<LocationBin>().ToTable("tblLocationBin").HasKey(x => new { x.LocationId, x.BinCode });
         b.Entity<LocationBin>().HasOne<Location>().WithMany(l => l.Bins).HasForeignKey(x => x.LocationId).OnDelete(DeleteBehavior.Restrict);
-        b.Entity<LocationCompany>().ToTable("tblLocationCompany").HasKey(x => new { x.LocationId, x.CompanyId });
-        b.Entity<LocationCompany>().HasOne<Location>().WithMany().HasForeignKey(x => x.LocationId).OnDelete(DeleteBehavior.Cascade);
-        b.Entity<LocationCompany>().HasOne<Company>().WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<LocationStore>().ToTable("tblLocationStore").HasKey(x => new { x.LocationId, x.StoreId });
+        b.Entity<LocationStore>().HasOne<Location>().WithMany().HasForeignKey(x => x.LocationId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<LocationStore>().HasOne<CompanyStore>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ItemUom>().ToTable("tblItemUOM").HasKey(x => new { x.CompanyId, x.ItemId, x.UOM });
         b.Entity<ItemUom>().HasOne<Item>().WithMany(i => i.Conversions).HasForeignKey(x => new { x.CompanyId, x.ItemId }).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ItemUom>().HasOne<UnitOfMeasure>().WithMany().HasForeignKey(x => x.UOM).OnDelete(DeleteBehavior.Restrict);
@@ -100,15 +103,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             U("L", "Litre"), U("ML", "Millilitre"),
             U("M", "Metre"), U("CM", "Centimetre"));
         b.Entity<Module>().HasData(
-            new Module { ModuleId = "DSH001", ModuleGroup = Models.Modules.Dashboard, Name = "Dashboard", IsAvailable = true },
-            new Module { ModuleId = "ORD001", ModuleGroup = Models.Modules.Orders, Name = "Orders" },
-            new Module { ModuleId = "PCK001", ModuleGroup = Models.Modules.Picklists, Name = "Picklists" },
-            new Module { ModuleId = "SHP001", ModuleGroup = Models.Modules.Shipping, Name = "Shipping (AWB)" },
-            new Module { ModuleId = "MKT001", ModuleGroup = Models.Modules.Marketplaces, Name = "Marketplaces" },
-            new Module { ModuleId = "CMP001", ModuleGroup = Models.Modules.Companies, Name = "Companies", IsAdmin = true, IsAvailable = true },
-            new Module { ModuleId = "ITM001", ModuleGroup = Models.Modules.Items, Name = "Items", IsAvailable = true },
-            new Module { ModuleId = "SHT001", ModuleGroup = Models.Modules.ShipTo, Name = "Ship-To", IsAvailable = true },
-            new Module { ModuleId = "USR001", ModuleGroup = Models.Modules.Users, Name = "Users", IsAdmin = true, IsAvailable = true });
+            new Module { ModuleId = "DSH001", ModuleGroup = "Dashboard", Name = "Dashboard", IsAvailable = true },
+            new Module { ModuleId = "ORD001", ModuleGroup = "Outgoing", Name = "Orders" },
+            new Module { ModuleId = "PCK001", ModuleGroup = "Outgoing", Name = "Picklists" },
+            new Module { ModuleId = "SHP001", ModuleGroup = "Outgoing", Name = "Shipping (AWB)" },
+            new Module { ModuleId = "MKT001", ModuleGroup = "Outgoing", Name = "Marketplaces" },
+            new Module { ModuleId = "CMP001", ModuleGroup = "Admin", Name = "Companies", IsAdmin = true, IsAvailable = true },
+            new Module { ModuleId = "ITM001", ModuleGroup = "Inventory", Name = "Items", IsAvailable = true },
+            new Module { ModuleId = "SHT001", ModuleGroup = "Setup", Name = "Ship-To", IsAvailable = true },
+            new Module { ModuleId = "STR001", ModuleGroup = "Setup", Name = "Stores", IsAvailable = true },
+            new Module { ModuleId = "WST001", ModuleGroup = "Setup", Name = "Web Stores", IsAvailable = true },
+            new Module { ModuleId = "ROL001", ModuleGroup = "Admin", Name = "Roles", IsAvailable = true },
+            new Module { ModuleId = "UOM001", ModuleGroup = "Admin", Name = "Units of measure", IsAvailable = true },
+            new Module { ModuleId = "LOC001", ModuleGroup = "Admin", Name = "Locations", IsAvailable = true },
+            new Module { ModuleId = "BIN001", ModuleGroup = "Admin", Name = "Bins", IsAvailable = true },
+            new Module { ModuleId = "USR001", ModuleGroup = "Admin", Name = "Users", IsAdmin = true, IsAvailable = true });
 
         ApplyColumnDefaults(b);
         // Exception to the default-true rule for bits: a new bin is inactive until switched on.

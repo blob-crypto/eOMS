@@ -44,7 +44,7 @@ public class CurrentUserContext(AppDbContext db, IHttpContextAccessor accessor)
         AdminCompanyIds = links.Where(l => l.IsCompanyAdmin).Select(l => l.CompanyId).ToHashSet();
         ModuleKeys = User.RoleId == null ? new HashSet<string>()
             : (await db.RoleModules.AsNoTracking().Where(rm => rm.RoleId == User.RoleId)
-                .Select(rm => rm.Module.ModuleGroup).Distinct().ToListAsync()).ToHashSet();
+                .Select(rm => rm.ModuleId).Distinct().ToListAsync()).ToHashSet();
 
         var chosen = accessor.HttpContext?.Request.Cookies[CompanyCookie];
         CurrentCompany = Companies.FirstOrDefault(c => c.CompanyId == chosen) ?? Companies.FirstOrDefault();

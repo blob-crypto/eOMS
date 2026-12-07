@@ -44,7 +44,7 @@ public class EditModel(AppDbContext db, UserManager<ApplicationUser> um, Current
     {
         var roles = await db.Roles.AsNoTracking().Include(r => r.Modules).ThenInclude(m => m.Module)
             .OrderBy(r => r.Id).ToListAsync();
-        return cu.IsSuperAdmin ? roles : roles.Where(r => r.Modules.All(m => cu.ModuleKeys.Contains(m.Module.ModuleGroup))).ToList();
+        return cu.IsSuperAdmin ? roles : roles.Where(r => r.Modules.All(m => cu.ModuleKeys.Contains(m.ModuleId))).ToList();
     }
 
     private async Task<ApplicationUser?> LoadTargetAsync(string id)
@@ -107,6 +107,8 @@ public class EditModel(AppDbContext db, UserManager<ApplicationUser> um, Current
 
         var makeSuper = cu.IsSuperAdmin ? Input.IsSuperAdmin : (target?.IsSuperAdmin ?? false);
         var isSelf = target?.Id == cu.User!.Id;
+        // A role is compulsory, except for Super Admins who already have every module.
+        if (!roleLocked && !makeSuper && RoleId == null) ModelState.AddModelError("RoleId", "Role is required.");
 
         if (!cu.IsSuperAdmin && selectedCompanies.Count == 0 && (IsNew || !target!.Companies.Any(c => cu.AdminCompanyIds.Contains(c.CompanyId) && Companies.Any(r => r.CompanyId == c.CompanyId && r.Selected))))
             ModelState.AddModelError("", "Assign at least one company that you administer.");
