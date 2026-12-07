@@ -8,7 +8,7 @@ using OMS.Web.Services;
 
 namespace OMS.Web.Pages.Adjustments;
 
-public class IndexModel(AppDbContext db, CurrentUserContext cu, AdjustmentDraftStore drafts, InventoryService inventory) : PageModel
+public class IndexModel(AppDbContext db, CurrentUserContext cu, DraftStore drafts, InventoryService inventory) : PageModel
 {
     private const int MaxLines = 500;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

@@ -14,7 +14,7 @@
         ("Inventory", "package", new() { ("Items", "/Items", hasCo && Cu.HasModule(Modules.Items), "tag"), Planned("Stock on hand", "layers"), ("Adjustments", "/Adjustments", hasCo && Cu.HasModule(Modules.Adjustments), "sliders") }),
         ("Incoming", "download", new() { Planned("Purchase orders", "file-text"), Planned("Receiving", "inbox") }),
         ("Outgoing", "upload", new() { ("Sales Orders", "/SalesOrders", hasCo && Cu.HasModule(Modules.Orders), "cart"), Soon("Picklists", Modules.Picklists, "clipboard"), Soon("Shipping (AWB)", Modules.Shipping, "truck"), Soon("Marketplaces", Modules.Marketplaces, "bag") }),
-        ("Warehouse", "home", new() { Planned("Transfers", "repeat"), Planned("Cycle counts", "check-square") }),
+        ("Warehouse", "home", new() { ("Transfers", "/Transfers", hasCo && Cu.HasModule(Modules.Transfers), "repeat"), Planned("Cycle counts", "check-square") }),
         ("Reports", "bar-chart", new() { Planned("Sales report", "trending-up"), Planned("Inventory report", "pie-chart") }),
         ("Setup", "settings", new() {
             ("Ship-To", "/ShipTo", hasCo && Cu.HasModule(Modules.ShipTo), "book"),

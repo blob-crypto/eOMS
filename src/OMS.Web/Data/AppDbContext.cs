@@ -126,6 +126,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             new Module { ModuleId = "STR001", ModuleGroup = "Setup", Name = "Stores", IsAvailable = true },
             new Module { ModuleId = "WST001", ModuleGroup = "Setup", Name = "Web Stores", IsAvailable = true },
             new Module { ModuleId = "ADJ001", ModuleGroup = "Inventory", Name = "Inventory Adjustments", IsAvailable = true },
+            new Module { ModuleId = "TRF001", ModuleGroup = "Warehouse", Name = "Inventory Transfers", IsAvailable = true },
             new Module { ModuleId = "ROL001", ModuleGroup = "Admin", Name = "Roles", IsAvailable = true },
             new Module { ModuleId = "UOM001", ModuleGroup = "Admin", Name = "Units of measure", IsAvailable = true },
             new Module { ModuleId = "LOC001", ModuleGroup = "Admin", Name = "Locations", IsAvailable = true },

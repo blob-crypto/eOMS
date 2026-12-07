@@ -215,6 +215,41 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
     (data.lines.length ? data.lines : [null]).forEach(addRow);
 })();
 
+// Draft autosave and posting, shared by the adjustment and transfer screens. Returns the function to call after any change.
+function omsDraftForm(form, discardForm, status, allLines) {
+    const payload = form.querySelector('input[name="payload"]');
+    let timer = null, saving = Promise.resolve(), posting = false;
+    function draftData() {
+        const fd = new FormData();
+        fd.append('__RequestVerificationToken', form.querySelector('input[name="__RequestVerificationToken"]').value);
+        fd.append('companyId', form.querySelector('input[name="companyId"]').value);
+        fd.append('payload', JSON.stringify(allLines()));
+        return fd;
+    }
+    function save() {
+        timer = null;
+        const fd = draftData();
+        saving = saving.then(() => fetch(form.dataset.saveUrl, { method: 'POST', body: fd }))
+            .then(r => { status.textContent = r.ok && !r.redirected ? `Draft saved ${new Date().toLocaleTimeString()}` : 'Draft not saved. Reload the page.'; })
+            .catch(() => { status.textContent = 'Draft not saved (no connection).'; });
+    }
+    function stopSaving() { posting = true; clearTimeout(timer); timer = null; }
+    // Leaving the page: flush a pending save.
+    window.addEventListener('pagehide', () => { if (timer && !posting) navigator.sendBeacon(form.dataset.saveUrl, draftData()); });
+    discardForm.addEventListener('submit', e => { if (!e.defaultPrevented) stopSaving(); });
+    // Runs after the data-confirm handler. Waits for any save in flight so it cannot re-create the draft after posting.
+    form.addEventListener('submit', e => {
+        if (e.defaultPrevented) return;
+        e.preventDefault();
+        if (posting) return;
+        stopSaving();
+        form.querySelectorAll('button').forEach(b => b.disabled = true);
+        payload.value = JSON.stringify(allLines());
+        saving.finally(() => form.submit());
+    });
+    return function changed() { if (posting) return; clearTimeout(timer); timer = setTimeout(save, 600); status.textContent = 'Saving draft…'; };
+}
+
 // Inventory adjustment entry, autosaved as a draft on the server.
 (function () {
     const form = document.querySelector('form[data-adj-form]');
@@ -223,7 +258,6 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
     const upper = s => (s || '').trim().toUpperCase();
     const items = new Map(data.items.map(i => [upper(i.id), i]));
     const body = form.querySelector('[data-adj-lines]'), status = form.querySelector('[data-adj-status]');
-    const payload = form.querySelector('input[name="payload"]');
     document.getElementById('adj-items').append(...data.items.map(i => { const o = new Option('', i.id); o.label = i.name; return o; }));
 
     const $ = (tr, c) => tr.querySelector(c);
@@ -298,23 +332,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
         return tr;
     }
 
-    let timer = null, saving = Promise.resolve(), posting = false;
-    function draftData() {
-        const fd = new FormData();
-        fd.append('__RequestVerificationToken', form.querySelector('input[name="__RequestVerificationToken"]').value);
-        fd.append('companyId', form.querySelector('input[name="companyId"]').value);
-        fd.append('payload', JSON.stringify(allLines()));
-        return fd;
-    }
-    function save() {
-        timer = null;
-        const fd = draftData();
-        saving = saving.then(() => fetch(form.dataset.saveUrl, { method: 'POST', body: fd }))
-            .then(r => { status.textContent = r.ok && !r.redirected ? `Draft saved ${new Date().toLocaleTimeString()}` : 'Draft not saved. Reload the page.'; })
-            .catch(() => { status.textContent = 'Draft not saved (no connection).'; });
-    }
-    function changed() { if (posting) return; clearTimeout(timer); timer = setTimeout(save, 600); status.textContent = 'Saving draft…'; }
-    function stopSaving() { posting = true; clearTimeout(timer); timer = null; }
+    const changed = omsDraftForm(form, document.getElementById('adj-discard'), status, allLines);
 
     body.addEventListener('input', e => {
         if (e.target.matches('.adj-item, .adj-dir, .adj-place')) sync(e.target.closest('tr'));
@@ -327,19 +345,118 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
         changed();
     });
     form.querySelector('[data-adj-add]').addEventListener('click', () => addRow().querySelector('.adj-item').focus());
-    // Leaving the page: flush a pending save.
-    window.addEventListener('pagehide', () => { if (timer && !posting) navigator.sendBeacon(form.dataset.saveUrl, draftData()); });
-    document.getElementById('adj-discard').addEventListener('submit', e => { if (!e.defaultPrevented) stopSaving(); });
-    // Runs after the data-confirm handler. Waits for any save in flight so it cannot re-create the draft after posting.
-    form.addEventListener('submit', e => {
-        if (e.defaultPrevented) return;
-        e.preventDefault();
-        if (posting) return;
-        stopSaving();
-        form.querySelectorAll('button').forEach(b => b.disabled = true);
-        payload.value = JSON.stringify(allLines());
-        saving.finally(() => form.submit());
+
+    (data.lines.length ? data.lines : [null]).forEach(addRow);
+})();
+
+// Inventory transfer entry: pick existing stock and a destination bin.
+(function () {
+    const form = document.querySelector('form[data-trf-form]');
+    if (!form) return;
+    const data = JSON.parse(document.getElementById('trf-data').textContent);
+    const upper = s => (s || '').trim().toUpperCase();
+    const items = new Map(data.items.map(i => [upper(i.id), i]));
+    const body = form.querySelector('[data-trf-lines]');
+    document.getElementById('trf-items').append(...data.items.map(i => { const o = new Option('', i.id); o.label = i.name; return o; }));
+
+    const $ = (tr, c) => tr.querySelector(c);
+    // Option values are JSON, so a blank lot number stays distinct from "nothing chosen" (undefined).
+    const val = sel => sel.value ? JSON.parse(sel.value) : undefined;
+    const unique = list => [...new Set(list)];
+
+    function read(tr) {
+        const get = c => val($(tr, c)) || '';
+        const qty = parseInt($(tr, '.trf-qty').value, 10);
+        return {
+            itemId: $(tr, '.trf-item').value.trim(), locationId: get('.trf-loc'), binCode: get('.trf-bin'), lotNo: get('.trf-lot'),
+            toLocationId: get('.trf-toloc'), toBinCode: get('.trf-tobin'), quantity: Number.isFinite(qty) ? qty : null, remarks: $(tr, '.trf-remarks').value.trim()
+        };
+    }
+    const allLines = () => [...body.children].map(read).filter(l => l.itemId || l.quantity != null);
+
+    // Fills a select and re-selects the wanted value. A restored draft keeps a value that is no longer offered visible (posting will explain).
+    function fill(sel, values, placeholder, wanted, restoring, text = v => v) {
+        sel.replaceChildren(new Option(placeholder, ''), ...values.map(v => new Option(text(v), JSON.stringify(v))));
+        if (wanted !== undefined && restoring && !values.includes(wanted)) sel.append(new Option(wanted, JSON.stringify(wanted)));
+        const key = JSON.stringify(wanted);
+        if ([...sel.options].some(o => o.value === key)) sel.value = key;
+        sel.disabled = sel.options.length === 1;
+    }
+
+    // From: location, then bin, then lot of the item's stock. To: location, then bin; the lot stays the same.
+    function sync(tr, line) {
+        const it = items.get(upper($(tr, '.trf-item').value));
+        const stock = it ? data.stock.filter(s => upper(s.itemId) === upper(it.id)) : [];
+        const pick = (c, prop) => line ? line[prop] || undefined : val($(tr, c));
+        const show = (c, prop, values, placeholder, text) => {
+            fill($(tr, c), values, placeholder, pick(c, prop), !!line, text);
+            return val($(tr, c));
+        };
+
+        const loc = show('.trf-loc', 'locationId', unique(stock.map(s => s.locationId)),
+            it && !stock.length ? 'No stock for this item' : 'Location');
+        const inLoc = stock.filter(s => s.locationId === loc);
+        const bin = show('.trf-bin', 'binCode', unique(inLoc.map(s => s.binCode)), 'Bin');
+        const inBin = inLoc.filter(s => s.binCode === bin);
+        const lot = show('.trf-lot', 'lotNo', inBin.map(s => s.lotNo), 'Lot', v => {
+            const s = inBin.find(x => x.lotNo === v);
+            return `${v || '(no lot)'} (${s.quantity} on hand${s.expiry ? ', exp ' + s.expiry : ''})`;
+        });
+        const chosen = inBin.find(s => s.lotNo === lot);
+
+        // Destinations: any bin of a granted location or of the source location, plus bins already holding this lot; never the source bin.
+        const places = [...data.bins.filter(b => b.granted || b.locationId === loc), ...(chosen ? stock.filter(s => s.lotNo === lot) : [])]
+            .filter(p => !(p.locationId === loc && p.binCode === bin));
+        const toLoc = show('.trf-toloc', 'toLocationId', unique(places.map(p => p.locationId)).sort(), 'Location');
+        show('.trf-tobin', 'toBinCode', unique(places.filter(p => p.locationId === toLoc).map(p => p.binCode)).sort(), 'Bin');
+
+        $(tr, '.trf-qty').max = chosen ? chosen.quantity : '';
+        $(tr, '.trf-uom').textContent = it ? it.uom : '';
+        $(tr, '.trf-name').textContent = it ? it.name : ($(tr, '.trf-item').value.trim() ? 'Not an item of this company' : '');
+        $(tr, '.trf-name').classList.toggle('text-danger', !it);
+    }
+
+    // Changing a field empties the ones that depend on it.
+    const dependents = { 'trf-item': ['.trf-loc', '.trf-bin', '.trf-lot'], 'trf-loc': ['.trf-bin', '.trf-lot'], 'trf-bin': ['.trf-lot'], 'trf-lot': [], 'trf-toloc': ['.trf-tobin'] };
+    const select = (name, label) => `<select class="form-select form-select-sm mb-1 ${name}" aria-label="${label}"></select>`;
+
+    function addRow(line) {
+        const tr = document.createElement('tr');
+        tr.className = 'align-top';
+        tr.innerHTML = '<td><input class="form-control form-control-sm trf-item" list="trf-items" autocomplete="off" /><div class="small trf-name"></div></td>' +
+            '<td>' + select('trf-loc', 'From location') + select('trf-bin', 'From bin') + select('trf-lot', 'From lot') + '</td>' +
+            '<td>' + select('trf-toloc', 'To location') + select('trf-tobin', 'To bin') + '</td>' +
+            '<td><div class="input-group input-group-sm"><input type="number" min="1" step="1" class="form-control trf-qty" /><span class="input-group-text trf-uom"></span></div></td>' +
+            '<td><input class="form-control form-control-sm trf-remarks" maxlength="50" /></td>' +
+            '<td><button type="button" class="btn btn-sm btn-outline-danger trf-del" title="Remove">&times;</button></td>';
+        if (line) {
+            $(tr, '.trf-item').value = line.itemId || '';
+            if (line.quantity != null) $(tr, '.trf-qty').value = line.quantity;
+            $(tr, '.trf-remarks').value = line.remarks || '';
+        }
+        body.append(tr);
+        sync(tr, line);
+        return tr;
+    }
+
+    // The discard button's confirm handler is registered earlier, so a cancelled discard keeps saving.
+    const changed = omsDraftForm(form, document.getElementById('trf-discard'), form.querySelector('[data-trf-status]'), allLines);
+    body.addEventListener('input', e => {
+        const name = Object.keys(dependents).find(c => e.target.classList.contains(c));
+        if (name) {
+            const tr = e.target.closest('tr');
+            dependents[name].forEach(c => $(tr, c).value = '');
+            sync(tr);
+        }
+        changed();
     });
+    body.addEventListener('click', e => {
+        if (!e.target.classList.contains('trf-del')) return;
+        e.target.closest('tr').remove();
+        if (!body.children.length) addRow();
+        changed();
+    });
+    form.querySelector('[data-trf-add]').addEventListener('click', () => addRow().querySelector('.trf-item').focus());
 
     (data.lines.length ? data.lines : [null]).forEach(addRow);
 })();

@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207075242_ItemLedger";
+    public override string LastMigrationId => "20261207082646_Transfers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -778,6 +778,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsAvailable = true,
                         ModuleGroup = "Inventory",
                         Name = "Inventory Adjustments"
+                    },
+                    new
+                    {
+                        ModuleId = "TRF001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Warehouse",
+                        Name = "Inventory Transfers"
                     },
                     new
                     {
