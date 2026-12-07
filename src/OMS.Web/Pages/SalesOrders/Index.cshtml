@@ -7,7 +7,7 @@
 </div>
 @if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
 <form method="get" class="row g-2 mb-3">
-    <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search order no, marketplace order no or customer" /></div>
+    <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search order no, external document no or customer" /></div>
     <div class="col-md-3">
         <select name="webStore" class="form-select form-select-sm">
             <option value="">All web stores</option>

@@ -140,6 +140,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         // No expiry is stored as 1900-01-01, matching the hand-made table's default.
         b.Entity<RemainingQuantity>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
         b.Entity<ItemLedger>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
+        b.Entity<SalesHeader>().Property(x => x.PostingDate).HasDefaultValueSql("'01-Jan-1900'");
+        var awb = b.Entity<SalesHeader>().Property(x => x.IsAWBCreated).Metadata;   // false, not the default-true of other bits
+        awb.SetDefaultValue(false); awb.ValueGenerated = ValueGenerated.Never;
     }
 
     /// <summary>Database defaults for every non-key, non-foreign-key, non-computed column: text '', bit 1, numbers 0, dates GETDATE().

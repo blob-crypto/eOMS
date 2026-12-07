@@ -8,7 +8,7 @@ using OMS.Web.Services;
 
 namespace OMS.Web.Pages.SalesOrders;
 
-public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
+public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService inventory) : PageModel
 {
     public Company Company { get; private set; } = null!;
     public List<CompanyWebStore> WebStoreOptions { get; private set; } = new();
@@ -19,6 +19,10 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
     public record ItemOption(string Id, string Name, string Uom, decimal Price, int Available, List<UomOption> Uoms);
     public List<ItemOption> ItemOptions { get; private set; } = new();
     public string? OrderNo { get; private set; }
+    /// <summary>The stored order (or a new one), for the fields users cannot edit.</summary>
+    public SalesHeader Order { get; private set; } = new();
+    /// <summary>Locations of the company's stores.</summary>
+    public List<string> LocationOptions { get; private set; } = new();
 
     [BindProperty] public bool Creating { get; set; }
     [BindProperty] public InputModel Input { get; set; } = new();
@@ -28,7 +32,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
     {
         [Display(Name = "Web Store")] public string? WebStoreId { get; set; }
         [Display(Name = "Order date")] public DateTime? OrderDate { get; set; }
-        [MaxLength(100), Display(Name = "Marketplace order no")] public string? ExternalOrderNo { get; set; }
+        [MaxLength(100), Display(Name = "External Document No")] public string? ExternalOrderNo { get; set; }
         [Display(Name = "Ad hoc (enter the address manually)")] public bool IsAdHoc { get; set; }
         [Display(Name = "Ship-To")] public string? ShipToId { get; set; }
         [MaxLength(200), Display(Name = "Customer name")] public string? CustomerName { get; set; }
@@ -41,6 +45,10 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
         [MaxLength(20), Display(Name = "Postal code")] public string? PostalCode { get; set; }
         [MaxLength(100)] public string? Country { get; set; }
         [MaxLength(1000)] public string? Remarks { get; set; }
+        [MaxLength(50), Display(Name = "Order notes")] public string? OrderNotes { get; set; }
+        [MaxLength(50), Display(Name = "Location")] public string? LocationId { get; set; }
+        [MaxLength(50), Display(Name = "Carrier name")] public string? CarrierName { get; set; }
+        [MaxLength(50), Display(Name = "Package tracking no")] public string? PackageTrackingNo { get; set; }
     }
     public class LineInput { public string? ItemId { get; set; } public string? UOM { get; set; } public int? Quantity { get; set; } public decimal? UnitPrice { get; set; } }
 
@@ -52,6 +60,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
         WebStoreOptions = await db.CompanyWebStores.AsNoTracking().Where(w => w.CompanyId == cid).OrderBy(w => w.WebStoreId).ToListAsync();
         ShipToOptions = await db.ShipTos.AsNoTracking().Where(s => s.CompanyId == cid).OrderBy(s => s.ShipToId).ToListAsync();
         Countries = await db.Countries.AsNoTracking().OrderBy(c => c.Country).Select(c => c.Country).ToListAsync();
+        LocationOptions = await inventory.GrantedLocationIds(cid).Distinct().OrderBy(l => l).ToListAsync();
         var stock = await db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid)
             .GroupBy(r => r.ItemId).Select(g => new { g.Key, Total = g.Sum(r => r.Quantity) }).ToDictionaryAsync(x => x.Key, x => x.Total);
         var conversions = (await db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == cid).OrderBy(u => u.Factor).ToListAsync()).ToLookup(u => u.ItemId);
@@ -71,11 +80,15 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
         if (h == null) return NotFound();
         if (h.Status != "OPEN") { TempData["Error"] = $"Order {id} is {h.Status} and can no longer be edited."; return RedirectToPage("View", new { id }); }
         OrderNo = h.OrderNo;
+        Order = h;
+        // A saved location stays selectable even if no store uses it any more.
+        if (h.LocationId != "" && !LocationOptions.Contains(h.LocationId)) LocationOptions.Add(h.LocationId);
         Input = new InputModel
         {
             WebStoreId = h.WebStoreId, OrderDate = h.OrderDate, ExternalOrderNo = h.ExternalOrderNo, IsAdHoc = h.IsAdHoc, ShipToId = h.ShipToId,
             CustomerName = h.CustomerName, Phone = h.Phone, Email = h.Email, Address1 = h.Address1, Address2 = h.Address2, City = h.City, State = h.State,
-            PostalCode = h.PostalCode, Country = h.Country, Remarks = h.Remarks
+            PostalCode = h.PostalCode, Country = h.Country, Remarks = h.Remarks, OrderNotes = h.OrderNotes, LocationId = h.LocationId,
+            CarrierName = h.CarrierName, PackageTrackingNo = h.PackageTrackingNo
         };
         Lines = h.Lines.OrderBy(l => l.LineNumber).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, UnitPrice = l.UnitPrice }).ToList();
         return Page();
@@ -94,11 +107,15 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
             if (existing == null) return NotFound();
             if (existing.Status != "OPEN") { TempData["Error"] = $"Order {id} is {existing.Status} and can no longer be edited."; return RedirectToPage("View", new { id }); }
             OrderNo = existing.OrderNo;
+            Order = existing;
+            if (existing.LocationId != "" && !LocationOptions.Contains(existing.LocationId)) LocationOptions.Add(existing.LocationId);
         }
 
         if (string.IsNullOrEmpty(Input.WebStoreId) || WebStoreOptions.All(w => w.WebStoreId != Input.WebStoreId))
             ModelState.AddModelError("Input.WebStoreId", "Choose one of this company's web stores.");
         Input.OrderDate ??= DateTime.Today;
+        if (!string.IsNullOrEmpty(Input.LocationId) && !LocationOptions.Contains(Input.LocationId))
+            ModelState.AddModelError("Input.LocationId", "Choose a location of this company's stores.");
 
         // Customer: either a Ship-To of this company (its details are copied) or an ad hoc address typed in.
         Models.ShipTo? shipTo = null;
@@ -136,6 +153,8 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
             h.WebStoreId = Input.WebStoreId!; h.OrderDate = Input.OrderDate!.Value.Date;
             h.ExternalOrderNo = Input.ExternalOrderNo?.Trim(); h.Remarks = Input.Remarks?.Trim();
             h.IsAdHoc = Input.IsAdHoc;
+            h.OrderNotes = Input.OrderNotes?.Trim() ?? ""; h.LocationId = Input.LocationId ?? ""; h.CarrierName = Input.CarrierName?.Trim() ?? "";
+            h.PackageTrackingNo = Input.PackageTrackingNo?.Trim() ?? "";
             if (shipTo != null)
             {
                 h.ShipToId = shipTo.ShipToId; h.CustomerName = shipTo.Name; h.Phone = shipTo.Phone; h.Email = shipTo.Email;
@@ -165,6 +184,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
         if (existing != null)
         {
             Fill(existing);
+            existing.ActionTaken = "Edit SO";
             db.SalesLines.RemoveRange(existing.Lines);   // the line set is replaced
             var no = 0;
             foreach (var l in lines) db.SalesLines.Add(NewLine(existing.OrderNo, ++no, l));
@@ -176,7 +196,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu) : PageModel
         for (var attempt = 0; ; attempt++)
         {
             var orderNo = await NextOrderNoAsync(cid);
-            var h = new SalesHeader { CompanyId = cid, OrderNo = orderNo, Status = "OPEN" };
+            var h = new SalesHeader { CompanyId = cid, OrderNo = orderNo, Status = "OPEN", ActionTaken = "Insert SO" };
             Fill(h);
             var no = 0;
             foreach (var l in lines) h.Lines.Add(NewLine(orderNo, ++no, l));

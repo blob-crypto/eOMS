@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207094720_AdjustmentsToWarehouse";
+    public override string LastMigrationId => "20261207125820_RenameShipmentCarrier";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -905,6 +905,18 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
+                b.Property<string>("AWBPath")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("ActionTaken")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
                 b.Property<string>("Address1")
                     .HasMaxLength(300)
                     .HasColumnType("nvarchar(300)")
@@ -913,6 +925,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Address2")
                     .HasMaxLength(300)
                     .HasColumnType("nvarchar(300)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("CarrierName")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
                 b.Property<string>("City")
@@ -930,6 +948,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(200)")
                     .HasDefaultValue("");
 
+                b.Property<DateTime>("DocumentDate")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
                 b.Property<string>("Email")
                     .HasMaxLength(200)
                     .HasColumnType("nvarchar(200)")
@@ -940,23 +962,77 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
 
+                b.Property<bool>("IsAWBCreated")
+                    .HasColumnType("bit")
+                    .HasDefaultValue(false);
+
                 b.Property<bool>("IsAdHoc")
                     .HasColumnType("bit")
                     .HasDefaultValue(true);
 
+                b.Property<string>("LocalExport")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("LocationId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("MarketPlace")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("MarketPlaceOrderNo")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("MarketPlaceStatus")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
                 b.Property<DateTime>("OrderDate")
                     .HasColumnType("datetime2")
                     .HasDefaultValueSql("GETDATE()");
+
+                b.Property<string>("OrderNotes")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("PackageTrackingNo")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
 
                 b.Property<string>("Phone")
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
+                b.Property<int>("PickListPrintCount")
+                    .HasColumnType("int")
+                    .HasDefaultValue(0);
+
                 b.Property<string>("PostalCode")
                     .HasMaxLength(20)
                     .HasColumnType("nvarchar(20)")
                     .HasDefaultValue("");
+
+                b.Property<DateTime>("PostingDate")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("Remarks")
                     .HasMaxLength(1000)
@@ -964,6 +1040,18 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<string>("ShipToId")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("ShipmentDocID")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("ShipmentMethodCode")
+                    .IsRequired()
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
@@ -977,6 +1065,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(20)
                     .HasColumnType("nvarchar(20)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("TrackingURL")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)")
                     .HasDefaultValue("");
 
                 b.Property<string>("UpdatedBy")

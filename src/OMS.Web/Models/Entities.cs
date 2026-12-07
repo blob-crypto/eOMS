@@ -255,7 +255,7 @@ public class SalesHeader
     [MaxLength(50), Display(Name = "Order No")] public string OrderNo { get; set; } = "";
     [MaxLength(50), Display(Name = "Web Store")] public string WebStoreId { get; set; } = "";
     public DateTime OrderDate { get; set; } = DateTime.Today;
-    [MaxLength(100), Display(Name = "Marketplace order no")] public string? ExternalOrderNo { get; set; }
+    [MaxLength(100), Display(Name = "External Document No")] public string? ExternalOrderNo { get; set; }
     [MaxLength(20)] public string Status { get; set; } = "OPEN";
     /// <summary>The Ship-To the customer details were copied from (a snapshot: later Ship-To edits or deletes do not change the order). Empty when IsAdHoc.</summary>
     [MaxLength(50), Display(Name = "Ship-To")] public string? ShipToId { get; set; }
@@ -270,6 +270,29 @@ public class SalesHeader
     [MaxLength(20), Display(Name = "Postal code")] public string? PostalCode { get; set; }
     [MaxLength(100)] public string? Country { get; set; }
     [MaxLength(1000)] public string? Remarks { get; set; }
+
+    // Shipping details entered on the order.
+    [MaxLength(50), Display(Name = "Location")] public string LocationId { get; set; } = "";
+    [MaxLength(50), Display(Name = "Carrier name")] public string CarrierName { get; set; } = "";
+    [MaxLength(50), Display(Name = "Package tracking no")] public string PackageTrackingNo { get; set; } = "";
+    [MaxLength(50), Display(Name = "Order notes")] public string OrderNotes { get; set; } = "";
+
+    // Not editable by users: filled by the system (marketplace sync, posting, shipping, picklists).
+    [MaxLength(50)] public string MarketPlace { get; set; } = "";
+    [MaxLength(50)] public string MarketPlaceOrderNo { get; set; } = "";
+    [MaxLength(50)] public string MarketPlaceStatus { get; set; } = "";
+    public DateTime DocumentDate { get; set; } = DateTime.Now;
+    /// <summary>1900-01-01 = not posted.</summary>
+    public DateTime PostingDate { get; set; } = new(1900, 1, 1);
+    [MaxLength(50)] public string ShipmentMethodCode { get; set; } = "";
+    [MaxLength(10)] public string LocalExport { get; set; } = "";
+    [MaxLength(50)] public string ShipmentDocID { get; set; } = "";
+    public bool IsAWBCreated { get; set; }
+    public int PickListPrintCount { get; set; }
+    [MaxLength(150), Display(Name = "Tracking URL")] public string TrackingURL { get; set; } = "";
+    [MaxLength(150), Display(Name = "AWB path")] public string AWBPath { get; set; } = "";
+    /// <summary>The last user action: "Insert SO" or "Edit SO".</summary>
+    [MaxLength(50)] public string ActionTaken { get; set; } = "";
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
     [MaxLength(50)] public string UpdatedBy { get; set; } = "";
     public List<SalesLine> Lines { get; set; } = new();
