@@ -1,6 +1,6 @@
 # OMS – Order Management System (MVP)
 
-ASP.NET Core Razor Pages (.NET 11), Bootstrap 5, EF Core, SQL Server Express (Windows Authentication).
+ASP.NET Core MVC (.NET 11), Bootstrap 5, EF Core, SQL Server Express (Windows Authentication).
 
 ## Run
 ```powershell

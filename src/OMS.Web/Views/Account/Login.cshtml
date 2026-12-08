@@ -1,0 +1,43 @@
+@using OMS.Web.Services
+@model LoginViewModel
+@{ ViewData["Title"] = "Sign in"; Layout = "_LoginLayout"; ViewData["Split"] = true; }
+<div class="oms-split">
+    <div class="oms-split-art">
+        <img src="~/img/login.jpg" asp-append-version="true" alt="Warehouse team packing orders, a parcel delivery at a front door and a customer service team" />
+        <div class="oms-split-caption">
+            <div class="oms-split-title">From order to doorstep</div>
+            <div class="oms-split-sub">Orders, stock and shipping in one place.</div>
+        </div>
+    </div>
+    <div class="oms-split-form">
+        <div class="oms-split-inner">
+            <div class="d-flex align-items-center gap-2 mb-4">
+                <span class="oms-logo" style="background:#1e293b;color:#f59e0b"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 3l8 4.5-8 4.5-8-4.5z"/><path fill-opacity=".72" d="M4 7.5l8 4.5v9l-8-4.5z"/><path fill-opacity=".45" d="M20 7.5v9l-8 4.5v-9z"/></svg></span>
+                <span class="fw-semibold" style="color:#1e293b">Order Management System (OMS)</span>
+            </div>
+            <h1 class="h4 mb-1" style="color:#1e293b">Welcome back</h1>
+            <p class="text-muted small mb-3">Sign in with your User ID.</p>
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                <div class="mb-3">
+                    <label asp-for="Input.UserId" class="visually-hidden"></label>
+                    <div class="input-group">
+                        <span class="input-group-text">@Html.Raw(NavIcons.Svg("user"))</span>
+                        <input asp-for="Input.UserId" class="form-control" placeholder="User ID" autocomplete="username" autofocus />
+                    </div>
+                    <span asp-validation-for="Input.UserId" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Input.Password" class="visually-hidden"></label>
+                    <div class="input-group">
+                        <span class="input-group-text">@Html.Raw(NavIcons.Svg("lock"))</span>
+                        <input asp-for="Input.Password" class="form-control" placeholder="Password" autocomplete="current-password" />
+                    </div>
+                    <span asp-validation-for="Input.Password" class="text-danger small"></span>
+                </div>
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                <button class="btn btn-primary w-100">Sign in</button>
+            </form>
+        </div>
+    </div>
+</div>

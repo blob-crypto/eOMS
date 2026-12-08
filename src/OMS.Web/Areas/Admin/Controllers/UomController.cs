@@ -1,0 +1,73 @@
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using OMS.Web.Controllers;
+using OMS.Web.Data;
+using OMS.Web.Models;
+using OMS.Web.Services;
+using OMS.Web.ViewModels;
+
+namespace OMS.Web.Areas.Admin.Controllers;
+
+[Area("Admin"), Route("Admin/Uom"), Authorize(Policy = "Uom")]
+public class UomController(AppDbContext db, CurrentUserContext cu) : OmsController
+{
+    [HttpGet(""), HttpGet("Index", Order = 1)]
+    public async Task<IActionResult> Index(string? q, string? status, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    {
+        var vm = new UomIndexViewModel { Q = q, Status = status };
+        (vm.Message, vm.IsError) = TakeFlash();
+        var counts = (await db.Items.AsNoTracking().Select(i => i.UOM).Concat(db.ItemUoms.AsNoTracking().Select(c => c.UOM)).ToListAsync()).GroupBy(u => u).ToDictionary(g => g.Key, g => g.Count());
+        var query = db.Uoms.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(q)) query = query.Where(u => u.UOM.Contains(q) || (u.Description != null && u.Description.Contains(q)));
+        if (status == "active") query = query.Where(u => u.IsActive);
+        if (status == "inactive") query = query.Where(u => !u.IsActive);
+        var (list, pager) = await query.OrderBy(u => u.UOM).ToPagedAsync(pageNo, pageSize);
+        vm.Pager = pager;
+        vm.Items = list.Select(u => new UomIndexViewModel.Row(u.UOM, u.Description, u.IsActive, counts.GetValueOrDefault(u.UOM))).ToList();
+        return View(vm);
+    }
+
+    [HttpPost("Delete")]
+    public async Task<IActionResult> Delete(string id)
+    {
+        var u = await db.Uoms.FindAsync(id);
+        if (u == null) return RedirectToAction(nameof(Index));
+        if (await db.Items.AnyAsync(i => i.UOM == id) || await db.ItemUoms.AnyAsync(c => c.UOM == id)) Flash($"'{id}' is used by items and cannot be deleted. Deactivate it instead.", true);
+        else { db.Uoms.Remove(u); await db.SaveChangesAsync(); Flash($"UOM '{id}' deleted."); }
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet("Edit/{id?}")]
+    public async Task<IActionResult> Edit(string? id)
+    {
+        var vm = new UomEditViewModel();
+        if (string.IsNullOrEmpty(id)) { vm.Creating = true; return View(vm); }
+        var u = await db.Uoms.AsNoTracking().FirstOrDefaultAsync(x => x.UOM == id);
+        if (u == null) return NotFound();
+        vm.Input = new UomEditViewModel.InputModel { UOM = u.UOM, Description = u.Description, IsActive = u.IsActive };
+        return View(vm);
+    }
+
+    [HttpPost("Edit/{id?}")]
+    public async Task<IActionResult> Edit(UomEditViewModel vm)
+    {
+        await cu.LoadAsync();
+        var code = vm.Input.UOM.Trim().ToUpperInvariant();
+        ModelState.Remove("Input.UOM");
+        if (code.Length == 0) ModelState.AddModelError("Input.UOM", "UOM is required.");
+        else if (vm.Creating && !Regex.IsMatch(code, "^[A-Z0-9]{1,10}$")) ModelState.AddModelError("Input.UOM", "Use letters and numbers only (max 10).");
+        if (vm.Creating && await db.Uoms.AnyAsync(u => u.UOM == code)) ModelState.AddModelError("Input.UOM", "This UOM already exists.");
+        UnitOfMeasure? u = null;
+        if (!vm.Creating) { u = await db.Uoms.FirstOrDefaultAsync(x => x.UOM == code); if (u == null) return NotFound(); }
+        if (!ModelState.IsValid) { vm.Input.UOM = code; return View(vm); }
+
+        if (vm.Creating) { u = new UnitOfMeasure { UOM = code }; db.Uoms.Add(u); }
+        u!.Description = vm.Input.Description?.Trim();
+        u.IsActive = vm.Input.IsActive;
+        u.UpdatedOn = DateTime.UtcNow; u.UpdatedBy = cu.User?.Id;
+        await db.SaveChangesAsync();
+        return RedirectToAction(nameof(Index));
+    }
+}

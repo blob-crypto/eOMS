@@ -13,7 +13,16 @@ public class PageTitleIconTagHelper : TagHelper
 
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
-        var icon = NavIcons.ForPage(ViewContext.RouteData.Values["page"] as string);
+        var icon = NavIcons.ForPage(ScreenKey(ViewContext.RouteData.Values));
         if (icon != null) output.PreContent.SetHtmlContent(NavIcons.Svg(icon));
+    }
+
+    /// <summary>The screen's path as NavIcons knows it: "/Items", "/Admin/Uom"; the dashboard is "/Index".</summary>
+    static string? ScreenKey(Microsoft.AspNetCore.Routing.RouteValueDictionary route)
+    {
+        var controller = route["controller"] as string;
+        if (controller == null) return null;
+        if (controller == "Home") return route["action"] as string == "Index" ? "/Index" : null;
+        return route["area"] is string area && area.Length > 0 ? $"/{area}/{controller}" : $"/{controller}";
     }
 }

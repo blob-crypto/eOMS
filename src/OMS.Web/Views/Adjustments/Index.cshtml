@@ -1,0 +1,28 @@
+@model AdjustmentViewModel
+@{ ViewData["Title"] = "Inventory adjustment"; }
+<h1 class="h4 mb-1">Inventory adjustment</h1>
+<div class="text-muted small mb-3">@Model.Company.Name · only lots that have stock can be adjusted · quantities are in each item&rsquo;s base unit · your work is saved as a draft until you post or discard it</div>
+@if (Model.Message != null) { <div class="alert alert-success py-2">@Model.Message</div> }
+@if (Model.Errors.Count > 0) { <div class="alert alert-danger py-2"><strong>Nothing was posted.</strong><ul class="mb-0">@foreach (var e in Model.Errors) { <li>@e</li> }</ul></div> }
+<form method="post" asp-action="Post" data-adj-form data-save-url="@Url.Action("Save")" data-confirm="Post this adjustment? Stock will change and this cannot be undone.">
+    <input type="hidden" name="payload" />
+    <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
+    <partial name="_RequiredNote" />
+    <div class="oms-card p-3 mb-3">
+        <datalist id="adj-items"></datalist>
+        <div class="table-responsive">
+            <table class="table align-middle mb-2">
+                <thead><tr><th style="min-width:170px" class="oms-req">Item ID</th><th style="min-width:120px" class="oms-req">Type</th><th style="min-width:300px" class="oms-req">Location / Bin / Lot</th><th style="min-width:150px">Expiry date</th><th style="min-width:130px">Customer lot ref</th><th style="min-width:130px" class="oms-req">Quantity</th><th style="min-width:150px">Remarks</th><th></th></tr></thead>
+                <tbody data-adj-lines></tbody>
+            </table>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-adj-add>+ Add line</button>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <button class="btn btn-primary">Post adjustment</button>
+        <button class="btn btn-outline-danger" form="adj-discard">Discard draft</button>
+        <span class="text-muted small" data-adj-status>@(Model.HasDraft ? "Draft restored." : "")</span>
+    </div>
+    <script type="application/json" id="adj-data">@Html.Raw(Model.DataJson)</script>
+</form>
+<form method="post" asp-action="Discard" id="adj-discard" data-confirm="Discard this draft? The lines you entered will be lost."></form>

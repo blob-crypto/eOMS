@@ -1,0 +1,38 @@
+@model RoleIndexViewModel
+@{ ViewData["Title"] = "Roles"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Roles</h1>
+    <a asp-action="Edit" class="btn btn-primary btn-sm">+ New role</a>
+</div>
+@if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search role name or description" /></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Search</button></div>
+</form>
+<div class="oms-card">
+<table class="table table-hover mb-0 align-middle">
+    <thead><tr><th>Role</th><th>Description</th><th>Modules</th><th>Users</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Items)
+    {
+        <tr>
+            <td class="fw-semibold">@r.Name</td>
+            <td>@r.Description</td>
+            <td>@string.Join(", ", r.Modules)</td>
+            <td>@r.UserCount</td>
+            <td class="text-end text-nowrap">
+                @if (r.Id == OMS.Web.Models.AppRole.SuperAdminRole) { <span class="text-muted small">Built in</span> }
+                else {
+                <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                <form method="post" asp-action="Delete" asp-route-id="@r.Id" class="d-inline" data-confirm="Delete this role?">
+                    <button class="btn btn-sm btn-outline-danger" disabled="@(r.UserCount > 0)" title="@(r.UserCount > 0 ? "Remove it from its users first" : "Delete")">Delete</button>
+                </form>
+                }
+            </td>
+        </tr>
+    }
+    @if (!Model.Items.Any()) { <tr><td colspan="5" class="text-center text-muted py-4">No roles found.</td></tr> }
+    </tbody>
+</table>
+</div>
+<partial name="_Pager" model="Model.Pager" />

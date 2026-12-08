@@ -1,0 +1,42 @@
+@model SupplierIndexViewModel
+@{ ViewData["Title"] = "Suppliers"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div><h1 class="h4 mb-0">Suppliers</h1><div class="text-muted small">@Model.Company.Name</div></div>
+    <a asp-action="Edit" class="btn btn-primary btn-sm">+ New supplier</a>
+</div>
+@if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search ID, name, contact, address, city, state, postal code" /></div>
+    <div class="col-md-3">
+        <select name="country" class="form-select form-select-sm">
+            <option value="">All countries</option>
+            @foreach (var c in Model.Countries) { <option value="@c" selected="@(Model.Country == c)">@c</option> }
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Filter</button></div>
+</form>
+<div class="oms-card">
+<table class="table table-hover mb-0 align-middle">
+    <thead><tr><th>Supplier ID</th><th>Name</th><th>Contact</th><th>Address</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var s in Model.Items)
+    {
+        var addr = string.Join(", ", new[] { s.Address1, s.Address2, s.City, s.State, s.Country, s.PostalCode }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        <tr>
+            <td class="fw-semibold">@s.SupplierId</td>
+            <td>@s.Name</td>
+            <td>@s.ContactPerson@if (!string.IsNullOrEmpty(s.Phone)) { <div class="text-muted small">@s.Phone</div> }@if (!string.IsNullOrEmpty(s.Email)) { <div class="text-muted small">@s.Email</div> }</td>
+            <td class="item-desc">@addr</td>
+            <td class="text-end text-nowrap">
+                <a asp-action="Edit" asp-route-id="@s.SupplierId" class="btn btn-sm btn-outline-primary">Edit</a>
+                <form method="post" asp-action="Delete" asp-route-id="@s.SupplierId" class="d-inline" data-confirm="Permanently delete Supplier '@s.SupplierId'? This cannot be undone.">
+                    <button class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+    }
+    @if (!Model.Items.Any()) { <tr><td colspan="5" class="text-center text-muted py-4">No suppliers found.</td></tr> }
+    </tbody>
+</table>
+</div>
+<partial name="_Pager" model="Model.Pager" />

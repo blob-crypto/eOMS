@@ -1,0 +1,242 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using OMS.Web.Data;
+using OMS.Web.Models;
+using OMS.Web.Services;
+using OMS.Web.ViewModels;
+using ItemOption = OMS.Web.ViewModels.OrderEditViewModel.ItemOption;
+using LineInput = OMS.Web.ViewModels.OrderEditViewModel.LineInput;
+using UomOption = OMS.Web.ViewModels.OrderEditViewModel.UomOption;
+
+namespace OMS.Web.Controllers;
+
+/// <summary>Create/edit logic shared by sales orders and draft sales orders; the two controllers differ only in the tables used and a few labels.
+/// The Edit actions are routed under each derived controller's prefix (/SalesOrders/Edit, /DraftOrders/Edit).</summary>
+public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu, InventoryService inventory) : OmsController
+{
+    protected readonly AppDbContext Db = db;
+    protected readonly CurrentUserContext Cu = cu;
+    /// <summary>"sales order" / "draft sales order".</summary>
+    protected abstract string Noun { get; }
+    /// <summary>False for drafts: they have no Ship-To columns, so the customer is always typed in.</summary>
+    protected virtual bool UsesShipTo => true;
+    /// <summary>Which of the company's web stores this kind of order can be placed on.</summary>
+    protected virtual bool AllowsWebStore(CompanyWebStore webStore) => true;
+    /// <summary>The list that Save and Cancel go back to.</summary>
+    protected abstract string ListUrl(string? from);
+    protected abstract string NumberCode { get; }
+    protected abstract string ActionSuffix { get; }
+    protected abstract SalesHeaderBase NewHeader();
+    protected abstract Task<SalesHeaderBase?> FindAsync(string companyId, string? documentNo, bool tracked);
+    protected abstract IEnumerable<SalesLineBase> LinesOf(SalesHeaderBase header);
+    protected abstract SalesLineBase CreateLine();
+    /// <summary>Adds the lines to the header (and to the context), replacing any it already has.</summary>
+    protected abstract void SetLines(SalesHeaderBase header, List<SalesLineBase> lines);
+    protected abstract Task<string?> LastDocumentNoAsync(string companyId, string prefix);
+
+    private async Task LoadAsync(OrderEditViewModel vm)
+    {
+        await Cu.LoadAsync();
+        vm.Company = Cu.CurrentCompany!;
+        vm.Noun = Noun;
+        vm.UsesShipTo = UsesShipTo;
+        vm.ListUrl = ListUrl(vm.From);
+        vm.Order = NewHeader();
+        var cid = vm.Company.CompanyId;
+        vm.WebStoreOptions = await Db.CompanyWebStores.AsNoTracking().Where(w => w.CompanyId == cid).OrderBy(w => w.WebStoreId).ToListAsync();
+        vm.WebStoreOptions = vm.WebStoreOptions.Where(AllowsWebStore).ToList();
+        vm.ShipToOptions = await Db.ShipTos.AsNoTracking().Where(s => s.CompanyId == cid).OrderBy(s => s.ShipToId).ToListAsync();
+        vm.Countries = await Db.Countries.AsNoTracking().OrderBy(c => c.Country).Select(c => c.Country).ToListAsync();
+        vm.LocationOptions = await inventory.GrantedLocationIds(cid).Distinct().OrderBy(l => l).ToListAsync();
+        var stock = await Db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid)
+            .GroupBy(r => r.ItemId).Select(g => new { g.Key, Total = g.Sum(r => r.Quantity) }).ToDictionaryAsync(x => x.Key, x => x.Total);
+        var conversions = (await Db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == cid).OrderBy(u => u.Factor).ToListAsync()).ToLookup(u => u.ItemId);
+        // Only this company's own (active) items can be picked.
+        vm.ItemOptions = (await Db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.IsActive).OrderBy(i => i.ItemId)
+            .Select(i => new { i.ItemId, i.Name, i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg }).ToListAsync())
+            // Units an item can be ordered in: its base unit (factor 1) and its own tblItemUOM conversions.
+            .Select(i => new ItemOption(i.ItemId, i.Name, i.UOM, i.RSP, stock.GetValueOrDefault(i.ItemId),
+                conversions[i.ItemId].Select(u => new UomOption(u.UOM, u.Factor)).Prepend(new UomOption(i.UOM, 1)).ToList(), i.WeightKg, i.ShipmentWeightKg)).ToList();
+    }
+
+    [HttpGet("Edit/{id?}")]
+    public async Task<IActionResult> Edit(string? id, string? from)
+    {
+        var vm = new OrderEditViewModel { From = from };
+        await LoadAsync(vm);
+        if (string.IsNullOrEmpty(id)) { vm.Creating = true; vm.Input.OrderDate = DateTime.Today; return View(vm); }
+        var h = await FindAsync(vm.Company.CompanyId, id, tracked: false);
+        if (h == null) return NotFound();
+        if (h.Status != "OPEN") { TempData["Error"] = $"Order {id} is {h.Status} and can no longer be edited."; return RedirectToAction("View", new { id, from = vm.From }); }
+        vm.DocumentNo = h.DocumentNo;
+        vm.Order = h;
+        // A saved location stays selectable even if no store uses it any more.
+        if (h.LocationId != "" && !vm.LocationOptions.Contains(h.LocationId)) vm.LocationOptions.Add(h.LocationId);
+        var so = h as SalesHeader;
+        vm.Input = new OrderEditViewModel.InputModel
+        {
+            WebStoreId = h.WebStoreId, OrderDate = h.OrderDate, ExternalOrderNo = h.ExternalOrderNo,
+            CustomerName = h.CustomerName, Phone = h.Phone, Email = h.Email, Address1 = h.Address1, Address2 = h.Address2, City = h.City, State = h.State,
+            PostalCode = h.PostalCode, Country = h.Country, Remarks = h.Remarks, OrderNotes = h.OrderNotes, LocationId = h.LocationId,
+            CarrierName = so?.CarrierName, PackageTrackingNo = so?.PackageTrackingNo, IsAdHoc = so?.IsAdHoc ?? true, ShipToId = so?.ShipToId
+        };
+        vm.Lines = LinesOf(h).OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, UnitPrice = l.UnitPrice, SourceLineNo = l.DocumentLineNo }).ToList();
+        return View(vm);
+    }
+
+    [HttpPost("Edit/{id?}")]
+    public async Task<IActionResult> Edit(string? id, OrderEditViewModel vm)
+    {
+        await LoadAsync(vm);
+        var input = vm.Input;
+        var cid = vm.Company.CompanyId;
+        var items = vm.ItemOptions.ToDictionary(i => i.Id, StringComparer.OrdinalIgnoreCase);
+
+        SalesHeaderBase? existing = null;
+        if (!vm.Creating)
+        {
+            existing = await FindAsync(cid, id, tracked: true);
+            if (existing == null) return NotFound();
+            if (existing.Status != "OPEN") { TempData["Error"] = $"Order {id} is {existing.Status} and can no longer be edited."; return RedirectToAction("View", new { id, from = vm.From }); }
+            vm.DocumentNo = existing.DocumentNo;
+            vm.Order = existing;
+            if (existing.LocationId != "" && !vm.LocationOptions.Contains(existing.LocationId)) vm.LocationOptions.Add(existing.LocationId);
+        }
+
+        if (string.IsNullOrEmpty(input.WebStoreId) || vm.WebStoreOptions.All(w => w.WebStoreId != input.WebStoreId))
+            ModelState.AddModelError("Input.WebStoreId", "Choose one of this company's web stores.");
+        input.OrderDate ??= DateTime.Today;
+        if (string.IsNullOrEmpty(input.LocationId) || !vm.LocationOptions.Contains(input.LocationId))
+            ModelState.AddModelError("Input.LocationId", "Choose a location of this company's stores.");
+
+        if (!UsesShipTo) input.IsAdHoc = true;
+        // Customer: either a Ship-To of this company (its details are copied) or an ad hoc address typed in.
+        Models.ShipTo? shipTo = null;
+        if (!input.IsAdHoc)
+        {
+            shipTo = vm.ShipToOptions.FirstOrDefault(s => s.ShipToId == input.ShipToId);
+            if (shipTo == null) ModelState.AddModelError("Input.ShipToId", "Choose a Ship-To, or tick Ad hoc to enter the address manually.");
+        }
+
+        // Compulsory customer fields, whether typed in (ad hoc) or copied from the Ship-To.
+        if (input.IsAdHoc || shipTo != null)
+        {
+            foreach (var (field, label, value) in new[]
+            {
+                ("CustomerName", "Customer name", shipTo != null ? shipTo.Name : input.CustomerName),
+                ("Address1", "Address line 1", shipTo != null ? shipTo.Address1 : input.Address1),
+                ("PostalCode", "Postal code", shipTo != null ? shipTo.PostalCode : input.PostalCode),
+                ("Country", "Country", shipTo != null ? shipTo.Country : input.Country)
+            })
+                if (string.IsNullOrWhiteSpace(value))
+                    ModelState.AddModelError("Input." + field, shipTo == null ? $"{label} is required."
+                        : $"Ship-To {shipTo.ShipToId} has no {label.ToLowerInvariant()}. Add it under Setup → Ship-To, or tick Ad hoc.");
+        }
+
+        // Blank rows are ignored; every other row needs one of this company's items and a positive quantity.
+        var lines = vm.Lines.Where(l => !string.IsNullOrWhiteSpace(l.ItemId) || l.Quantity != null).ToList();
+        if (lines.Count == 0) ModelState.AddModelError("", "Add at least one item line.");
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var l = lines[i]; var n = i + 1;
+            var iid = (l.ItemId ?? "").Trim();
+            if (!items.TryGetValue(iid, out var it)) { ModelState.AddModelError("", $"Line {n}: '{iid}' is not an active item of {vm.Company.Name}."); continue; }
+            l.ItemId = it.Id;
+            if (string.IsNullOrWhiteSpace(l.UOM)) l.UOM = it.Uom;
+            var unit = it.Uoms.FirstOrDefault(u => u.Uom == l.UOM);
+            if (unit == null) ModelState.AddModelError("", $"Line {n}: unit '{l.UOM}' is not defined for item {it.Id}.");
+            if (l.Quantity is null or < 1) ModelState.AddModelError("", $"Line {n}: quantity must be at least 1.");
+            else if (unit != null && (long)l.Quantity.Value * unit.Factor > int.MaxValue) ModelState.AddModelError("", $"Line {n}: quantity is too large.");
+            if (l.UnitPrice is < 0) ModelState.AddModelError("", $"Line {n}: price cannot be negative.");
+            else if (unit != null && l.Quantity is > 0 && (l.UnitPrice ?? it.Price * unit.Factor) > 9_999_999_999_999_999m / l.Quantity.Value) ModelState.AddModelError("", $"Line {n}: the line total is too large.");
+        }
+        if (!ModelState.IsValid) return View(vm);
+
+        void Fill(SalesHeaderBase h)
+        {
+            h.WebStoreId = input.WebStoreId!; h.OrderDate = input.OrderDate!.Value.Date;
+            h.ExternalOrderNo = input.ExternalOrderNo?.Trim(); h.Remarks = input.Remarks?.Trim();
+            h.OrderNotes = input.OrderNotes?.Trim() ?? ""; h.LocationId = input.LocationId ?? "";
+            if (h is SalesHeader so)
+            {
+                so.IsAdHoc = input.IsAdHoc; so.ShipToId = shipTo?.ShipToId ?? "";
+                so.CarrierName = input.CarrierName?.Trim() ?? ""; so.PackageTrackingNo = input.PackageTrackingNo?.Trim() ?? "";
+            }
+            if (shipTo != null)
+            {
+                h.CustomerName = shipTo.Name; h.Phone = shipTo.Phone; h.Email = shipTo.Email;
+                h.Address1 = shipTo.Address1; h.Address2 = shipTo.Address2; h.City = shipTo.City; h.State = shipTo.State;
+                h.PostalCode = shipTo.PostalCode; h.Country = shipTo.Country;
+            }
+            else
+            {
+                h.CustomerName = input.CustomerName?.Trim(); h.Phone = input.Phone?.Trim(); h.Email = input.Email?.Trim();
+                h.Address1 = input.Address1?.Trim(); h.Address2 = input.Address2?.Trim(); h.City = input.City?.Trim(); h.State = input.State?.Trim();
+                h.PostalCode = input.PostalCode?.Trim(); h.Country = input.Country?.Trim();
+            }
+            h.UpdatedOn = DateTime.UtcNow; h.UpdatedBy = Cu.User?.Id ?? "";
+        }
+        // Quantities above the available stock are allowed by design.
+        SalesLineBase NewLine(string documentNo, int no, LineInput l)
+        {
+            var it = items[l.ItemId!];
+            var factor = it.Uoms.First(u => u.Uom == l.UOM).Factor;
+            var price = Math.Round(l.UnitPrice ?? it.Price * factor, 2);   // a typed price wins; RSP is per base unit
+            var line = CreateLine();
+            line.CompanyId = cid; line.DocumentNo = documentNo; line.DocumentLineNo = no; line.ItemId = it.Id; line.ItemName = it.Name; line.UOM = l.UOM; line.Quantity = l.Quantity!.Value;
+            line.BaseUOM = it.Uom; line.BaseQuantity = l.Quantity.Value * factor; line.UnitPrice = price; line.TotalPrice = price * l.Quantity.Value;
+            return line;
+        }
+
+        // Item weights are per base unit, so each line weighs weight x BaseQuantity.
+        void Weigh(SalesHeaderBase h, List<SalesLineBase> saved)
+        {
+            if (h is not SalesHeader so) return;   // drafts keep no weights; Finalize works them out
+            so.TotalItemWeightKg = saved.Sum(l => items[l.ItemId].WeightKg * l.BaseQuantity);
+            so.TotalShipWeight = saved.Sum(l => items[l.ItemId].ShipWeightKg * l.BaseQuantity);
+        }
+
+        if (existing != null)
+        {
+            Fill(existing);
+            existing.ActionTaken = "Edit " + ActionSuffix;
+            var no = 0;
+            var replaced = lines.Select(l => NewLine(existing.DocumentNo, ++no, l)).ToList();
+            // A line that came from a draft keeps saying so while its row stays and keeps the same item.
+            if (existing is SalesHeader stored)
+            {
+                var fromDraft = stored.Lines.Where(x => x.DraftDocumentLineNo != "").ToDictionary(x => x.DocumentLineNo);
+                for (var i = 0; i < replaced.Count; i++)
+                    if (lines[i].SourceLineNo is int source && fromDraft.Remove(source, out var old) && old.ItemId == replaced[i].ItemId)
+                    {
+                        var line = (SalesLine)replaced[i];
+                        line.DraftDocumentNo = old.DraftDocumentNo; line.DraftDocumentLineNo = old.DraftDocumentLineNo;
+                    }
+            }
+            SetLines(existing, replaced);   // the line set is replaced
+            Weigh(existing, replaced);
+            try { await Db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { TempData["Error"] = $"Order {id} was changed by someone else, so your edit was not saved."; return RedirectToAction("View", new { id, from = vm.From }); }
+            TempData["Message"] = $"{char.ToUpper(Noun[0])}{Noun[1..]} {existing.DocumentNo} updated.";
+            return LocalRedirect(vm.ListUrl);
+        }
+
+        for (var attempt = 0; ; attempt++)
+        {
+            var prefix = DocumentNumbers.Prefix(NumberCode);
+            var documentNo = DocumentNumbers.Next(prefix, await LastDocumentNoAsync(cid, prefix));
+            var h = NewHeader();
+            h.CompanyId = cid; h.DocumentNo = documentNo; h.Status = "OPEN"; h.ActionTaken = "Insert " + ActionSuffix; h.DocumentDate = DateTime.Now;
+            Fill(h);
+            var no = 0;
+            var added = lines.Select(l => NewLine(documentNo, ++no, l)).ToList();
+            SetLines(h, added);
+            Weigh(h, added);
+            Db.Add(h);
+            try { await Db.SaveChangesAsync(); }
+            catch (DbUpdateException) when (attempt < 3) { Db.ChangeTracker.Clear(); continue; }   // someone else took this number: try the next
+            TempData["Message"] = $"{char.ToUpper(Noun[0])}{Noun[1..]} {documentNo} created.";
+            return RedirectToAction("View", new { id = documentNo });
+        }
+    }
+}

@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using OMS.Web.Data;
@@ -65,31 +67,12 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy("Locations", p => p.AddRequirements(new AccessRequirement("GlobalModule", Modules.Locations)))
     .AddPolicy("Bins", p => p.AddRequirements(new AccessRequirement("GlobalModule", Modules.Bins)));
 
-builder.Services.AddRazorPages(o =>
+builder.Services.AddControllersWithViews(o =>
 {
-    o.Conventions.AuthorizeFolder("/");
-    o.Conventions.AllowAnonymousToPage("/Account/Login");
-    o.Conventions.AllowAnonymousToPage("/Account/AccessDenied");
-    o.Conventions.AllowAnonymousToPage("/Error");
-    o.Conventions.AuthorizePage("/Index", "Dashboard");
-    o.Conventions.AuthorizeFolder("/Admin/Companies", "SuperAdmin");
-    o.Conventions.AuthorizeFolder("/Admin/Roles", "Roles");
-    o.Conventions.AuthorizeFolder("/Admin/Uom", "Uom");
-    o.Conventions.AuthorizeFolder("/Admin/Locations", "Locations");
-    o.Conventions.AuthorizeFolder("/Admin/Bins", "Bins");
-    o.Conventions.AuthorizeFolder("/Items", "Items");
-    o.Conventions.AuthorizeFolder("/ShipTo", "ShipTo");
-    o.Conventions.AuthorizeFolder("/Stores", "Stores");
-    o.Conventions.AuthorizeFolder("/WebStores", "WebStores");
-    o.Conventions.AuthorizeFolder("/Adjustments", "Adjustments");
-    o.Conventions.AuthorizeFolder("/Transfers", "Transfers");
-    o.Conventions.AuthorizeFolder("/SalesOrders", "Orders");
-    o.Conventions.AuthorizeFolder("/DraftOrders", "DraftOrders");
-    o.Conventions.AuthorizeFolder("/SOOverview", "Orders");
-    o.Conventions.AuthorizeFolder("/PurchaseOrders", "PurchaseOrders");
-    o.Conventions.AuthorizeFolder("/DraftPurchaseOrders", "DraftPurchaseOrders");
-    o.Conventions.AuthorizeFolder("/Suppliers", "Suppliers");
-    o.Conventions.AuthorizeFolder("/Admin/Users", "UserAdmin");
+    // Every page needs a signed-in user unless its controller or action says [AllowAnonymous]; module policies sit on the controllers.
+    o.Filters.Add(new AuthorizeFilter(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build()));
+    // Razor Pages checked the antiforgery token on every POST by itself; MVC needs this filter for the same protection.
+    o.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
 });
 
 var app = builder.Build();
@@ -137,5 +120,5 @@ app.Use(async (ctx, next) =>
 });
 
 app.UseAuthorization();
-app.MapRazorPages();
+app.MapControllers();   // every controller uses attribute routes that keep the old page URLs
 app.Run();

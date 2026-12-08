@@ -1,0 +1,76 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using OMS.Web.Data;
+using OMS.Web.Models;
+using OMS.Web.Services;
+using OMS.Web.ViewModels;
+
+namespace OMS.Web.Controllers;
+
+/// <summary>Sales orders: list, view and delete here; create/edit in <see cref="OrderControllerBase"/>.</summary>
+[Route("SalesOrders"), Authorize(Policy = "Orders")]
+public class SalesOrdersController(AppDbContext db, CurrentUserContext cu, InventoryService inventory) : OrderControllerBase(db, cu, inventory)
+{
+    protected override string ListUrl(string? from) => from == "overview" ? "/SOOverview" : "/SalesOrders";
+    protected override string Noun => "sales order";
+    protected override string NumberCode => "SO";
+    protected override string ActionSuffix => "SO";
+    protected override SalesHeaderBase NewHeader() => new SalesHeader();
+    protected override SalesLineBase CreateLine() => new SalesLine();
+    protected override IEnumerable<SalesLineBase> LinesOf(SalesHeaderBase header) => ((SalesHeader)header).Lines;
+
+    protected override async Task<SalesHeaderBase?> FindAsync(string companyId, string? documentNo, bool tracked)
+    {
+        var q = Db.SalesHeaders.Include(x => x.Lines).Where(x => x.CompanyId == companyId && x.DocumentNo == documentNo);
+        return await (tracked ? q : q.AsNoTracking()).FirstOrDefaultAsync();
+    }
+
+    protected override void SetLines(SalesHeaderBase header, List<SalesLineBase> lines)
+    {
+        var h = (SalesHeader)header;
+        Db.SalesLines.RemoveRange(h.Lines);
+        Db.SalesLines.AddRange(lines.Cast<SalesLine>().ToList());
+    }
+
+    protected override Task<string?> LastDocumentNoAsync(string companyId, string prefix) => DocumentNumbers.LastSalesOrderAsync(Db, companyId, prefix);
+
+    [HttpGet(""), HttpGet("Index", Order = 1)]
+    public async Task<IActionResult> Index(string? q, string? webStore, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    {
+        await Cu.LoadAsync();
+        var vm = new SalesOrderIndexViewModel { Company = Cu.CurrentCompany!, Q = q, WebStore = webStore };
+        (vm.Message, vm.IsError) = TakeFlash();
+        (vm.Items, vm.Pager, vm.WebStoreOptions) = await SalesOrderList.LoadAsync(Db, vm.Company.CompanyId, q, webStore, pageNo, pageSize);
+        return View(vm);
+    }
+
+    [HttpPost("Delete")]
+    public async Task<IActionResult> Delete(string id)
+    {
+        await Cu.LoadAsync();
+        var cid = Cu.CurrentCompany!.CompanyId;
+        var h = await Db.SalesHeaders.FirstOrDefaultAsync(x => x.CompanyId == cid && x.DocumentNo == id);
+        if (h == null) Flash("Sales order not found.", true);
+        else if (h.Status != "OPEN") Flash($"Order '{id}' is {h.Status} and can no longer be deleted.", true);
+        else
+        {
+            Db.SalesHeaders.Remove(h);
+            try { await Db.SaveChangesAsync(); Flash($"Sales order '{id}' deleted."); }
+            catch (DbUpdateConcurrencyException) { Flash($"Order '{id}' was changed by someone else and was not deleted.", true); }
+        }
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet("View/{id}"), ActionName("View")]
+    public async Task<IActionResult> Details(string id)
+    {
+        await Cu.LoadAsync();
+        var vm = new SalesOrderDetailsViewModel { Company = Cu.CurrentCompany! };
+        var o = await Db.SalesHeaders.AsNoTracking().Include(h => h.Lines).FirstOrDefaultAsync(h => h.CompanyId == vm.Company.CompanyId && h.DocumentNo == id);
+        if (o == null) return NotFound();
+        vm.Order = o;
+        vm.Portal = await Db.CompanyWebStores.AsNoTracking().Where(w => w.WebStoreId == o.WebStoreId).Select(w => w.Portal).FirstOrDefaultAsync();
+        return View(vm);
+    }
+}

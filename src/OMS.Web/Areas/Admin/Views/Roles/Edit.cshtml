@@ -1,0 +1,29 @@
+@model RoleEditViewModel
+@{ ViewData["Title"] = Model.IsNew ? "New role" : "Edit role"; }
+<h1 class="h4 mb-3">@ViewData["Title"]</h1>
+<form method="post" class="oms-card p-4">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    @if (Model.IsNew) { <partial name="_RequiredNote" /> }
+    <input type="hidden" asp-for="RoleId" />
+    <div class="row g-3">
+        <div class="col-md-5"><label asp-for="Input.Name" class="form-label @(Model.IsNew ? "oms-req" : null)"></label>@if (Model.IsNew) { <input asp-for="Input.Name" class="form-control" /> } else { <input asp-for="Input.Name" class="form-control" readonly /> }<span asp-validation-for="Input.Name" class="text-danger small"></span></div>
+        <div class="col-md-7"><label asp-for="Input.Description" class="form-label"></label><input asp-for="Input.Description" class="form-control" /></div>
+        <div class="col-12">
+            <h2 class="h6 mt-2">Modules this role grants</h2>
+            @for (var i = 0; i < Model.Modules.Count; i++)
+            {
+                if (i == 0 || Model.Modules[i].Group != Model.Modules[i - 1].Group)
+                {
+                    <div class="text-uppercase small fw-semibold text-muted border-bottom pb-1 mb-2 @(i == 0 ? "" : "mt-3")">@Model.Modules[i].Group</div>
+                }
+                <div class="form-check ms-2">
+                    <input type="hidden" asp-for="Modules[i].ModuleId" />
+                    <input type="checkbox" class="form-check-input" asp-for="Modules[i].Selected" id="m@(i)" />
+                    <label class="form-check-label" for="m@(i)">@Model.Modules[i].Name @if (!Model.Modules[i].IsAvailable) { <span class="badge text-bg-secondary">Coming soon</span> }</label>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="mt-4 d-flex gap-2"><button class="btn btn-primary">Save</button><a asp-action="Index" class="btn btn-outline-secondary">Cancel</a></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

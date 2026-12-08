@@ -1,0 +1,45 @@
+@model ItemImportViewModel
+@{ ViewData["Title"] = "Import items"; var bad = Model.Lines?.Count(l => l.Errors.Count > 0) ?? 0; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div><h1 class="h4 mb-0">Import items</h1><div class="text-muted small">@Model.Company.Name</div></div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to items</a>
+</div>
+<div class="oms-card p-4 mb-3">
+    <form method="post" asp-action="Preview" enctype="multipart/form-data" class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label oms-req">Excel file (.xlsx, up to 2 MB, max 2000 rows)</label>
+            <input type="file" name="file" class="form-control form-control-sm" accept=".xlsx" />
+        </div>
+        <div class="col-auto"><button class="btn btn-primary btn-sm">Load for review</button></div>
+        <div class="col-auto"><a asp-action="Template" class="btn btn-outline-secondary btn-sm">Download template</a></div>
+    </form>
+    <div class="form-text mt-2">Items are imported into <strong>@Model.Company.Name</strong>. <strong>Item ID</strong>, <strong>Name</strong> and <strong>Barcode</strong> are required; every other column is optional (hover the template headers for the rules). Only new items are imported: a row with missing or invalid data, an Item ID or barcode that already exists or repeats in the file blocks the whole import. Unit conversions are not imported; add them on the item.</div>
+    @if (Model.FileError != null) { <div class="alert alert-danger py-2 mt-3 mb-0">@Model.FileError</div> }
+</div>
+@if (Model.Lines != null)
+{
+    if (bad > 0) { <div class="alert alert-danger py-2">@bad of @Model.Lines.Count row(s) have errors. Fix the file and load it again; nothing was imported.</div> }
+    else { <div class="alert alert-success py-2">@Model.Lines.Count row(s) are valid. Review them below, then accept to import.</div> }
+    <div class="oms-card mb-3" style="max-height: 60vh; overflow: auto;">
+        <table class="table table-sm table-hover mb-0 align-middle">
+            <thead class="table-light" style="position: sticky; top: 0;"><tr><th>Row</th><th>Item ID</th><th>Name</th><th>Barcode</th><th>Category</th><th>Brand</th><th>Base UOM</th><th class="text-end">RSP</th><th>Expiry</th><th>Active</th><th>Check</th></tr></thead>
+            <tbody>
+            @foreach (var l in Model.Lines)
+            {
+                <tr class="@(l.Errors.Count > 0 ? "table-danger" : "")">
+                    <td>@l.Row</td><td class="fw-semibold">@l.Show["ItemId"]</td><td>@l.Show["Name"]</td><td>@l.Show["Barcode"]</td><td>@l.Show["Category"]</td><td>@l.Show["Brand"]</td>
+                    <td>@l.Show["UOM"]</td><td class="text-end">@l.Show["RSP"]</td><td>@l.Show["Expiry"]</td><td>@l.Show["Active"]</td>
+                    <td>@if (l.Errors.Count == 0) { <span class="badge text-bg-success">OK</span> } else { @string.Join(" ", l.Errors) }</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex gap-2">
+        @if (bad == 0)
+        {
+            <form method="post" asp-action="Accept"><input type="hidden" name="payload" value="@Model.Payload" /><button class="btn btn-primary">Accept and import @Model.Lines.Count item(s)</button></form>
+        }
+        <a asp-action="Import" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+}

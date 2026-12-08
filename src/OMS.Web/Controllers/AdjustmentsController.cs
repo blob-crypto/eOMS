@@ -1,0 +1,105 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using OMS.Web.Data;
+using OMS.Web.Services;
+using OMS.Web.ViewModels;
+
+namespace OMS.Web.Controllers;
+
+/// <summary>Inventory adjustments: the work in progress is a draft file per company and user (DraftStore), posted all-or-nothing.</summary>
+[Route("Adjustments"), Authorize(Policy = "Adjustments")]
+public class AdjustmentsController(AppDbContext db, CurrentUserContext cu, DraftStore drafts, InventoryService inventory) : OmsController
+{
+    private const int MaxLines = 500;
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    [HttpGet(""), HttpGet("Index", Order = 1)]
+    public async Task<IActionResult> Index()
+    {
+        var vm = await NewAsync();
+        vm.Message = TakeFlash().Message;
+        vm.Lines = Parse(await drafts.LoadAsync(vm.Company.CompanyId, cu.User!.Id)) ?? new();
+        vm.HasDraft = vm.Lines.Count > 0;
+        await BuildDataAsync(vm);
+        return View(vm);
+    }
+
+    /// <summary>Autosave of the work in progress (called by site.js).</summary>
+    [HttpPost("Save")]
+    public async Task<IActionResult> Save(string? payload, string? companyId)
+    {
+        await cu.LoadAsync();
+        var cid = cu.CurrentCompany!.CompanyId;
+        var lines = Parse(payload);
+        if (lines == null || companyId != cid) return BadRequest();
+        if (lines.Count == 0) drafts.Delete(cid, cu.User!.Id);
+        else await drafts.SaveAsync(cid, cu.User!.Id, JsonSerializer.Serialize(lines, JsonOptions));
+        return Json(new { ok = true });
+    }
+
+    [HttpPost("Discard")]
+    public async Task<IActionResult> Discard()
+    {
+        await cu.LoadAsync();
+        drafts.Delete(cu.CurrentCompany!.CompanyId, cu.User!.Id);
+        Flash("Draft discarded.");
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost("Post")]
+    public async Task<IActionResult> Post(string? payload, string? companyId)
+    {
+        var vm = await NewAsync();
+        var cid = vm.Company.CompanyId;
+        vm.Lines = Parse(payload) ?? new();
+        // The page was filled for one company; never post it into another (company switched in a second tab).
+        if (companyId != cid) { vm.Errors.Add("The selected company changed. Reload the page before posting."); vm.Lines = new(); }
+        else
+        {
+            var (documentNo, errors) = await inventory.PostAdjustmentAsync(cid, cu.User!.Id, vm.Lines);
+            if (documentNo != null)
+            {
+                drafts.Delete(cid, cu.User!.Id);
+                Flash($"Adjustment {documentNo} posted ({vm.Lines.Count} line{(vm.Lines.Count == 1 ? "" : "s")}).");
+                return RedirectToAction(nameof(Index));
+            }
+            vm.Errors = errors;
+            if (vm.Lines.Count > 0) await drafts.SaveAsync(cid, cu.User!.Id, JsonSerializer.Serialize(vm.Lines, JsonOptions));
+        }
+        vm.HasDraft = vm.Lines.Count > 0;
+        await BuildDataAsync(vm);
+        return View(nameof(Index), vm);
+    }
+
+    private async Task<AdjustmentViewModel> NewAsync()
+    {
+        await cu.LoadAsync();
+        return new AdjustmentViewModel { Company = cu.CurrentCompany! };
+    }
+
+    private static List<AdjustmentLine>? Parse(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json) || json.Length > 500_000) return null;
+        try
+        {
+            var list = JsonSerializer.Deserialize<List<AdjustmentLine>>(json, JsonOptions);
+            return list == null || list.Count > MaxLines || list.Any(l => l == null) ? null : list;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    private async Task BuildDataAsync(AdjustmentViewModel vm)
+    {
+        var cid = vm.Company.CompanyId;
+        var items = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid).OrderBy(i => i.ItemId)
+            .Select(i => new { id = i.ItemId, name = i.Name, uom = i.UOM, expiry = i.IsExpiry }).ToListAsync();
+        var stock = (await db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid && r.Quantity > 0)
+                .OrderBy(r => r.LocationId).ThenBy(r => r.BinCode).ThenBy(r => r.LotNo).ToListAsync())
+            .Select(r => new { itemId = r.ItemId, locationId = r.LocationId, binCode = r.BinCode, lotNo = r.LotNo, quantity = r.Quantity,
+                expiry = r.ExpirationDate.Year > 1900 ? r.ExpirationDate.ToString("yyyy-MM-dd") : "", customerLotRef = r.CustomerLotRef });
+        // The default encoder escapes < and >, so the JSON cannot break out of its script element.
+        vm.DataJson = JsonSerializer.Serialize(new { items, stock, lines = vm.Lines }, JsonOptions);
+    }
+}

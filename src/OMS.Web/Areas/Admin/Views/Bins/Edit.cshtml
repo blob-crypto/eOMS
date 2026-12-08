@@ -1,0 +1,34 @@
+@model BinEditViewModel
+@{ ViewData["Title"] = Model.Creating ? "New bin" : "Edit bin"; }
+<h1 class="h4 mb-3">@ViewData["Title"]</h1>
+<form method="post" class="oms-card p-4" style="max-width:760px">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    @if (Model.Creating) { <partial name="_RequiredNote" /> }
+    <input type="hidden" asp-for="Creating" />
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="Input.LocationId" class="form-label @(Model.Creating ? "oms-req" : null)"></label>
+            @if (Model.Creating)
+            {
+                <select asp-for="Input.LocationId" class="form-select">
+                    <option value="">- Choose a location -</option>
+                    @foreach (var l in Model.LocationOptions) { <option value="@l.LocationId">@l.LocationName (@l.LocationId)</option> }
+                </select>
+            }
+            else { <input asp-for="Input.LocationId" class="form-control" readonly /> }
+            <span asp-validation-for="Input.LocationId" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.BinCode" class="form-label @(Model.Creating ? "oms-req" : null)"></label>
+            @if (Model.Creating) { <input asp-for="Input.BinCode" class="form-control text-uppercase" maxlength="50" /> } else { <input asp-for="Input.BinCode" class="form-control" readonly /> }
+            <span asp-validation-for="Input.BinCode" class="text-danger small"></span>
+        </div>
+        <div class="col-12"><label asp-for="Input.Description" class="form-label"></label><input asp-for="Input.Description" class="form-control" maxlength="50" /><span asp-validation-for="Input.Description" class="text-danger small"></span></div>
+        <div class="col-12">
+            <div class="form-check form-switch"><input asp-for="Input.IsActiveBin" class="form-check-input" /><label asp-for="Input.IsActiveBin" class="form-check-label"></label></div>
+            <div class="form-text">@(Model.Creating ? "Active Bin is off for new bins. It is a flag reserved for later use." : "Active Bin is a flag reserved for later use; it is not an active/inactive status.")</div>
+        </div>
+    </div>
+    <div class="d-flex gap-2 mt-3"><button class="btn btn-primary">Save</button><a asp-action="Index" asp-route-location="@Model.Input.LocationId" class="btn btn-outline-secondary">Cancel</a></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

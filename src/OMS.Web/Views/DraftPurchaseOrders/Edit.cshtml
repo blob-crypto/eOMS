@@ -1,0 +1,5 @@
+@model PurchaseEditViewModel
+@{ ViewData["Title"] = Model.Creating ? "New draft purchase order" : "Edit draft purchase order " + Model.DocumentNo; }
+<h1 class="h4 mb-1">@ViewData["Title"]</h1>
+<div class="text-muted small mb-3">@Model.Company.Name</div>
+<partial name="_PurchaseForm" model="Model" />

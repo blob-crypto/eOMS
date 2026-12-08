@@ -1,6 +1,0 @@
-@page "{id?}"
-@model OMS.Web.Pages.SalesOrders.EditModel
-@{ ViewData["Title"] = Model.Creating ? "New sales order" : "Edit sales order " + Model.DocumentNo; }
-<h1 class="h4 mb-1">@ViewData["Title"]</h1>
-<div class="text-muted small mb-3">@Model.Company.Name</div>
-<partial name="_OrderForm" model="Model" />

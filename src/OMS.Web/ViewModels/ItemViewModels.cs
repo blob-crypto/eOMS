@@ -1,0 +1,80 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using OMS.Web.Models;
+using OMS.Web.Services;
+
+namespace OMS.Web.ViewModels;
+
+// Properties marked [BindNever, ValidateNever] are filled by the controller only; the rest are what the forms post.
+
+public class ItemIndexViewModel
+{
+    // Row projection: never loads the image bytes.
+    public record Row(string ItemId, string Name, string? Brand, string? Category, string? Description1, string? Description2,
+        bool IsExpiry, bool IsActive, bool HasImage, DateTime UpdatedOn, int Available = 0);
+
+    public Company Company { get; set; } = null!;
+    public List<Row> Items { get; set; } = new();
+    public List<string> Categories { get; set; } = new();
+    public string? Q { get; set; }
+    public string? Category { get; set; }
+    public string? Status { get; set; }
+    public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
+    public string? Message { get; set; }
+    public bool IsError { get; set; }
+}
+
+public class ItemEditViewModel
+{
+    public const int ExtraRows = 3;
+
+    public bool Creating { get; set; }
+    public InputModel Input { get; set; } = new();
+    public IFormFile? Image { get; set; }
+    public bool RemoveImage { get; set; }
+    public List<ConvRow> Conversions { get; set; } = new();
+    [BindNever, ValidateNever] public Company Company { get; set; } = null!;
+    [BindNever, ValidateNever] public List<string> Categories { get; set; } = new();
+    [BindNever, ValidateNever] public List<string> Uoms { get; set; } = new();
+    [BindNever, ValidateNever] public List<CountryInfo> Countries { get; set; } = new();
+    [BindNever, ValidateNever] public bool HasImage { get; set; }
+    [BindNever, ValidateNever] public DateTime? UpdatedOn { get; set; }
+    [BindNever, ValidateNever] public string? UpdatedBy { get; set; }
+
+    public class ConvRow { public string? UOM { get; set; } public decimal? Factor { get; set; } }
+
+    public class InputModel
+    {
+        [MaxLength(50), Display(Name = "Item ID / SKU")] public string ItemId { get; set; } = "";
+        [Required, MaxLength(200)] public string Name { get; set; } = "";
+        [MaxLength(1000), Display(Name = "Description 1")] public string? Description1 { get; set; }
+        [MaxLength(1000), Display(Name = "Description 2")] public string? Description2 { get; set; }
+        [MaxLength(20), Display(Name = "HS code")] public string? HSCode { get; set; }
+        [MaxLength(2), Display(Name = "Country of origin")] public string? CountryOfOrigin { get; set; }
+        [MaxLength(50)] public string? Barcode { get; set; }
+        [MaxLength(100)] public string? Category { get; set; }
+        [MaxLength(100)] public string? Brand { get; set; }
+        [MaxLength(10), Display(Name = "Base UOM")] public string UOM { get; set; } = "PCS";
+        [Range(0, 9999999999999999.99), Display(Name = "RSP")] public decimal RSP { get; set; }
+        [Range(0, 9999999999999999.99), Display(Name = "Weight (kg)")] public decimal WeightKg { get; set; }
+        [Range(0, 9999999999999999.99), Display(Name = "Shipment weight (kg)")] public decimal ShipmentWeightKg { get; set; }
+        [Range(0, 9999999999999999.99), Display(Name = "Length (cm)")] public decimal LengthCm { get; set; }
+        [Range(0, 9999999999999999.99), Display(Name = "Width (cm)")] public decimal WidthCm { get; set; }
+        [Range(0, 9999999999999999.99), Display(Name = "Height (cm)")] public decimal HeightCm { get; set; }
+        [Display(Name = "Item can expire")] public bool IsExpiry { get; set; }
+        public bool IsActive { get; set; } = true;
+    }
+}
+
+public class ItemImportViewModel
+{
+    public record Raw(int Row, Dictionary<string, string> F);
+    public record Line(int Row, Dictionary<string, string> Show, Item? Item, List<string> Errors);
+
+    public List<Line>? Lines { get; set; }
+    public string? Payload { get; set; }
+    public string? FileError { get; set; }
+    public Company Company { get; set; } = null!;
+    public bool HasErrors => Lines != null && Lines.Any(l => l.Errors.Count > 0);
+}

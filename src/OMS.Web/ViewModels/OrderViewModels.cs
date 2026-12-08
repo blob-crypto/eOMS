@@ -1,0 +1,121 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using OMS.Web.Models;
+using OMS.Web.Services;
+
+namespace OMS.Web.ViewModels;
+
+// Sales orders, draft sales orders and SO Overview.
+// Properties marked [BindNever, ValidateNever] are filled by the controller only; the rest are what the forms post.
+
+public class SalesOrderIndexViewModel
+{
+    public Company Company { get; set; } = null!;
+    public List<SalesOrderList.Row> Items { get; set; } = new();
+    public List<CompanyWebStore> WebStoreOptions { get; set; } = new();
+    public string? Q { get; set; }
+    public string? WebStore { get; set; }
+    public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
+    public string? Message { get; set; }
+    public bool IsError { get; set; }
+}
+
+public class SOOverviewViewModel
+{
+    public const string Release = "Release", ReOpen = "Re-Open";
+    /// <summary>Bulk actions offered for the ticked orders. Only Release and Re-Open do something so far.</summary>
+    public static readonly string[] Actions = [Release, ReOpen, "Generate Picklist", "RTS MarketPlace"];
+
+    public Company Company { get; set; } = null!;
+    public List<SalesOrderList.Row> Items { get; set; } = new();
+    public List<CompanyWebStore> WebStoreOptions { get; set; } = new();
+    public string? Q { get; set; }
+    public string? WebStore { get; set; }
+    public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
+    public string? Message { get; set; }
+    public string[]? Errors { get; set; }
+}
+
+public class DraftOrderIndexViewModel
+{
+    public record Row(string DocumentNo, DateTime OrderDate, string WebStoreId, string? ExternalOrderNo, string? CustomerName, string Status,
+        string SalesDocumentNo, int Lines, int Qty, decimal Amount);
+
+    public Company Company { get; set; } = null!;
+    public List<Row> Items { get; set; } = new();
+    public List<CompanyWebStore> WebStoreOptions { get; set; } = new();
+    public string? Q { get; set; }
+    public string? WebStore { get; set; }
+    public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
+    public string? Message { get; set; }
+    public bool IsError { get; set; }
+}
+
+public class SalesOrderDetailsViewModel
+{
+    public Company Company { get; set; } = null!;
+    public SalesHeader Order { get; set; } = null!;
+    public string? Portal { get; set; }
+}
+
+public class DraftOrderDetailsViewModel
+{
+    public Company Company { get; set; } = null!;
+    public SalesHeaderDraft Order { get; set; } = null!;
+    public string? Portal { get; set; }
+}
+
+/// <summary>Create/edit form shared by sales orders and draft sales orders (Shared/_OrderForm).</summary>
+public class OrderEditViewModel
+{
+    /// <summary>"sales order" / "draft sales order".</summary>
+    [BindNever, ValidateNever] public string Noun { get; set; } = "";
+    /// <summary>False for drafts: they have no Ship-To columns, so the customer is always typed in.</summary>
+    [BindNever, ValidateNever] public bool UsesShipTo { get; set; } = true;
+    /// <summary>Where Cancel goes.</summary>
+    [BindNever, ValidateNever] public string ListUrl { get; set; } = "";
+    [BindNever, ValidateNever] public Company Company { get; set; } = null!;
+    [BindNever, ValidateNever] public List<CompanyWebStore> WebStoreOptions { get; set; } = new();
+    [BindNever, ValidateNever] public List<Models.ShipTo> ShipToOptions { get; set; } = new();
+    [BindNever, ValidateNever] public List<string> Countries { get; set; } = new();
+    public record UomOption(string Uom, int Factor);
+    /// <summary>Active items of the current company with their available quantity (for the picker).</summary>
+    public record ItemOption(string Id, string Name, string Uom, decimal Price, int Available, List<UomOption> Uoms, decimal WeightKg, decimal ShipWeightKg);
+    [BindNever, ValidateNever] public List<ItemOption> ItemOptions { get; set; } = new();
+    [BindNever, ValidateNever] public string? DocumentNo { get; set; }
+    /// <summary>The stored order (or a new one), for the fields users cannot edit.</summary>
+    [BindNever, ValidateNever] public SalesHeaderBase Order { get; set; } = null!;
+    /// <summary>Locations of the company's stores.</summary>
+    [BindNever, ValidateNever] public List<string> LocationOptions { get; set; } = new();
+
+    /// <summary>Sales orders only: "overview" when the order was opened from SO Overview, so Save and Cancel go back there.</summary>
+    public string? From { get; set; }
+    public bool Creating { get; set; }
+    public InputModel Input { get; set; } = new();
+    public List<LineInput> Lines { get; set; } = new();
+
+    public class InputModel
+    {
+        [Display(Name = "Web Store")] public string? WebStoreId { get; set; }
+        [Display(Name = "Order date")] public DateTime? OrderDate { get; set; }
+        [MaxLength(100), Display(Name = "External Document No")] public string? ExternalOrderNo { get; set; }
+        [Display(Name = "Ad hoc (enter the address manually)")] public bool IsAdHoc { get; set; }
+        [Display(Name = "Ship-To")] public string? ShipToId { get; set; }
+        [MaxLength(200), Display(Name = "Customer name")] public string? CustomerName { get; set; }
+        [MaxLength(50)] public string? Phone { get; set; }
+        [MaxLength(200), EmailAddress] public string? Email { get; set; }
+        [MaxLength(300), Display(Name = "Address line 1")] public string? Address1 { get; set; }
+        [MaxLength(300), Display(Name = "Address line 2")] public string? Address2 { get; set; }
+        [MaxLength(100)] public string? City { get; set; }
+        [MaxLength(100)] public string? State { get; set; }
+        [MaxLength(20), Display(Name = "Postal code")] public string? PostalCode { get; set; }
+        [MaxLength(100)] public string? Country { get; set; }
+        [MaxLength(1000)] public string? Remarks { get; set; }
+        [MaxLength(50), Display(Name = "Order notes")] public string? OrderNotes { get; set; }
+        [MaxLength(50), Display(Name = "Location")] public string? LocationId { get; set; }
+        [MaxLength(50), Display(Name = "Carrier name")] public string? CarrierName { get; set; }
+        [MaxLength(50), Display(Name = "Package tracking no")] public string? PackageTrackingNo { get; set; }
+    }
+    public class LineInput { public string? ItemId { get; set; } public string? UOM { get; set; } public int? Quantity { get; set; } public decimal? UnitPrice { get; set; } /* the saved line this row came from; empty for a new row */ public int? SourceLineNo { get; set; } }
+}
