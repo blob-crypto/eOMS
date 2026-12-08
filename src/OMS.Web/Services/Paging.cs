@@ -13,7 +13,7 @@ public record Pager(int PageNo, int PageSize, int Total)
 public static class Paging
 {
     public const int DefaultSize = 50;
-    public static readonly int[] Sizes = { 50, 100, 150, 200 };
+    public static readonly int[] Sizes = { 20, 50, 100, 200 };
 
     public static int NormalizeSize(int size) => Sizes.Contains(size) ? size : DefaultSize;
 

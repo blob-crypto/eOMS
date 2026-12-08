@@ -18,23 +18,19 @@
         <div class="col-md-4"><label asp-for="Input.PostalCode" class="form-label"></label><input asp-for="Input.PostalCode" class="form-control" /></div>
         <div class="col-md-5">
             <label asp-for="Input.Country" class="form-label oms-req"></label>
-            <select asp-for="Input.Country" class="form-select" data-country-select="cm-country-code">
+            <select asp-for="Input.Country" class="form-select" data-country-select="cm-country-code" data-currency-target="cm-currency-code">
                 <option value="">(select a country)</option>
-                @foreach (var c in Model.Countries) { <option value="@c.Country" data-code="@c.CountryCode" selected="@(c.Country == Model.Input.Country)">@c.Country</option> }
+                @foreach (var c in Model.Countries) { <option value="@c.Country" data-code="@c.CountryCode" data-currency="@c.CurrencyCode" selected="@(c.Country == Model.Input.Country)">@c.Country</option> }
             </select>
             <span asp-validation-for="Input.Country" class="text-danger small"></span>
         </div>
         <div class="col-md-3">
             <label for="cm-country-code" class="form-label text-muted">Country code <span class="small">(from the country)</span></label>
-            <input id="cm-country-code" class="form-control" value="@Model.CountryCode" readonly tabindex="-1" />
+            <input id="cm-country-code" class="form-control" value="@Model.CountryCode" disabled />
         </div>
         <div class="col-md-4">
-            <label asp-for="Input.CurrencyCode" class="form-label oms-req"></label>
-            <select asp-for="Input.CurrencyCode" class="form-select">
-                <option value="">(select a currency)</option>
-                @foreach (var c in Model.Currencies) { <option value="@c" selected="@(c == Model.Input.CurrencyCode)">@c</option> }
-            </select>
-            <span asp-validation-for="Input.CurrencyCode" class="text-danger small"></span>
+            <label for="cm-currency-code" class="form-label text-muted">Currency code <span class="small">(from the country)</span></label>
+            <input id="cm-currency-code" class="form-control" value="@Model.CurrencyCode" disabled />
             <div class="form-text">Used app-wide for prices and amounts.</div>
         </div>
         @if (Model.Exists)

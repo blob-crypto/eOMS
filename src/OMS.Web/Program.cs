@@ -46,7 +46,7 @@ builder.Services.AddScoped<CompanyMasterStore>();   // tblCompanyMaster: master 
 builder.Services.AddScoped<DraftOrderService>();
 builder.Services.AddScoped<DraftPurchaseService>();
 builder.Services.AddScoped<IAuthorizationHandler, AccessHandler>();
-builder.Services.AddSingleton<IDashboardService, PlaceholderDashboardService>();
+builder.Services.AddScoped<IDashboardService, SalesDashboardService>();
 
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("SuperAdmin", p => p.AddRequirements(new AccessRequirement("SuperAdmin")))

@@ -203,11 +203,13 @@ public class UserEditViewModel
 public class CompanyMasterEditViewModel
 {
     [BindNever, ValidateNever] public List<CountryInfo> Countries { get; set; } = new();
-    [BindNever, ValidateNever] public List<string> Currencies { get; set; } = new();
+
     /// <summary>False while the table is still empty (Save then creates the row).</summary>
     [BindNever, ValidateNever] public bool Exists { get; set; }
     [BindNever, ValidateNever] public string FullAddress { get; set; } = "";
+    /// <summary>Country and currency codes are not posted: they are taken from the chosen country in tblCountry on save.</summary>
     [BindNever, ValidateNever] public string CountryCode { get; set; } = "";
+    [BindNever, ValidateNever] public string CurrencyCode { get; set; } = "";
     [BindNever, ValidateNever] public string UpdatedBy { get; set; } = "";
     [BindNever, ValidateNever] public DateTime UpdatedOn { get; set; }
     [BindNever, ValidateNever] public string? Message { get; set; }
@@ -224,7 +226,6 @@ public class CompanyMasterEditViewModel
         [MaxLength(100)] public string? State { get; set; }
         [MaxLength(20), Display(Name = "Postal code")] public string? PostalCode { get; set; }
         [Required(ErrorMessage = "Country is required."), MaxLength(100)] public string? Country { get; set; }
-        [Required(ErrorMessage = "Currency code is required."), MaxLength(3), Display(Name = "Currency code")] public string? CurrencyCode { get; set; }
     }
 }
 
