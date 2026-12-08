@@ -29,8 +29,7 @@ public abstract class PurchaseEditModel(AppDbContext db, CurrentUserContext cu, 
     public List<Models.Supplier> SupplierOptions { get; private set; } = new();
     public List<string> Countries { get; private set; } = new();
     public record UomOption(string Uom, int Factor);
-    /// <summary>Price is always null: purchase costs are typed, there is no default (RSP is a selling price).</summary>
-    public record ItemOption(string Id, string Name, string Uom, decimal? Price, int Available, List<UomOption> Uoms);
+    public record ItemOption(string Id, string Name, string Uom, int Available, List<UomOption> Uoms);
     public List<ItemOption> ItemOptions { get; private set; } = new();
     public string? DocumentNo { get; private set; }
     /// <summary>Locations of the company's stores.</summary>
@@ -67,7 +66,6 @@ public abstract class PurchaseEditModel(AppDbContext db, CurrentUserContext cu, 
         public string? ItemId { get; set; }
         public string? UOM { get; set; }
         public int? Quantity { get; set; }
-        public decimal? UnitPrice { get; set; }
         /// <summary>The saved line this row came from; empty for a new row.</summary>
         public int? SourceLineNo { get; set; }
     }
@@ -86,7 +84,7 @@ public abstract class PurchaseEditModel(AppDbContext db, CurrentUserContext cu, 
         // Only this company's own (active) items can be picked.
         ItemOptions = (await Db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.IsActive).OrderBy(i => i.ItemId)
             .Select(i => new { i.ItemId, i.Name, i.UOM }).ToListAsync())
-            .Select(i => new ItemOption(i.ItemId, i.Name, i.UOM, null, stock.GetValueOrDefault(i.ItemId),
+            .Select(i => new ItemOption(i.ItemId, i.Name, i.UOM, stock.GetValueOrDefault(i.ItemId),
                 conversions[i.ItemId].Select(u => new UomOption(u.UOM, u.Factor)).Prepend(new UomOption(i.UOM, 1)).ToList())).ToList();
     }
 
@@ -113,7 +111,7 @@ public abstract class PurchaseEditModel(AppDbContext db, CurrentUserContext cu, 
             Address1 = h.Address1, Address2 = h.Address2, City = h.City, State = h.State, PostalCode = h.PostalCode, Country = h.Country,
             Remarks = h.Remarks, OrderNotes = h.OrderNotes, LocationId = h.LocationId
         };
-        Lines = LinesOf(h).OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, UnitPrice = l.UnitPrice, SourceLineNo = l.DocumentLineNo }).ToList();
+        Lines = LinesOf(h).OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, SourceLineNo = l.DocumentLineNo }).ToList();
         return Page();
     }
 
@@ -173,8 +171,6 @@ public abstract class PurchaseEditModel(AppDbContext db, CurrentUserContext cu, 
             if (unit == null) ModelState.AddModelError("", $"Line {n}: unit '{l.UOM}' is not defined for item {it.Id}.");
             if (l.Quantity is null or < 1) ModelState.AddModelError("", $"Line {n}: quantity must be at least 1.");
             else if (unit != null && (long)l.Quantity.Value * unit.Factor > int.MaxValue) ModelState.AddModelError("", $"Line {n}: quantity is too large.");
-            if (l.UnitPrice is < 0) ModelState.AddModelError("", $"Line {n}: price cannot be negative.");
-            else if (l.Quantity is > 0 && (l.UnitPrice ?? 0) > 9_999_999_999_999_999m / l.Quantity.Value) ModelState.AddModelError("", $"Line {n}: the line total is too large.");
         }
         if (!ModelState.IsValid) return Page();
 
@@ -202,10 +198,9 @@ public abstract class PurchaseEditModel(AppDbContext db, CurrentUserContext cu, 
         {
             var it = items[l.ItemId!];
             var factor = it.Uoms.First(u => u.Uom == l.UOM).Factor;
-            var price = Math.Round(l.UnitPrice ?? 0, 2);
             var line = CreateLine();
             line.CompanyId = cid; line.DocumentNo = documentNo; line.DocumentLineNo = no; line.ItemId = it.Id; line.ItemName = it.Name; line.UOM = l.UOM; line.Quantity = l.Quantity!.Value;
-            line.BaseUOM = it.Uom; line.BaseQuantity = l.Quantity.Value * factor; line.UnitPrice = price; line.TotalPrice = price * l.Quantity.Value;
+            line.BaseUOM = it.Uom; line.BaseQuantity = l.Quantity.Value * factor;
             return line;
         }
 

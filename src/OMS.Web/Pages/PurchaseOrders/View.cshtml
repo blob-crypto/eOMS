@@ -7,4 +7,4 @@
 </div>
 @if (TempData["Message"] is string msg) { <div class="alert alert-success py-2">@msg</div> }
 @if (TempData["Error"] is string err) { <div class="alert alert-danger py-2">@err</div> }
-<partial name="_PurchaseView" model="new PurchaseViewData(o, o.Lines, Model.Company.CurrencyCode)" />
+<partial name="_PurchaseView" model="new PurchaseViewData(o, o.Lines)" />

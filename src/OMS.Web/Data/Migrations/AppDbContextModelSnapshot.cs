@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208050136_PurchaseOrders";
+    public override string LastMigrationId => "20261208061938_RemovePurchasePrices";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1278,21 +1278,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int")
                     .HasDefaultValue(0);
 
-                b.Property<decimal>("TotalPrice")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)")
-                    .HasDefaultValue(0m);
-
                 b.Property<string>("UOM")
                     .IsRequired()
                     .HasMaxLength(10)
                     .HasColumnType("nvarchar(10)")
                     .HasDefaultValue("");
-
-                b.Property<decimal>("UnitPrice")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)")
-                    .HasDefaultValue(0m);
 
                 b.HasKey("CompanyId", "DocumentNo", "DocumentLineNo");
 
@@ -1339,21 +1329,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int")
                     .HasDefaultValue(0);
 
-                b.Property<decimal>("TotalPrice")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)")
-                    .HasDefaultValue(0m);
-
                 b.Property<string>("UOM")
                     .IsRequired()
                     .HasMaxLength(10)
                     .HasColumnType("nvarchar(10)")
                     .HasDefaultValue("");
-
-                b.Property<decimal>("UnitPrice")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)")
-                    .HasDefaultValue(0m);
 
                 b.HasKey("CompanyId", "DocumentNo", "DocumentLineNo");
 

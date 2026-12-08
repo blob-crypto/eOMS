@@ -1,6 +1,6 @@
 @page
 @model OMS.Web.Pages.DraftPurchaseOrders.IndexModel
-@{ ViewData["Title"] = "Draft Purchase Orders"; var cur = Model.Company.CurrencyCode; }
+@{ ViewData["Title"] = "Draft Purchase Orders"; }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div><h1 class="h4 mb-0">Draft Purchase Orders</h1><div class="text-muted small">@Model.Company.Name</div></div>
     <a asp-page="Edit" class="btn btn-primary btn-sm">+ New draft purchase order</a>
@@ -18,7 +18,7 @@
 </form>
 <div class="oms-card table-responsive">
 <table class="table table-hover mb-0 align-middle">
-    <thead><tr><th>Draft No</th><th>Purchase Document No</th><th>Date</th><th>Supplier</th><th>Location</th><th class="text-end">Lines</th><th class="text-end">Qty</th><th class="text-end">Amount (@cur)</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th>Draft No</th><th>Purchase Document No</th><th>Date</th><th>Supplier</th><th>Location</th><th class="text-end">Lines</th><th class="text-end">Qty</th><th>Status</th><th></th></tr></thead>
     <tbody>
     @foreach (var o in Model.Items)
     {
@@ -30,7 +30,6 @@
             <td>@o.LocationId</td>
             <td class="text-end">@o.Lines</td>
             <td class="text-end">@o.Qty.ToString("N0")</td>
-            <td class="text-end">@o.Amount.ToString("N2")</td>
             <td><span class="badge @(o.Status == "OPEN" ? "text-bg-success" : "text-bg-secondary")">@o.Status</span></td>
             <td class="text-end text-nowrap">
                 <a asp-page="View" asp-route-id="@o.DocumentNo" class="btn btn-sm btn-outline-primary">View</a>
@@ -47,7 +46,7 @@
             </td>
         </tr>
     }
-    @if (!Model.Items.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">No draft purchase orders found.</td></tr> }
+    @if (!Model.Items.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">No draft purchase orders found.</td></tr> }
     </tbody>
 </table>
 </div>

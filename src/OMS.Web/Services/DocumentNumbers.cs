@@ -32,4 +32,4 @@ public static class DocumentNumbers
 public record OrderViewData(OMS.Web.Models.SalesHeaderBase Order, IEnumerable<OMS.Web.Models.SalesLineBase> Lines, string? Portal, string Currency);
 
 /// <summary>What the shared read-only purchase view (_PurchaseView) shows.</summary>
-public record PurchaseViewData(OMS.Web.Models.PurchaseHeaderBase Order, IEnumerable<OMS.Web.Models.PurchaseLineBase> Lines, string Currency);
+public record PurchaseViewData(OMS.Web.Models.PurchaseHeaderBase Order, IEnumerable<OMS.Web.Models.PurchaseLineBase> Lines);

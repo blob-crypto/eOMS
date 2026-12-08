@@ -10,7 +10,7 @@ namespace OMS.Web.Pages.PurchaseOrders;
 public class IndexModel(AppDbContext db, CurrentUserContext cu) : PageModel
 {
     public record Row(string DocumentNo, DateTime OrderDate, DateTime ExpectedDate, string? SupplierName, string? ExternalDocumentNo, string LocationId,
-        string Status, int Lines, int Qty, decimal Amount);
+        string Status, int Lines, int Qty);
 
     public Company Company { get; private set; } = null!;
     public List<Row> Items { get; private set; } = new();
@@ -32,7 +32,7 @@ public class IndexModel(AppDbContext db, CurrentUserContext cu) : PageModel
         if (!string.IsNullOrEmpty(status)) query = query.Where(h => h.Status == status);
         (Items, Pager) = await query.OrderByDescending(h => h.OrderDate).ThenByDescending(h => h.DocumentNo)
             .Select(h => new Row(h.DocumentNo, h.OrderDate, h.ExpectedDate, h.SupplierName, h.ExternalDocumentNo, h.LocationId, h.Status,
-                h.Lines.Count, h.Lines.Sum(l => (int?)l.Quantity) ?? 0, h.Lines.Sum(l => (decimal?)l.TotalPrice) ?? 0m))
+                h.Lines.Count, h.Lines.Sum(l => (int?)l.Quantity) ?? 0))
             .ToPagedAsync(pageNo, pageSize);
     }
 

@@ -463,9 +463,6 @@ public abstract class PurchaseLineBase
     /// <summary>Quantity in the item's base unit: what receiving adds to stock.</summary>
     public int BaseQuantity { get; set; }
     [MaxLength(10)] public string? BaseUOM { get; set; }
-    /// <summary>Cost per chosen unit.</summary>
-    [Precision(18, 2)] public decimal UnitPrice { get; set; }
-    [Precision(18, 2)] public decimal TotalPrice { get; set; }
 }
 
 /// <summary>One item line of a purchase order (tblPurchaseLine). The bin, lot and expiry are filled when it is received.</summary>

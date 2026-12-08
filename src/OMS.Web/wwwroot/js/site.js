@@ -122,7 +122,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
     });
 });
 
-// Sales order entry: item rows with available quantity, price and amount.
+// Order entry: item rows with available quantity; sales orders also have price and amount (purchase orders have no prices).
 (function () {
     const form = document.querySelector('form[data-so-form]');
     if (!form) return;
@@ -130,6 +130,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
     const byId = new Map(data.items.map(i => [i.id.toUpperCase(), i]));
     const body = form.querySelector('[data-so-lines]'), totalEl = form.querySelector('[data-so-total]');
     const fmt = (n, d) => n.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+    const priced = !data.incoming;
 
     const itemOf = tr => byId.get(tr.querySelector('.so-item').value.trim().toUpperCase());
     const factorOf = (it, tr) => it?.uoms.find(u => u.uom === tr.querySelector('.so-uom').value)?.factor ?? 1;
@@ -144,14 +145,14 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
     // Default price = RSP (per base unit) x factor; a price typed by the user is left alone.
     function defaultPrice(tr) {
         const it = itemOf(tr), price = tr.querySelector('.so-price');
-        if (!it || it.price == null || (price.value !== '' && price.value !== tr.dataset.auto)) return;   // purchases have no default price
+        if (!priced || !it || (price.value !== '' && price.value !== tr.dataset.auto)) return;
         price.value = tr.dataset.auto = (it.price * factorOf(it, tr)).toFixed(2);
     }
     function recalc() {
         let total = 0;
         body.querySelectorAll('tr').forEach(tr => {
             const it = byId.get(tr.querySelector('.so-item').value.trim().toUpperCase());
-            const qty = parseInt(tr.querySelector('.so-qty').value, 10) || 0, price = parseFloat(tr.querySelector('.so-price').value) || 0;
+            const qty = parseInt(tr.querySelector('.so-qty').value, 10) || 0;
             const base = qty * factorOf(it, tr);
             tr.querySelector('.so-base').textContent = it && qty ? `${fmt(base, 0)} ${it.uom}` : '';
             tr.querySelector('.so-name').textContent = it ? it.name : (tr.querySelector('.so-item').value.trim() ? 'Not an active item of this company' : '');
@@ -161,10 +162,11 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
             const short = !data.incoming && !!it && base > it.available;   // incoming orders add stock, so there is nothing to run short of
             av.classList.toggle('text-danger', short);
             av.title = short ? `Ordering ${fmt(base - it.available, 0)} ${it.uom} more than available` : '';
-            const amt = qty * price; total += amt;
+            if (!priced) return;
+            const amt = qty * (parseFloat(tr.querySelector('.so-price').value) || 0); total += amt;
             tr.querySelector('.so-amt').textContent = it || qty ? fmt(amt, 2) : '';
         });
-        totalEl.textContent = fmt(total, 2);
+        if (priced) totalEl.textContent = fmt(total, 2);
     }
     function reindex() {
         body.querySelectorAll('tr').forEach((tr, i) => {
@@ -172,7 +174,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
             tr.querySelector('.so-source').name = `Lines[${i}].SourceLineNo`;
             tr.querySelector('.so-qty').name = `Lines[${i}].Quantity`;
             tr.querySelector('.so-uom').name = `Lines[${i}].UOM`;
-            tr.querySelector('.so-price').name = `Lines[${i}].UnitPrice`;
+            if (priced) tr.querySelector('.so-price').name = `Lines[${i}].UnitPrice`;
         });
     }
     function addRow(line) {
@@ -181,26 +183,25 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
             '<td class="so-name small"></td><td class="text-end so-avail small"></td>' +
             '<td><input type="number" min="1" step="1" class="form-control form-control-sm so-qty" /></td>' +
             '<td><select class="form-select form-select-sm so-uom"></select></td><td class="text-end so-base small"></td>' +
-            '<td><input type="number" min="0" step="0.01" class="form-control form-control-sm so-price" /></td>' +
-            '<td class="text-end so-amt"></td>' +
+            (priced ? '<td><input type="number" min="0" step="0.01" class="form-control form-control-sm so-price" /></td><td class="text-end so-amt"></td>' : '') +
             '<td><button type="button" class="btn btn-sm btn-outline-danger so-del" title="Remove">&times;</button></td>';
         if (line) {
             tr.querySelector('.so-item').value = line.itemId || '';
             tr.querySelector('.so-source').value = line.sourceLineNo ?? '';
             if (line.quantity != null) tr.querySelector('.so-qty').value = line.quantity;
-            if (line.unitPrice != null) tr.querySelector('.so-price').value = line.unitPrice;
+            if (priced && line.unitPrice != null) tr.querySelector('.so-price').value = line.unitPrice;
         }
         fillUoms(tr, line?.uom);
         // A saved price that is still the default keeps following the unit; any other price is left as typed.
         const it = itemOf(tr), price = tr.querySelector('.so-price');
-        if (it && it.price != null && price.value !== '' && Number(price.value) === Number((it.price * factorOf(it, tr)).toFixed(2))) tr.dataset.auto = price.value;
+        if (priced && it && price.value !== '' && Number(price.value) === Number((it.price * factorOf(it, tr)).toFixed(2))) tr.dataset.auto = price.value;
         body.append(tr); reindex(); recalc();
         return tr;
     }
     body.addEventListener('input', e => {
         const tr = e.target.closest('tr');
         if (e.target.classList.contains('so-item')) {
-            // Picking an item offers its units and fills the default price and a quantity of 1.
+            // Picking an item offers its units and fills a quantity of 1 (and, on sales orders, the default price).
             fillUoms(tr);
             defaultPrice(tr);
             const qty = tr.querySelector('.so-qty');
