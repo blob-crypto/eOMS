@@ -1,16 +1,46 @@
 @model PurchaseReceiveViewModel
-@{ var o = Model.Order; ViewData["Title"] = "Receive " + o.DocumentNo; }
+@using System.Text.Json
+@{
+    var o = Model.Order; ViewData["Title"] = "Receive " + o.DocumentNo;
+    var locations = Model.BinsByLocation.Keys.ToList();
+    string? Pick(IEnumerable<string> list, string? value) => list.FirstOrDefault(x => string.Equals(x, value, StringComparison.OrdinalIgnoreCase));
+    // First load: start from the order's own location when it is one of the company's (or the only one there is).
+    var loc = Model.LocationId != null ? Pick(locations, Model.LocationId) ?? ""
+            : Pick(locations, o.LocationId) ?? (locations.Count == 1 ? locations[0] : "");
+    var bins = loc.Length > 0 ? Model.BinsByLocation[loc] : new List<string>();
+    var bin = Model.BinCode != null ? Pick(bins, Model.BinCode) ?? "" : (bins.Count == 1 ? bins[0] : "");
+}
 <h1 class="h4 mb-1">@ViewData["Title"]</h1>
-<div class="text-muted small mb-3">@Model.Company.Name · @o.SupplierName · into location @o.LocationId</div>
+<div class="text-muted small mb-3">@Model.Company.Name · @o.SupplierName · order location @o.LocationId</div>
 @if (Model.Errors.Count > 0) { <div class="alert alert-danger py-2">Nothing was received.<ul class="mb-0">@foreach (var e in Model.Errors) { <li>@e</li> }</ul></div> }
-@if (Model.Bins.Count == 0) { <div class="alert alert-warning py-2">Location @o.LocationId has no active bin. Switch one on under Admin &rarr; Bins before receiving.</div> }
+@if (locations.Count == 0) { <div class="alert alert-warning py-2">None of this company's stores has a location with bins. Grant a location to a store (Setup &rarr; Stores) and add bins (Admin &rarr; Bins) before receiving.</div> }
 <partial name="_RequiredNote" />
 <form method="post" asp-action="Receive" asp-route-id="@o.DocumentNo" data-confirm="Receive all lines of @o.DocumentNo into stock? This cannot be undone.">
     <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
     <input type="hidden" name="version" value="@o.UpdatedOn.Ticks" />
+    <script type="application/json" id="rcv-bins">@Html.Raw(JsonSerializer.Serialize(Model.BinsByLocation).Replace("<", "\\u003c"))</script>
+    <div class="oms-card p-3 mb-3">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label for="rcv-loc" class="form-label oms-req">Location</label>
+                <select id="rcv-loc" name="LocationId" class="form-select" required data-bin-target="rcv-bin">
+                    <option value="">(select a location)</option>
+                    @foreach (var x in locations) { <option value="@x" selected="@(x == loc)">@x</option> }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="rcv-bin" class="form-label oms-req">Bin</label>
+                <select id="rcv-bin" name="BinCode" class="form-select" required>
+                    <option value="">@(loc.Length > 0 ? "(select a bin)" : "(select a location first)")</option>
+                    @foreach (var b in bins) { <option value="@b" selected="@(b == bin)">@b</option> }
+                </select>
+            </div>
+            <div class="col-md-6 d-flex align-items-end"><div class="text-muted small">All lines are received into this location and bin.</div></div>
+        </div>
+    </div>
     <div class="oms-card table-responsive mb-3">
     <table class="table mb-0 align-middle">
-        <thead><tr><th>#</th><th>Item ID</th><th>Name</th><th class="text-end">Quantity</th><th class="oms-req" style="width:170px">Bin</th><th style="width:170px">Expiry date</th><th style="width:200px">Supplier lot ref</th></tr></thead>
+        <thead><tr><th>#</th><th>Item ID</th><th>Name</th><th class="text-end">Quantity</th><th style="width:170px">Expiry date</th><th style="width:200px">Customer lot ref</th></tr></thead>
         <tbody>
         @{ var i = 0; }
         @foreach (var l in o.Lines.OrderBy(x => x.DocumentLineNo))
@@ -23,16 +53,10 @@
                 <td>@l.ItemName</td>
                 <td class="text-end text-nowrap">@l.BaseQuantity.ToString("N0") @l.BaseUOM</td>
                 <td>
-                    <select name="Lines[@i].BinCode" class="form-select form-select-sm" required aria-label="Bin for line @l.DocumentLineNo">
-                        <option value="">(select a bin)</option>
-                        @foreach (var b in Model.Bins) { <option value="@b" selected="@(posted?.BinCode == b || (posted == null && Model.Bins.Count == 1))">@b</option> }
-                    </select>
-                </td>
-                <td>
                     @if (expires) { <input type="date" name="Lines[@i].ExpirationDate" value="@posted?.ExpirationDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required aria-label="Expiry date for line @l.DocumentLineNo (required)" /> }
                     else { <span class="text-muted small">Does not expire</span> }
                 </td>
-                <td><input name="Lines[@i].CustomerLotRef" value="@posted?.CustomerLotRef" maxlength="50" class="form-control form-control-sm" aria-label="Supplier lot ref for line @l.DocumentLineNo" /></td>
+                <td><input name="Lines[@i].CustomerLotRef" value="@posted?.CustomerLotRef" maxlength="50" class="form-control form-control-sm" aria-label="Customer lot ref for line @l.DocumentLineNo" /></td>
             </tr>
             i++;
         }
@@ -40,5 +64,5 @@
     </table>
     </div>
     <div class="text-muted small mb-3">Every line is received in full. A new lot number is assigned to each line. Expiry date is required for items that can expire.</div>
-    <div class="d-flex gap-2"><button class="btn btn-success" disabled="@(Model.Bins.Count == 0)">Receive into stock</button><a asp-action="View" asp-route-id="@o.DocumentNo" class="btn btn-outline-secondary">Cancel</a></div>
+    <div class="d-flex gap-2"><button class="btn btn-success" disabled="@(locations.Count == 0)">Receive into stock</button><a asp-action="View" asp-route-id="@o.DocumentNo" class="btn btn-outline-secondary">Cancel</a></div>
 </form>

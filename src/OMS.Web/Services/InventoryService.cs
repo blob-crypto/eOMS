@@ -34,7 +34,6 @@ public class TransferLine
 public class ReceiptLine
 {
     public int DocumentLineNo { get; set; }
-    public string? BinCode { get; set; }
     public DateTime? ExpirationDate { get; set; }
     public string? CustomerLotRef { get; set; }   // the supplier's own lot number, if any
 }
@@ -339,9 +338,12 @@ public class InventoryService(AppDbContext db)
 
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Receives a whole OPEN purchase order: every line becomes a new lot in the chosen active bin of the order's location,
-    /// with a PURCHASE RECEIPT ledger entry, and the order becomes COMPLETED. All lines or nothing. Returns the reasons nothing was received.</summary>
-    public async Task<List<string>> ReceivePurchaseOrderAsync(string companyId, string userId, string documentNo, IReadOnlyList<ReceiptLine> receipt)
+    /// <summary>Receives a whole OPEN purchase order into one location and bin chosen for the whole order (any bin, active or not,
+    /// of a location granted to one of the company's stores; the order's LocationId becomes that location): every line becomes
+    /// a new lot there, with a PURCHASE RECEIPT ledger entry, and the order becomes COMPLETED. All lines or nothing.
+    /// Returns the reasons nothing was received.</summary>
+    public async Task<List<string>> ReceivePurchaseOrderAsync(string companyId, string userId, string documentNo,
+        string? locationId, string? binCode, IReadOnlyList<ReceiptLine> receipt)
     {
         var errors = new List<string>();
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -351,12 +353,14 @@ public class InventoryService(AppDbContext db)
         if (order == null) { errors.Add("Purchase order not found."); return errors; }
         if (order.Status != "OPEN") { errors.Add($"{documentNo} is {order.Status}; only OPEN orders can be received."); return errors; }
         if (order.Lines.Count == 0) { errors.Add("There are no item lines."); return errors; }
-        if (!await GrantedLocationIds(companyId).AnyAsync(l => l == order.LocationId)) { errors.Add($"Location '{order.LocationId}' is not a location of this company's stores. Edit the order and choose one."); return errors; }
+        locationId = (locationId ?? "").Trim(); binCode = (binCode ?? "").Trim();
+        var granted = GrantedLocationIds(companyId);
+        var bin = await db.LocationBins.AsNoTracking().FirstOrDefaultAsync(b => b.LocationId == locationId && b.BinCode == binCode && granted.Contains(b.LocationId));
+        if (bin == null) { errors.Add("Choose a location and a bin of this company's stores."); return errors; }
 
         var ids = order.Lines.Select(l => l.ItemId).Distinct().ToList();
         var items = (await db.Items.AsNoTracking().Where(i => i.CompanyId == companyId && ids.Contains(i.ItemId)).ToListAsync())
             .ToDictionary(i => i.ItemId, StringComparer.OrdinalIgnoreCase);
-        var bins = await db.LocationBins.AsNoTracking().Where(b => b.LocationId == order.LocationId && b.IsActiveBin).ToListAsync();
         var now = DateTime.UtcNow;
         var lotPrefix = DateTime.Today.ToString("yyyyMMdd");
         var lotSequence = await LastLotSequenceAsync(companyId, lotPrefix);
@@ -371,8 +375,7 @@ public class InventoryService(AppDbContext db)
             if (!string.IsNullOrEmpty(line.BaseUOM) && !Same(line.BaseUOM, item.UOM)) { Fail($"the item's base unit is now {item.UOM}, not {line.BaseUOM}. Edit and save the order again."); continue; }
             if (line.BaseQuantity < 1) { Fail("the quantity is not valid. Edit and save the order again."); continue; }
             var input = receipt.FirstOrDefault(r => r.DocumentLineNo == line.DocumentLineNo);
-            var bin = bins.FirstOrDefault(b => Same(b.BinCode, (input?.BinCode ?? "").Trim()));
-            if (input == null || bin == null) { Fail($"choose an active bin of location {order.LocationId}."); continue; }
+            if (input == null) { Fail("the line is missing from the form. Open the page again."); continue; }
             var expiry = NoExpiry;
             if (item.IsExpiry)
             {
@@ -380,25 +383,26 @@ public class InventoryService(AppDbContext db)
                 expiry = date.Date;
             }
             var supplierLot = (input.CustomerLotRef ?? "").Trim();
-            if (supplierLot.Length > 50) { Fail("the supplier lot ref is limited to 50 characters."); continue; }
+            if (supplierLot.Length > 50) { Fail("the customer lot ref is limited to 50 characters."); continue; }
 
             var lot = lotPrefix + (++lotSequence).ToString("D6");
             line.BinCode = bin.BinCode; line.LotNo = lot; line.ExpirationDate = expiry; line.CustomerLotRef = supplierLot;
             added.Add(new RemainingQuantity
             {
-                CompanyId = companyId, ItemId = item.ItemId, LocationId = order.LocationId, BinCode = bin.BinCode, LotNo = lot,
+                CompanyId = companyId, ItemId = item.ItemId, LocationId = bin.LocationId, BinCode = bin.BinCode, LotNo = lot,
                 Quantity = line.BaseQuantity, ExpirationDate = expiry, CustomerLotRef = supplierLot, UpdatedBy = userId, UpdatedOn = now
             });
             ledger.Add(new ItemLedger
             {
                 EntryType = EntryTypes.PurchaseReceipt, DocumentNo = order.DocumentNo, DocumentLineNo = line.DocumentLineNo.ToString(),
-                CompanyId = companyId, ItemId = item.ItemId, LocationId = order.LocationId, BinCode = bin.BinCode, LotNo = lot,
+                CompanyId = companyId, ItemId = item.ItemId, LocationId = bin.LocationId, BinCode = bin.BinCode, LotNo = lot,
                 Quantity = line.BaseQuantity, UOM = item.UOM, ExpirationDate = expiry, CustomerLotRef = supplierLot, UpdatedBy = userId, UpdatedOn = now
             });
         }
         if (errors.Count > 0) { db.ChangeTracker.Clear(); return errors; }   // nothing saved; disposing the transaction rolls back
 
         order.Status = "COMPLETED";
+        order.LocationId = bin.LocationId;   // where the stock actually went
         order.PostingDate = DateTime.Today;
         order.ActionTaken = "Receive PO";
         order.UpdatedOn = now; order.UpdatedBy = userId;

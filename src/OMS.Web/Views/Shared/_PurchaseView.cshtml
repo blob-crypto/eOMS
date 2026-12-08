@@ -24,7 +24,7 @@
 </div>
 <div class="oms-card table-responsive">
 <table class="table mb-0 align-middle">
-    <thead><tr><th>#</th><th>Item ID</th><th>Name</th><th class="text-end">Qty</th><th>UOM</th><th class="text-end">Base qty</th>@if (received) { <th>Bin</th><th>Lot No</th><th>Expiry</th><th>Supplier lot ref</th> }</tr></thead>
+    <thead><tr><th>#</th><th>Item ID</th><th>Name</th><th class="text-end">Qty</th><th>UOM</th><th class="text-end">Base qty</th>@if (received) { <th>Bin</th><th>Lot No</th><th>Expiry</th><th>Customer lot ref</th> }</tr></thead>
     <tbody>
     @foreach (var l in Model.Lines.OrderBy(x => x.DocumentLineNo))
     {

@@ -49,13 +49,16 @@ public class DraftPurchaseOrderDetailsViewModel
     public PurchaseHeaderDraft Order { get; set; } = null!;
 }
 
-/// <summary>Receiving a whole purchase order into stock: a bin (and expiry date) per line, in one go.</summary>
+/// <summary>Receiving a whole purchase order into stock: one location and bin for all lines, an expiry date per line, in one go.</summary>
 public class PurchaseReceiveViewModel
 {
     [BindNever, ValidateNever] public Company Company { get; set; } = null!;
     [BindNever, ValidateNever] public PurchaseHeader Order { get; set; } = null!;
-    /// <summary>Active bins of the order's location.</summary>
-    [BindNever, ValidateNever] public List<string> Bins { get; set; } = new();
+    /// <summary>Bin codes per location, for every location granted to the company's stores that has bins.</summary>
+    [BindNever, ValidateNever] public Dictionary<string, List<string>> BinsByLocation { get; set; } = new();
+    /// <summary>Location and bin every line is received into (null on first load).</summary>
+    public string? LocationId { get; set; }
+    public string? BinCode { get; set; }
     [BindNever, ValidateNever] public HashSet<string> ExpiringItems { get; set; } = new();
     [BindNever, ValidateNever] public List<string> Errors { get; set; } = new();
     public List<ReceiptLine> Lines { get; set; } = new();

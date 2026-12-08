@@ -463,3 +463,17 @@ function omsDraftForm(form, discardForm, status, allLines) {
 
     (data.lines.length ? data.lines : [null]).forEach(addRow);
 })();
+
+// Location -> bin dropdowns (purchase order Receive): the bin list (data-bin-target) follows the chosen location,
+// from the location -> bin codes map in #rcv-bins.
+(function () {
+    const src = document.getElementById('rcv-bins');
+    if (!src) return;
+    const bins = JSON.parse(src.textContent);
+    document.querySelectorAll('select[data-bin-target]').forEach(loc => loc.addEventListener('change', () => {
+        const bin = document.getElementById(loc.dataset.binTarget);
+        const list = bins[loc.value] || [];
+        bin.replaceChildren(new Option(loc.value ? '(select a bin)' : '(select a location first)', ''), ...list.map(b => new Option(b, b)));
+        if (list.length === 1) bin.value = list[0];
+    }));
+})();

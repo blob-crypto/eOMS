@@ -83,7 +83,7 @@ public class PurchaseOrdersController(AppDbContext db, CurrentUserContext cu, In
         return View(vm);
     }
 
-    // ---- Receive: the whole purchase order into stock, a bin (and expiry date) per line, in one go.
+    // ---- Receive: the whole purchase order into stock, into one location and bin, with an expiry date per line, in one go.
 
     private async Task<PurchaseReceiveViewModel?> LoadReceiveAsync(string id, PurchaseReceiveViewModel? vm = null)
     {
@@ -94,7 +94,12 @@ public class PurchaseOrdersController(AppDbContext db, CurrentUserContext cu, In
         var order = await Db.PurchaseHeaders.AsNoTracking().Include(h => h.Lines).FirstOrDefaultAsync(h => h.CompanyId == cid && h.DocumentNo == id);
         if (order == null) return null;
         vm.Order = order;
-        vm.Bins = await Db.LocationBins.AsNoTracking().Where(b => b.LocationId == order.LocationId && b.IsActiveBin).OrderBy(b => b.BinCode).Select(b => b.BinCode).ToListAsync();
+        // Every bin of the locations granted to the company's stores: the user picks the location, then the bin.
+        var granted = inventory.GrantedLocationIds(cid);
+        vm.BinsByLocation = (await Db.LocationBins.AsNoTracking().Where(b => granted.Contains(b.LocationId))
+                .OrderBy(b => b.LocationId).ThenBy(b => b.BinCode).Select(b => new { b.LocationId, b.BinCode }).ToListAsync())
+            .GroupBy(b => b.LocationId, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Select(b => b.BinCode).ToList(), StringComparer.OrdinalIgnoreCase);
         var ids = order.Lines.Select(l => l.ItemId).Distinct().ToList();
         vm.ExpiringItems = (await Db.Items.AsNoTracking().Where(i => i.CompanyId == cid && ids.Contains(i.ItemId) && i.IsExpiry).Select(i => i.ItemId).ToListAsync()).ToHashSet();
         return vm;
@@ -126,7 +131,7 @@ public class PurchaseOrdersController(AppDbContext db, CurrentUserContext cu, In
             TempData["Error"] = "The order or the selected company changed since the page was opened. Nothing was received; try again.";
             return RedirectToAction("View", new { id });
         }
-        vm.Errors = await inventory.ReceivePurchaseOrderAsync(vm.Company.CompanyId, Cu.User!.Id, id, vm.Lines);
+        vm.Errors = await inventory.ReceivePurchaseOrderAsync(vm.Company.CompanyId, Cu.User!.Id, id, vm.LocationId, vm.BinCode, vm.Lines);
         if (vm.Errors.Count > 0) return View(vm);
         TempData["Message"] = $"{id} received into stock.";
         return RedirectToAction("View", new { id });
