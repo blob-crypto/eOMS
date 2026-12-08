@@ -23,6 +23,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<SalesLine> SalesLines => Set<SalesLine>();
     public DbSet<SalesHeaderDraft> SalesHeaderDrafts => Set<SalesHeaderDraft>();
     public DbSet<SalesLineDraft> SalesLineDrafts => Set<SalesLineDraft>();
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<PurchaseHeader> PurchaseHeaders => Set<PurchaseHeader>();
+    public DbSet<PurchaseLine> PurchaseLines => Set<PurchaseLine>();
+    public DbSet<PurchaseHeaderDraft> PurchaseHeaderDrafts => Set<PurchaseHeaderDraft>();
+    public DbSet<PurchaseLineDraft> PurchaseLineDrafts => Set<PurchaseLineDraft>();
     public DbSet<UnitOfMeasure> Uoms => Set<UnitOfMeasure>();
     public DbSet<CountryInfo> Countries => Set<CountryInfo>();
     public DbSet<ItemUom> ItemUoms => Set<ItemUom>();
@@ -64,6 +69,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<SalesLineDraft>().ToTable("tblSalesLineDraft").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
         b.Entity<SalesLineDraft>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.DocumentNo }).OnDelete(DeleteBehavior.Cascade);
         b.Entity<SalesLineDraft>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemId }).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<Supplier>().ToTable("tblCompanySupplier").HasKey(x => new { x.CompanyId, x.SupplierId });
+        b.Entity<Supplier>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<PurchaseHeader>().ToTable("tblPurchaseHeader").HasKey(x => new { x.CompanyId, x.DocumentNo });
+        b.Entity<PurchaseHeader>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<PurchaseHeader>().Property(x => x.Status).IsConcurrencyToken();
+        b.Entity<PurchaseLine>().ToTable("tblPurchaseLine").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
+        b.Entity<PurchaseLine>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.DocumentNo }).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<PurchaseLine>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemId }).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<PurchaseHeaderDraft>().ToTable("tblPurchaseHeaderDraft").HasKey(x => new { x.CompanyId, x.DocumentNo });
+        b.Entity<PurchaseHeaderDraft>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<PurchaseHeaderDraft>().Property(x => x.Status).IsConcurrencyToken();
+        b.Entity<PurchaseLineDraft>().ToTable("tblPurchaseLineDraft").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
+        b.Entity<PurchaseLineDraft>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.DocumentNo }).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<PurchaseLineDraft>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemId }).OnDelete(DeleteBehavior.Restrict);
         // Friendlier names for the Identity tables.
         b.Entity<ApplicationUser>().ToTable("tblUser");
         b.Entity<AppRole>().ToTable("tblRole");
@@ -145,7 +164,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             new Module { ModuleId = "UOM001", ModuleGroup = "Admin", Name = "Units of measure", IsAvailable = true },
             new Module { ModuleId = "LOC001", ModuleGroup = "Admin", Name = "Locations", IsAvailable = true },
             new Module { ModuleId = "BIN001", ModuleGroup = "Admin", Name = "Bins", IsAvailable = true },
-            new Module { ModuleId = "USR001", ModuleGroup = "Admin", Name = "Users", IsAdmin = true, IsAvailable = true });
+            new Module { ModuleId = "USR001", ModuleGroup = "Admin", Name = "Users", IsAdmin = true, IsAvailable = true },
+            new Module { ModuleId = "DPO001", ModuleGroup = "Incoming", Name = "Draft Purchase Orders", IsAvailable = true },
+            new Module { ModuleId = "PUR001", ModuleGroup = "Incoming", Name = "Purchase Orders", IsAvailable = true },
+            new Module { ModuleId = "SUP001", ModuleGroup = "Setup", Name = "Suppliers", IsAvailable = true });
 
         ApplyColumnDefaults(b);
         // No column in the database allows NULL, including the Identity ones and the optional text fields (stored as '').
@@ -161,6 +183,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         var awb = b.Entity<SalesHeader>().Property(x => x.IsAWBCreated).Metadata;   // false, not the default-true of other bits
         awb.SetDefaultValue(false); awb.ValueGenerated = ValueGenerated.Never;
         b.Entity<SalesHeaderDraft>().Property(x => x.PostingDate).HasDefaultValueSql("'01-Jan-1900'");
+        foreach (var date in new[] { nameof(PurchaseHeaderBase.PostingDate), nameof(PurchaseHeaderBase.ExpectedDate) })
+        {
+            b.Entity<PurchaseHeader>().Property<DateTime>(date).HasDefaultValueSql("'01-Jan-1900'");
+            b.Entity<PurchaseHeaderDraft>().Property<DateTime>(date).HasDefaultValueSql("'01-Jan-1900'");
+        }
+        b.Entity<PurchaseLine>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
+        var adHocPurchase = new[] { b.Entity<PurchaseHeader>().Property(x => x.IsAdHoc).Metadata, b.Entity<PurchaseHeaderDraft>().Property(x => x.IsAdHoc).Metadata };
+        foreach (var flag in adHocPurchase) { flag.SetDefaultValue(false); flag.ValueGenerated = ValueGenerated.Never; }
     }
 
     /// <summary>Database defaults for every non-key, non-foreign-key, non-computed column: text '', bit 1, numbers 0, dates GETDATE().

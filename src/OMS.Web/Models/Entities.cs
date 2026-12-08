@@ -88,7 +88,8 @@ public class RoleModule
 public static class Modules
 {
     public const string Dashboard = "DSH001", Orders = "ORD001", DraftOrders = "DSO001", Picklists = "PCK001",
-        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001";
+        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
+        PurchaseOrders = "PUR001", DraftPurchaseOrders = "DPO001", Suppliers = "SUP001";
 }
 
 /// <summary>A product/SKU belonging to one company. Key = (CompanyId, ItemId).</summary>
@@ -374,6 +375,117 @@ public class SalesLineDraft : SalesLineBase
     public SalesHeaderDraft Header { get; set; } = null!;
 }
 
+/// <summary>A supplier of one company (tblCompanySupplier). Key = (CompanyId, SupplierId).</summary>
+public class Supplier
+{
+    [MaxLength(50)] public string CompanyId { get; set; } = "";
+    public Company Company { get; set; } = null!;
+    [MaxLength(50), Display(Name = "Supplier ID")] public string SupplierId { get; set; } = "";
+    [MaxLength(200)] public string Name { get; set; } = "";
+    [MaxLength(150), Display(Name = "Contact person")] public string? ContactPerson { get; set; }
+    [MaxLength(150)] public string? Email { get; set; }
+    [MaxLength(50)] public string? Phone { get; set; }
+    [MaxLength(300)] public string? Address1 { get; set; }
+    [MaxLength(300)] public string? Address2 { get; set; }
+    [MaxLength(100)] public string? City { get; set; }
+    [MaxLength(100)] public string? State { get; set; }
+    [MaxLength(20)] public string? PostalCode { get; set; }
+    [MaxLength(100)] public string? Country { get; set; }
+    [MaxLength(2)] public string? CountryCode { get; set; }
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+    [MaxLength(50)] public string? UpdatedBy { get; set; }
+}
+
+/// <summary>The columns a purchase order and a draft purchase order share. Purchase orders are incoming: receiving one adds stock.</summary>
+public abstract class PurchaseHeaderBase
+{
+    [MaxLength(50)] public string CompanyId { get; set; } = "";
+    public Company Company { get; set; } = null!;
+    [MaxLength(50), Display(Name = "Document No")] public string DocumentNo { get; set; } = "";
+    public DateTime OrderDate { get; set; } = DateTime.Today;
+    /// <summary>When the goods are expected; 1900-01-01 = not given.</summary>
+    public DateTime ExpectedDate { get; set; } = new(1900, 1, 1);
+    [MaxLength(100), Display(Name = "External Document No")] public string? ExternalDocumentNo { get; set; }
+    [MaxLength(20)] public string Status { get; set; } = "OPEN";
+    /// <summary>The supplier the details were copied from (a snapshot). Empty when IsAdHoc.</summary>
+    [MaxLength(50), Display(Name = "Supplier")] public string? SupplierId { get; set; }
+    [Display(Name = "Ad hoc")] public bool IsAdHoc { get; set; }
+    [MaxLength(200), Display(Name = "Supplier name")] public string? SupplierName { get; set; }
+    [MaxLength(150), Display(Name = "Contact person")] public string? ContactPerson { get; set; }
+    [MaxLength(50)] public string? Phone { get; set; }
+    [MaxLength(150)] public string? Email { get; set; }
+    [MaxLength(300), Display(Name = "Address line 1")] public string? Address1 { get; set; }
+    [MaxLength(300), Display(Name = "Address line 2")] public string? Address2 { get; set; }
+    [MaxLength(100)] public string? City { get; set; }
+    [MaxLength(100)] public string? State { get; set; }
+    [MaxLength(20), Display(Name = "Postal code")] public string? PostalCode { get; set; }
+    [MaxLength(100)] public string? Country { get; set; }
+    [MaxLength(1000)] public string? Remarks { get; set; }
+    /// <summary>The location the goods are received into.</summary>
+    [MaxLength(50), Display(Name = "Location")] public string LocationId { get; set; } = "";
+    [MaxLength(50), Display(Name = "Order notes")] public string OrderNotes { get; set; } = "";
+
+    // System-filled: not editable by users.
+    public DateTime DocumentDate { get; set; } = DateTime.Now;
+    /// <summary>The day the goods were received; 1900-01-01 = not received.</summary>
+    public DateTime PostingDate { get; set; } = new(1900, 1, 1);
+    [MaxLength(50)] public string ActionTaken { get; set; } = "";
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+    [MaxLength(50)] public string UpdatedBy { get; set; } = "";
+}
+
+/// <summary>A purchase order (tblPurchaseHeader, PO-yy-000001). OPEN until its goods are received, then COMPLETED and read-only.</summary>
+public class PurchaseHeader : PurchaseHeaderBase
+{
+    /// <summary>The draft purchase order this one was finalized from (empty if it was not).</summary>
+    [MaxLength(50), Display(Name = "Draft document no")] public string DraftDocumentNo { get; set; } = "";
+    public List<PurchaseLine> Lines { get; set; } = new();
+}
+
+/// <summary>A draft purchase order (tblPurchaseHeaderDraft, DPO-yy-000001). OPEN until finalized, then FINALIZE and read-only.</summary>
+public class PurchaseHeaderDraft : PurchaseHeaderBase
+{
+    /// <summary>The purchase order this draft became (empty until finalized).</summary>
+    [MaxLength(50), Display(Name = "Purchase order")] public string PurchaseDocumentNo { get; set; } = "";
+    public List<PurchaseLineDraft> Lines { get; set; } = new();
+}
+
+/// <summary>The columns a purchase line and a draft purchase line share.</summary>
+public abstract class PurchaseLineBase
+{
+    [MaxLength(50)] public string CompanyId { get; set; } = "";
+    [MaxLength(50)] public string DocumentNo { get; set; } = "";
+    public int DocumentLineNo { get; set; }
+    [MaxLength(50)] public string ItemId { get; set; } = "";
+    [MaxLength(200)] public string? ItemName { get; set; }
+    [MaxLength(10)] public string? UOM { get; set; }
+    public int Quantity { get; set; }
+    /// <summary>Quantity in the item's base unit: what receiving adds to stock.</summary>
+    public int BaseQuantity { get; set; }
+    [MaxLength(10)] public string? BaseUOM { get; set; }
+    /// <summary>Cost per chosen unit.</summary>
+    [Precision(18, 2)] public decimal UnitPrice { get; set; }
+    [Precision(18, 2)] public decimal TotalPrice { get; set; }
+}
+
+/// <summary>One item line of a purchase order (tblPurchaseLine). The bin, lot and expiry are filled when it is received.</summary>
+public class PurchaseLine : PurchaseLineBase
+{
+    public PurchaseHeader Header { get; set; } = null!;
+    [MaxLength(50)] public string DraftDocumentNo { get; set; } = "";
+    [MaxLength(50)] public string DraftDocumentLineNo { get; set; } = "";
+    [MaxLength(50)] public string BinCode { get; set; } = "";
+    [MaxLength(50)] public string LotNo { get; set; } = "";
+    public DateTime ExpirationDate { get; set; } = new(1900, 1, 1);
+    [MaxLength(50)] public string CustomerLotRef { get; set; } = "";
+}
+
+/// <summary>One item line of a draft purchase order (tblPurchaseLineDraft).</summary>
+public class PurchaseLineDraft : PurchaseLineBase
+{
+    public PurchaseHeaderDraft Header { get; set; } = null!;
+}
+
 /// <summary>Inventory movement log (tblItemLedger, created by hand). Every change to tblQuantityRemaining must add an entry here, in the same transaction.
 /// Quantity is signed (negative = stock going out), in the item's base unit.</summary>
 public class ItemLedger
@@ -405,4 +517,5 @@ public static class EntryTypes
     public const string PositiveAdjustment = "POSITIVE ADJUSTMENT", NegativeAdjustment = "NEGATIVE ADJUSTMENT";
     public const string PositiveTransfer = "POSITIVE TRANSFER", NegativeTransfer = "NEGATIVE TRANSFER";
     public const string Reserved = "RESERVED", ReOpen = "RE-OPEN";
+    public const string PurchaseReceipt = "PURCHASE RECEIPT";
 }

@@ -12,14 +12,15 @@
     var NavGroups = new List<(string Title, string Icon, List<(string Label, string? Href, bool Visible, string Icon)> Items)>
     {
         ("Inventory", "package", new() { ("Items", "/Items", hasCo && Cu.HasModule(Modules.Items), NavIcons.ForPage("/Items")!), Planned("Stock on hand", "layers") }),
-        ("Incoming", "download", new() { Planned("Purchase orders", "file-text"), Planned("Receiving", "inbox") }),
+        ("Incoming", "download", new() { ("Draft Purchase Orders", "/DraftPurchaseOrders", hasCo && Cu.HasModule(Modules.DraftPurchaseOrders), NavIcons.ForPage("/DraftPurchaseOrders")!), ("Purchase Orders", "/PurchaseOrders", hasCo && Cu.HasModule(Modules.PurchaseOrders), NavIcons.ForPage("/PurchaseOrders")!) }),
         ("Outgoing", "upload", new() { ("SO Overview", "/SOOverview", hasCo && Cu.HasModule(Modules.Orders), NavIcons.ForPage("/SOOverview")!), ("Draft Sales Orders", "/DraftOrders", hasCo && Cu.HasModule(Modules.DraftOrders), NavIcons.ForPage("/DraftOrders")!), ("Sales Orders", "/SalesOrders", hasCo && Cu.HasModule(Modules.Orders), NavIcons.ForPage("/SalesOrders")!), Soon("Picklists", Modules.Picklists, "clipboard"), Soon("Shipping (AWB)", Modules.Shipping, "truck"), Soon("Marketplaces", Modules.Marketplaces, "bag") }),
         ("Warehouse", "home", new() { ("Adjustments", "/Adjustments", hasCo && Cu.HasModule(Modules.Adjustments), NavIcons.ForPage("/Adjustments")!), ("Transfers", "/Transfers", hasCo && Cu.HasModule(Modules.Transfers), NavIcons.ForPage("/Transfers")!), Planned("Cycle counts", "check-square") }),
         ("Reports", "bar-chart", new() { Planned("Sales report", "trending-up"), Planned("Inventory report", "pie-chart") }),
         ("Setup", "settings", new() {
             ("Ship-To", "/ShipTo", hasCo && Cu.HasModule(Modules.ShipTo), NavIcons.ForPage("/ShipTo")!),
             ("Stores", "/Stores", hasCo && Cu.HasModule(Modules.Stores), NavIcons.ForPage("/Stores")!),
-            ("Web Stores", "/WebStores", hasCo && Cu.HasModule(Modules.WebStores), NavIcons.ForPage("/WebStores")!) }),
+            ("Web Stores", "/WebStores", hasCo && Cu.HasModule(Modules.WebStores), NavIcons.ForPage("/WebStores")!),
+            ("Suppliers", "/Suppliers", hasCo && Cu.HasModule(Modules.Suppliers), NavIcons.ForPage("/Suppliers")!) }),
         ("Admin", "shield", new() {
             ("Users", "/Admin/Users", Cu.CanManageUsers || Cu.IsSuperAdmin, NavIcons.ForPage("/Admin/Users")!), ("Roles", "/Admin/Roles", Cu.HasModule(Modules.Roles), NavIcons.ForPage("/Admin/Roles")!),
             ("Companies", "/Admin/Companies", Cu.IsSuperAdmin, NavIcons.ForPage("/Admin/Companies")!),

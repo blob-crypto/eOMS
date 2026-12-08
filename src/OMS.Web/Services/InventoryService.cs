@@ -30,6 +30,15 @@ public class TransferLine
     public string? Remarks { get; set; }
 }
 
+/// <summary>Where one purchase order line goes when it is received. The lot number is assigned by the system.</summary>
+public class ReceiptLine
+{
+    public int DocumentLineNo { get; set; }
+    public string? BinCode { get; set; }
+    public DateTime? ExpirationDate { get; set; }
+    public string? CustomerLotRef { get; set; }   // the supplier's own lot number, if any
+}
+
 /// <summary>The only place that changes stock: tblQuantityRemaining and tblItemLedger are written together in one transaction.</summary>
 public class InventoryService(AppDbContext db)
 {
@@ -329,6 +338,86 @@ public class InventoryService(AppDbContext db)
     }
 
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Receives a whole OPEN purchase order: every line becomes a new lot in the chosen active bin of the order's location,
+    /// with a PURCHASE RECEIPT ledger entry, and the order becomes COMPLETED. All lines or nothing. Returns the reasons nothing was received.</summary>
+    public async Task<List<string>> ReceivePurchaseOrderAsync(string companyId, string userId, string documentNo, IReadOnlyList<ReceiptLine> receipt)
+    {
+        var errors = new List<string>();
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        db.ChangeTracker.Clear();
+
+        var order = await db.PurchaseHeaders.Include(h => h.Lines).FirstOrDefaultAsync(h => h.CompanyId == companyId && h.DocumentNo == documentNo);
+        if (order == null) { errors.Add("Purchase order not found."); return errors; }
+        if (order.Status != "OPEN") { errors.Add($"{documentNo} is {order.Status}; only OPEN orders can be received."); return errors; }
+        if (order.Lines.Count == 0) { errors.Add("There are no item lines."); return errors; }
+        if (!await GrantedLocationIds(companyId).AnyAsync(l => l == order.LocationId)) { errors.Add($"Location '{order.LocationId}' is not a location of this company's stores. Edit the order and choose one."); return errors; }
+
+        var ids = order.Lines.Select(l => l.ItemId).Distinct().ToList();
+        var items = (await db.Items.AsNoTracking().Where(i => i.CompanyId == companyId && ids.Contains(i.ItemId)).ToListAsync())
+            .ToDictionary(i => i.ItemId, StringComparer.OrdinalIgnoreCase);
+        var bins = await db.LocationBins.AsNoTracking().Where(b => b.LocationId == order.LocationId && b.IsActiveBin).ToListAsync();
+        var now = DateTime.UtcNow;
+        var lotPrefix = DateTime.Today.ToString("yyyyMMdd");
+        var lotSequence = await LastLotSequenceAsync(companyId, lotPrefix);
+        var added = new List<RemainingQuantity>();
+        var ledger = new List<ItemLedger>();
+
+        foreach (var line in order.Lines.OrderBy(l => l.DocumentLineNo))
+        {
+            void Fail(string m) => errors.Add($"Line {line.DocumentLineNo} ({line.ItemId}): {m}");
+            if (!items.TryGetValue(line.ItemId, out var item)) { Fail("it is not an item of this company."); continue; }
+            // BaseQuantity was worked out in the item's base unit at the time the order was saved.
+            if (!string.IsNullOrEmpty(line.BaseUOM) && !Same(line.BaseUOM, item.UOM)) { Fail($"the item's base unit is now {item.UOM}, not {line.BaseUOM}. Edit and save the order again."); continue; }
+            if (line.BaseQuantity < 1) { Fail("the quantity is not valid. Edit and save the order again."); continue; }
+            var input = receipt.FirstOrDefault(r => r.DocumentLineNo == line.DocumentLineNo);
+            var bin = bins.FirstOrDefault(b => Same(b.BinCode, (input?.BinCode ?? "").Trim()));
+            if (input == null || bin == null) { Fail($"choose an active bin of location {order.LocationId}."); continue; }
+            var expiry = NoExpiry;
+            if (item.IsExpiry)
+            {
+                if (input.ExpirationDate is not { Year: > 1900 } date) { Fail("this item can expire: enter the expiry date."); continue; }
+                expiry = date.Date;
+            }
+            var supplierLot = (input.CustomerLotRef ?? "").Trim();
+            if (supplierLot.Length > 50) { Fail("the supplier lot ref is limited to 50 characters."); continue; }
+
+            var lot = lotPrefix + (++lotSequence).ToString("D6");
+            line.BinCode = bin.BinCode; line.LotNo = lot; line.ExpirationDate = expiry; line.CustomerLotRef = supplierLot;
+            added.Add(new RemainingQuantity
+            {
+                CompanyId = companyId, ItemId = item.ItemId, LocationId = order.LocationId, BinCode = bin.BinCode, LotNo = lot,
+                Quantity = line.BaseQuantity, ExpirationDate = expiry, CustomerLotRef = supplierLot, UpdatedBy = userId, UpdatedOn = now
+            });
+            ledger.Add(new ItemLedger
+            {
+                EntryType = EntryTypes.PurchaseReceipt, DocumentNo = order.DocumentNo, DocumentLineNo = line.DocumentLineNo.ToString(),
+                CompanyId = companyId, ItemId = item.ItemId, LocationId = order.LocationId, BinCode = bin.BinCode, LotNo = lot,
+                Quantity = line.BaseQuantity, UOM = item.UOM, ExpirationDate = expiry, CustomerLotRef = supplierLot, UpdatedBy = userId, UpdatedOn = now
+            });
+        }
+        if (errors.Count > 0) { db.ChangeTracker.Clear(); return errors; }   // nothing saved; disposing the transaction rolls back
+
+        order.Status = "COMPLETED";
+        order.PostingDate = DateTime.Today;
+        order.ActionTaken = "Receive PO";
+        order.UpdatedOn = now; order.UpdatedBy = userId;
+        db.RemainingQuantities.AddRange(added);
+        db.ItemLedgers.AddRange(ledger);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return errors;
+    }
+
+    // New lots are yyyyMMdd + 6 digits, so older receipts are released first. The ledger is checked too: an emptied lot number is not reused.
+    private async Task<int> LastLotSequenceAsync(string companyId, string prefix)
+    {
+        var lots = await db.RemainingQuantities.Where(r => r.CompanyId == companyId && r.LotNo.StartsWith(prefix)).Select(r => r.LotNo)
+            .Union(db.ItemLedgers.Where(x => x.CompanyId == companyId && x.LotNo.StartsWith(prefix)).Select(x => x.LotNo)).ToListAsync();
+        return lots.Select(x => int.TryParse(x.AsSpan(prefix.Length), out var v) ? v : 0).DefaultIfEmpty(0).Max();
+    }
+
+    private static readonly DateTime NoExpiry = new(1900, 1, 1);
 
     // ADJ-26-000001 / TRF-26-000001: two-digit year and a running number per company that restarts every year.
     private async Task<string> NextDocumentNoAsync(string companyId, string code)

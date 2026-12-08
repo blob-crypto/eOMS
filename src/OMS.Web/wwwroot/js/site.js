@@ -144,7 +144,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
     // Default price = RSP (per base unit) x factor; a price typed by the user is left alone.
     function defaultPrice(tr) {
         const it = itemOf(tr), price = tr.querySelector('.so-price');
-        if (!it || (price.value !== '' && price.value !== tr.dataset.auto)) return;
+        if (!it || it.price == null || (price.value !== '' && price.value !== tr.dataset.auto)) return;   // purchases have no default price
         price.value = tr.dataset.auto = (it.price * factorOf(it, tr)).toFixed(2);
     }
     function recalc() {
@@ -158,8 +158,9 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
             tr.querySelector('.so-name').classList.toggle('text-danger', !it && tr.querySelector('.so-item').value.trim() !== '');
             const av = tr.querySelector('.so-avail');
             av.textContent = it ? `${fmt(it.available, 0)} ${it.uom}` : '';
-            av.classList.toggle('text-danger', !!it && base > it.available);
-            av.title = it && base > it.available ? `Ordering ${fmt(base - it.available, 0)} ${it.uom} more than available` : '';
+            const short = !data.incoming && !!it && base > it.available;   // incoming orders add stock, so there is nothing to run short of
+            av.classList.toggle('text-danger', short);
+            av.title = short ? `Ordering ${fmt(base - it.available, 0)} ${it.uom} more than available` : '';
             const amt = qty * price; total += amt;
             tr.querySelector('.so-amt').textContent = it || qty ? fmt(amt, 2) : '';
         });
@@ -192,7 +193,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
         fillUoms(tr, line?.uom);
         // A saved price that is still the default keeps following the unit; any other price is left as typed.
         const it = itemOf(tr), price = tr.querySelector('.so-price');
-        if (it && price.value !== '' && Number(price.value) === Number((it.price * factorOf(it, tr)).toFixed(2))) tr.dataset.auto = price.value;
+        if (it && it.price != null && price.value !== '' && Number(price.value) === Number((it.price * factorOf(it, tr)).toFixed(2))) tr.dataset.auto = price.value;
         body.append(tr); reindex(); recalc();
         return tr;
     }

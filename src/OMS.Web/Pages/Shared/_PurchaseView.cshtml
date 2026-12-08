@@ -1,0 +1,36 @@
+@model OMS.Web.Services.PurchaseViewData
+@{ var o = Model.Order; var cur = Model.Currency;
+   var received = o is PurchaseHeader { Status: "COMPLETED" };
+   var addr = string.Join(", ", new[] { o.Address1, o.Address2, o.City, o.State, o.Country, o.PostalCode }.Where(x => !string.IsNullOrWhiteSpace(x)));
+   string Show(string? v) => string.IsNullOrEmpty(v) ? "-" : v;
+   string Day(DateTime d) => d.Year > 1900 ? d.ToString("d MMM yyyy") : "-"; }
+<div class="oms-card p-4 mb-3">
+    <div class="row g-3">
+        <div class="col-md-3"><div class="text-muted small">Receiving location</div>@Show(o.LocationId)</div>
+        <div class="col-md-3"><div class="text-muted small">Order date</div>@Day(o.OrderDate)</div>
+        <div class="col-md-3"><div class="text-muted small">Expected date</div>@Day(o.ExpectedDate)</div>
+        <div class="col-md-3"><div class="text-muted small">External Document No</div>@Show(o.ExternalDocumentNo)</div>
+        @if (o is PurchaseHeaderDraft draft) { <div class="col-md-3"><div class="text-muted small">Purchase Document No</div>@Show(draft.PurchaseDocumentNo)</div> }
+        @if (o is PurchaseHeader po)
+        {
+            <div class="col-md-3"><div class="text-muted small">Draft Document No</div>@Show(po.DraftDocumentNo)</div>
+            <div class="col-md-3"><div class="text-muted small">Received on</div>@Day(po.PostingDate)</div>
+        }
+        <div class="col-md-3"><div class="text-muted small">Order notes</div>@Show(o.OrderNotes)</div>
+        <div class="col-md-6"><div class="text-muted small">Supplier@(o.IsAdHoc ? " (ad hoc)" : !string.IsNullOrEmpty(o.SupplierId) ? " (" + o.SupplierId + ")" : "")</div>@Show(o.SupplierName)@if (!string.IsNullOrEmpty(o.ContactPerson)) { <div class="small">@o.ContactPerson</div> }@if (!string.IsNullOrEmpty(o.Phone)) { <div class="small">@o.Phone</div> }@if (!string.IsNullOrEmpty(o.Email)) { <div class="small">@o.Email</div> }</div>
+        <div class="col-md-6"><div class="text-muted small">Supplier address</div>@(addr.Length == 0 ? "-" : addr)</div>
+        @if (!string.IsNullOrEmpty(o.Remarks)) { <div class="col-md-12"><div class="text-muted small">Remarks</div>@o.Remarks</div> }
+    </div>
+</div>
+<div class="oms-card table-responsive">
+<table class="table mb-0 align-middle">
+    <thead><tr><th>#</th><th>Item ID</th><th>Name</th><th class="text-end">Qty</th><th>UOM</th><th class="text-end">Base qty</th><th class="text-end">Unit cost (@cur)</th><th class="text-end">Total cost (@cur)</th>@if (received) { <th>Bin</th><th>Lot No</th><th>Expiry</th><th>Supplier lot ref</th> }</tr></thead>
+    <tbody>
+    @foreach (var l in Model.Lines.OrderBy(x => x.DocumentLineNo))
+    {
+        <tr><td>@l.DocumentLineNo</td><td class="fw-semibold">@l.ItemId</td><td>@l.ItemName</td><td class="text-end">@l.Quantity.ToString("N0")</td><td>@l.UOM</td><td class="text-end">@l.BaseQuantity.ToString("N0") @l.BaseUOM</td><td class="text-end">@l.UnitPrice.ToString("N2")</td><td class="text-end">@l.TotalPrice.ToString("N2")</td>@if (received && l is PurchaseLine r) { <td>@r.BinCode</td><td>@r.LotNo</td><td class="text-nowrap">@Day(r.ExpirationDate)</td><td>@Show(r.CustomerLotRef)</td> }</tr>
+    }
+    </tbody>
+    <tfoot><tr class="fw-semibold"><td colspan="3" class="text-end">Total</td><td class="text-end">@Model.Lines.Sum(l => l.Quantity).ToString("N0")</td><td></td><td class="text-end">@Model.Lines.Sum(l => l.BaseQuantity).ToString("N0")</td><td></td><td class="text-end">@Model.Lines.Sum(l => l.TotalPrice).ToString("N2")</td>@if (received) { <td colspan="4"></td> }</tr></tfoot>
+</table>
+</div>

@@ -1,0 +1,71 @@
+@model OMS.Web.Pages.PurchaseOrders.PurchaseEditModel
+@using System.Text.Json
+@{ var cur = Model.Company.CurrencyCode; }
+@* The data-so-* hooks are the sales order form's line editor and address picker in site.js. *@
+<form method="post" data-so-form>
+    <input type="hidden" asp-for="Creating" />
+    <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+    <partial name="_RequiredNote" />
+    <div class="oms-card p-4 mb-3">
+        <h2 class="h6 mb-3">Order</h2>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label asp-for="Input.LocationId" class="form-label oms-req"></label>
+                <select asp-for="Input.LocationId" class="form-select">
+                    <option value="">(select a location)</option>
+                    @foreach (var l in Model.LocationOptions) { <option value="@l" selected="@(l == Model.Input.LocationId)">@l</option> }
+                </select>
+                <span asp-validation-for="Input.LocationId" class="text-danger small"></span>
+                @if (Model.LocationOptions.Count == 0) { <div class="form-text">No store of this company has a location yet. Assign one under Setup &rarr; Stores.</div> }
+            </div>
+            <div class="col-md-2"><label asp-for="Input.OrderDate" class="form-label"></label><input asp-for="Input.OrderDate" type="date" class="form-control" /></div>
+            <div class="col-md-2"><label asp-for="Input.ExpectedDate" class="form-label"></label><input asp-for="Input.ExpectedDate" type="date" class="form-control" /><span asp-validation-for="Input.ExpectedDate" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="Input.ExternalDocumentNo" class="form-label"></label><input asp-for="Input.ExternalDocumentNo" class="form-control" /></div>
+            <div class="col-md-8"><label asp-for="Input.Remarks" class="form-label"></label><input asp-for="Input.Remarks" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Input.OrderNotes" class="form-label"></label><input asp-for="Input.OrderNotes" class="form-control" /></div>
+        </div>
+    </div>
+    <div class="oms-card p-4 mb-3">
+        <h2 class="h6 mb-3">Supplier</h2>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Input.SupplierId" class="form-label oms-req" data-so-shipto-label></label>
+                <select asp-for="Input.SupplierId" class="form-select" data-so-shipto>
+                    <option value="">(select a supplier)</option>
+                    @foreach (var s in Model.SupplierOptions) { <option value="@s.SupplierId" selected="@(s.SupplierId == Model.Input.SupplierId)">@s.SupplierId - @s.Name</option> }
+                </select>
+                <span asp-validation-for="Input.SupplierId" class="text-danger small"></span>
+                @if (Model.SupplierOptions.Count == 0) { <div class="form-text">This company has no suppliers yet. Create one under Setup &rarr; Suppliers, or tick Ad hoc.</div> }
+            </div>
+            <div class="col-md-6 d-flex align-items-end"><div class="form-check mb-2">
+                <input asp-for="Input.IsAdHoc" class="form-check-input" data-so-adhoc />
+                <label asp-for="Input.IsAdHoc" class="form-check-label"></label>
+            </div></div>
+            <div class="col-md-6"><label asp-for="Input.SupplierName" class="form-label oms-req"></label><input asp-for="Input.SupplierName" class="form-control" data-so-addr="name" /><span asp-validation-for="Input.SupplierName" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Input.ContactPerson" class="form-label"></label><input asp-for="Input.ContactPerson" class="form-control" data-so-addr="contactPerson" /></div>
+            <div class="col-md-6"><label asp-for="Input.Phone" class="form-label"></label><input asp-for="Input.Phone" class="form-control" data-so-addr="phone" /></div>
+            <div class="col-md-6"><label asp-for="Input.Email" class="form-label"></label><input asp-for="Input.Email" class="form-control" data-so-addr="email" /></div>
+            <div class="col-md-6"><label asp-for="Input.Address1" class="form-label oms-req"></label><input asp-for="Input.Address1" class="form-control" data-so-addr="address1" /><span asp-validation-for="Input.Address1" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Input.Address2" class="form-label"></label><input asp-for="Input.Address2" class="form-control" data-so-addr="address2" /></div>
+            <div class="col-md-3"><label asp-for="Input.City" class="form-label"></label><input asp-for="Input.City" class="form-control" data-so-addr="city" /></div>
+            <div class="col-md-3"><label asp-for="Input.State" class="form-label"></label><input asp-for="Input.State" class="form-control" data-so-addr="state" /></div>
+            <div class="col-md-3"><label asp-for="Input.PostalCode" class="form-label oms-req"></label><input asp-for="Input.PostalCode" class="form-control" data-so-addr="postalCode" /><span asp-validation-for="Input.PostalCode" class="text-danger small"></span></div>
+            <div class="col-md-3"><label asp-for="Input.Country" class="form-label oms-req"></label><input asp-for="Input.Country" class="form-control" list="so-countries" data-so-addr="country" /><span asp-validation-for="Input.Country" class="text-danger small"></span><datalist id="so-countries">@foreach (var c in Model.Countries) { <option value="@c"></option> }</datalist></div>
+        </div>
+    </div>
+    <div class="oms-card p-4 mb-3">
+        <h2 class="h6 mb-1">Items</h2>
+        <div class="text-muted small mb-3">Only this company's active items can be chosen. Stock is added when the order is received, not when it is saved. Available and Base qty are in the item&rsquo;s base unit; the cost is per selected unit.</div>
+        <datalist id="so-items">
+            @foreach (var i in Model.ItemOptions) { <option value="@i.Id" label="@i.Name - available @i.Available.ToString("N0") @i.Uom"></option> }
+        </datalist>
+        <div class="table-responsive"><table class="table align-middle mb-2">
+            <thead><tr><th style="width:18%" class="oms-req">Item ID</th><th>Name</th><th class="text-end" style="width:105px">Available</th><th style="width:100px" class="oms-req">Qty</th><th style="width:105px">UOM</th><th class="text-end" style="width:105px">Base qty</th><th style="width:120px">Cost (@cur)</th><th class="text-end" style="width:110px">Amount</th><th style="width:44px"></th></tr></thead>
+            <tbody data-so-lines></tbody>
+            <tfoot><tr class="fw-semibold"><td colspan="7" class="text-end">Total</td><td class="text-end" data-so-total>0.00</td><td></td></tr></tfoot>
+        </table></div>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-so-add>+ Add item</button>
+        <script type="application/json" id="so-data">@Html.Raw(JsonSerializer.Serialize(new { incoming = true, items = Model.ItemOptions, lines = Model.Lines, shipTos = Model.SupplierOptions.Select(s => new { id = s.SupplierId, name = s.Name, contactPerson = s.ContactPerson, phone = s.Phone, email = s.Email, address1 = s.Address1, address2 = s.Address2, city = s.City, state = s.State, postalCode = s.PostalCode, country = s.Country }) }, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("<", "\\u003c"))</script>
+    </div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">@(Model.Creating ? "Create " + Model.Noun : "Save changes")</button><a asp-page="@Model.ListPage" class="btn btn-outline-secondary">Cancel</a></div>
+</form>

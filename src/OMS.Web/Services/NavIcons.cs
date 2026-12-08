@@ -44,7 +44,7 @@ public static class NavIcons
     // Icon of each screen, shared by the sidebar and the page titles. A key also covers the pages in its folder.
     static readonly Dictionary<string, string> Screens = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["/Index"] = "dashboard", ["/Items"] = "tag", ["/Adjustments"] = "sliders", ["/Transfers"] = "repeat", ["/SalesOrders"] = "cart", ["/SOOverview"] = "list", ["/DraftOrders"] = "pencil",
+        ["/Index"] = "dashboard", ["/Items"] = "tag", ["/Adjustments"] = "sliders", ["/Transfers"] = "repeat", ["/SalesOrders"] = "cart", ["/SOOverview"] = "list", ["/DraftOrders"] = "pencil", ["/PurchaseOrders"] = "inbox", ["/DraftPurchaseOrders"] = "file-text", ["/Suppliers"] = "truck",
         ["/ShipTo"] = "book", ["/Stores"] = "store", ["/WebStores"] = "globe", ["/Admin/Users"] = "users", ["/Admin/Roles"] = "shield",
         ["/Admin/Companies"] = "briefcase", ["/Admin/Uom"] = "ruler", ["/Admin/Locations"] = "map-pin", ["/Admin/Bins"] = "archive"
     };

@@ -18,7 +18,18 @@ public static class DocumentNumbers
         var drafted = await db.SalesHeaderDrafts.Where(h => h.CompanyId == companyId && h.SalesDocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.SalesDocumentNo);
         return string.CompareOrdinal(order, drafted) >= 0 ? order : drafted;
     }
+
+    /// <summary>The same for purchase orders.</summary>
+    public static async Task<string?> LastPurchaseOrderAsync(AppDbContext db, string companyId, string prefix)
+    {
+        var order = await db.PurchaseHeaders.Where(h => h.CompanyId == companyId && h.DocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.DocumentNo);
+        var drafted = await db.PurchaseHeaderDrafts.Where(h => h.CompanyId == companyId && h.PurchaseDocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.PurchaseDocumentNo);
+        return string.CompareOrdinal(order, drafted) >= 0 ? order : drafted;
+    }
 }
 
 /// <summary>What the shared read-only order view (_OrderView) shows.</summary>
 public record OrderViewData(OMS.Web.Models.SalesHeaderBase Order, IEnumerable<OMS.Web.Models.SalesLineBase> Lines, string? Portal, string Currency);
+
+/// <summary>What the shared read-only purchase view (_PurchaseView) shows.</summary>
+public record PurchaseViewData(OMS.Web.Models.PurchaseHeaderBase Order, IEnumerable<OMS.Web.Models.PurchaseLineBase> Lines, string Currency);

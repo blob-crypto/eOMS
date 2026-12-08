@@ -41,6 +41,7 @@ builder.Services.AddSingleton<ImageStore>();
 builder.Services.AddSingleton<DraftStore>();
 builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<DraftOrderService>();
+builder.Services.AddScoped<DraftPurchaseService>();
 builder.Services.AddScoped<IAuthorizationHandler, AccessHandler>();
 builder.Services.AddSingleton<IDashboardService, PlaceholderDashboardService>();
 
@@ -54,6 +55,9 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy("WebStores", p => p.AddRequirements(new AccessRequirement("Module", Modules.WebStores)))
     .AddPolicy("Orders", p => p.AddRequirements(new AccessRequirement("Module", Modules.Orders)))
     .AddPolicy("DraftOrders", p => p.AddRequirements(new AccessRequirement("Module", Modules.DraftOrders)))
+    .AddPolicy("PurchaseOrders", p => p.AddRequirements(new AccessRequirement("Module", Modules.PurchaseOrders)))
+    .AddPolicy("DraftPurchaseOrders", p => p.AddRequirements(new AccessRequirement("Module", Modules.DraftPurchaseOrders)))
+    .AddPolicy("Suppliers", p => p.AddRequirements(new AccessRequirement("Module", Modules.Suppliers)))
     .AddPolicy("Adjustments", p => p.AddRequirements(new AccessRequirement("Module", Modules.Adjustments)))
     .AddPolicy("Transfers", p => p.AddRequirements(new AccessRequirement("Module", Modules.Transfers)))
     .AddPolicy("Roles", p => p.AddRequirements(new AccessRequirement("GlobalModule", Modules.Roles)))
@@ -82,6 +86,9 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AuthorizeFolder("/SalesOrders", "Orders");
     o.Conventions.AuthorizeFolder("/DraftOrders", "DraftOrders");
     o.Conventions.AuthorizeFolder("/SOOverview", "Orders");
+    o.Conventions.AuthorizeFolder("/PurchaseOrders", "PurchaseOrders");
+    o.Conventions.AuthorizeFolder("/DraftPurchaseOrders", "DraftPurchaseOrders");
+    o.Conventions.AuthorizeFolder("/Suppliers", "Suppliers");
     o.Conventions.AuthorizeFolder("/Admin/Users", "UserAdmin");
 });
 
