@@ -13,7 +13,7 @@ public class ShipToIndexViewModel
 {
     /// <summary>Current grid sort (?sort=&dir=).</summary>
     public SortState Sort { get; set; } = null!;
-    public record Row(string ShipToId, string Name, string? ContactPerson, string? Phone, string? Email,
+    public record Row(string ShipToId, string CustomerName1, string? CustomerName2, string? ContactPerson, string? Phone, string? Email,
         string? Address1, string? Address2, string? City, string? State, string? PostalCode, string? Country);
 
     public Company Company { get; set; } = null!;
@@ -38,7 +38,8 @@ public class ShipToEditViewModel
     public class InputModel
     {
         [MaxLength(50), Display(Name = "Ship-To ID")] public string ShipToId { get; set; } = "";
-        [Required, MaxLength(200), Display(Name = "Ship-To name")] public string Name { get; set; } = "";
+        [Required, MaxLength(100), Display(Name = "Customer name 1")] public string CustomerName1 { get; set; } = "";
+        [MaxLength(100), Display(Name = "Customer name 2")] public string? CustomerName2 { get; set; }
         [MaxLength(150), Display(Name = "Contact person")] public string? ContactPerson { get; set; }
         [EmailAddress, MaxLength(150)] public string? Email { get; set; }
         [MaxLength(50)] public string? Phone { get; set; }

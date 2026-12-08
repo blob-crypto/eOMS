@@ -34,6 +34,14 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
     protected abstract void SetLines(SalesHeaderBase header, List<SalesLineBase> lines);
     protected abstract Task<string?> LastDocumentNoAsync(string companyId, string prefix);
 
+    // Excel import of new orders of this kind (shared flow in Services/Import; routed under the derived controller's prefix).
+    private Services.Import.SalesOrderImporter Importer => new(Db, inventory, draft: NewHeader() is SalesHeaderDraft);
+    private const string BackLabel = "Back to list";
+    [HttpGet("Import")] public Task<IActionResult> Import() => Imports.PageAsync(this, Importer, ListUrl(null), BackLabel);
+    [HttpGet("Import/Template")] public IActionResult Template() => Imports.Template(this, Importer);
+    [HttpPost("Import/Preview")] public Task<IActionResult> Preview(IFormFile? file) => Imports.PreviewAsync(this, Importer, file, ListUrl(null), BackLabel);
+    [HttpPost("Import/Accept")] public Task<IActionResult> Accept(string? payload) => Imports.AcceptAsync(this, Importer, payload, ListUrl(null), BackLabel);
+
     private async Task LoadAsync(OrderEditViewModel vm)
     {
         await Cu.LoadAsync();
@@ -76,9 +84,9 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         vm.Input = new OrderEditViewModel.InputModel
         {
             WebStoreId = h.WebStoreId, OrderDate = h.OrderDate, ExternalDocumentNo = h.ExternalDocumentNo,
-            CustomerName = h.CustomerName, Phone = h.Phone, Email = h.Email, Address1 = h.Address1, Address2 = h.Address2, City = h.City, State = h.State,
+            CustomerName1 = h.CustomerName1, CustomerName2 = h.CustomerName2, Phone = h.Phone, Email = h.Email, Address1 = h.Address1, Address2 = h.Address2, City = h.City, State = h.State,
             PostalCode = h.PostalCode, Country = h.Country, Remarks = h.Remarks, OrderNotes = h.OrderNotes, LocationId = h.LocationId,
-            CarrierName = so?.CarrierName, PackageTrackingNo = so?.PackageTrackingNo, IsAdHoc = so?.IsAdHoc ?? true, ShipToId = so?.ShipToId
+            CarrierName = h.CarrierName, PackageTrackingNo = h.PackageTrackingNo, IsAdHoc = so?.IsAdHoc ?? true, ShipToId = so?.ShipToId
         };
         vm.Lines = LinesOf(h).OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, UnitPrice = l.UnitPrice, SourceLineNo = l.DocumentLineNo }).ToList();
         return View(vm);
@@ -123,7 +131,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         {
             foreach (var (field, label, value) in new[]
             {
-                ("CustomerName", "Customer name", shipTo != null ? shipTo.Name : input.CustomerName),
+                ("CustomerName1", "Customer name 1", shipTo != null ? shipTo.CustomerName1 : input.CustomerName1),
                 ("Address1", "Address line 1", shipTo != null ? shipTo.Address1 : input.Address1),
                 ("PostalCode", "Postal code", shipTo != null ? shipTo.PostalCode : input.PostalCode),
                 ("Country", "Country", shipTo != null ? shipTo.Country : input.Country)
@@ -157,20 +165,20 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             h.WebStoreId = input.WebStoreId!; h.OrderDate = input.OrderDate!.Value.Date;
             h.ExternalDocumentNo = input.ExternalDocumentNo?.Trim(); h.Remarks = input.Remarks?.Trim();
             h.OrderNotes = input.OrderNotes?.Trim() ?? ""; h.LocationId = input.LocationId ?? "";
+            h.CarrierName = input.CarrierName?.Trim() ?? ""; h.PackageTrackingNo = input.PackageTrackingNo?.Trim() ?? "";
             if (h is SalesHeader so)
             {
                 so.IsAdHoc = input.IsAdHoc; so.ShipToId = shipTo?.ShipToId ?? "";
-                so.CarrierName = input.CarrierName?.Trim() ?? ""; so.PackageTrackingNo = input.PackageTrackingNo?.Trim() ?? "";
             }
             if (shipTo != null)
             {
-                h.CustomerName = shipTo.Name; h.Phone = shipTo.Phone; h.Email = shipTo.Email;
+                h.CustomerName1 = shipTo.CustomerName1; h.CustomerName2 = shipTo.CustomerName2; h.Phone = shipTo.Phone; h.Email = shipTo.Email;
                 h.Address1 = shipTo.Address1; h.Address2 = shipTo.Address2; h.City = shipTo.City; h.State = shipTo.State;
                 h.PostalCode = shipTo.PostalCode; h.Country = shipTo.Country;
             }
             else
             {
-                h.CustomerName = input.CustomerName?.Trim(); h.Phone = input.Phone?.Trim(); h.Email = input.Email?.Trim();
+                h.CustomerName1 = input.CustomerName1?.Trim(); h.CustomerName2 = input.CustomerName2?.Trim(); h.Phone = input.Phone?.Trim(); h.Email = input.Email?.Trim();
                 h.Address1 = input.Address1?.Trim(); h.Address2 = input.Address2?.Trim(); h.City = input.City?.Trim(); h.State = input.State?.Trim();
                 h.PostalCode = input.PostalCode?.Trim(); h.Country = input.Country?.Trim();
             }

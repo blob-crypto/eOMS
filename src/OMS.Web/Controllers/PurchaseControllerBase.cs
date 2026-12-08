@@ -30,6 +30,14 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
     protected abstract void SetLines(PurchaseHeaderBase header, List<PurchaseLineBase> lines);
     protected abstract Task<string?> LastDocumentNoAsync(string companyId, string prefix);
 
+    // Excel import of new orders of this kind (shared flow in Services/Import; routed under the derived controller's prefix).
+    private Services.Import.PurchaseOrderImporter Importer => new(Db, inventory, draft: NewHeader() is PurchaseHeaderDraft);
+    private const string BackLabel = "Back to list";
+    [HttpGet("Import")] public Task<IActionResult> Import() => Imports.PageAsync(this, Importer, ListUrl, BackLabel);
+    [HttpGet("Import/Template")] public IActionResult Template() => Imports.Template(this, Importer);
+    [HttpPost("Import/Preview")] public Task<IActionResult> Preview(IFormFile? file) => Imports.PreviewAsync(this, Importer, file, ListUrl, BackLabel);
+    [HttpPost("Import/Accept")] public Task<IActionResult> Accept(string? payload) => Imports.AcceptAsync(this, Importer, payload, ListUrl, BackLabel);
+
     private async Task LoadAsync(PurchaseEditViewModel vm)
     {
         await Cu.LoadAsync();
@@ -71,7 +79,7 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
         vm.Input = new PurchaseEditViewModel.InputModel
         {
             OrderDate = h.OrderDate, ExpectedDate = h.ExpectedDate.Year > 1900 ? h.ExpectedDate : null, ExternalDocumentNo = h.ExternalDocumentNo,
-            IsAdHoc = h.IsAdHoc, SupplierId = h.SupplierId, SupplierName = h.SupplierName, ContactPerson = h.ContactPerson, Phone = h.Phone, Email = h.Email,
+            IsAdHoc = h.IsAdHoc, SupplierId = h.SupplierId, SupplierName1 = h.SupplierName1, SupplierName2 = h.SupplierName2, ContactPerson = h.ContactPerson, Phone = h.Phone, Email = h.Email,
             Address1 = h.Address1, Address2 = h.Address2, City = h.City, State = h.State, PostalCode = h.PostalCode, Country = h.Country,
             Remarks = h.Remarks, OrderNotes = h.OrderNotes, LocationId = h.LocationId
         };
@@ -113,7 +121,7 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
         {
             foreach (var (field, label, value) in new[]
             {
-                ("SupplierName", "Supplier name", supplier != null ? supplier.Name : input.SupplierName),
+                ("SupplierName1", "Supplier name 1", supplier != null ? supplier.Name : input.SupplierName1),
                 ("Address1", "Address line 1", supplier != null ? supplier.Address1 : input.Address1),
                 ("PostalCode", "Postal code", supplier != null ? supplier.PostalCode : input.PostalCode),
                 ("Country", "Country", supplier != null ? supplier.Country : input.Country)
@@ -121,6 +129,8 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
                 if (string.IsNullOrWhiteSpace(value))
                     ModelState.AddModelError("Input." + field, supplier == null ? $"{label} is required."
                         : $"Supplier {supplier.SupplierId} has no {label.ToLowerInvariant()}. Add it under Setup → Suppliers, or tick Ad hoc.");
+            if (supplier != null && supplier.Name.Length > 100)
+                ModelState.AddModelError("Input.SupplierId", $"Supplier {supplier.SupplierId} has a name longer than 100 characters, which does not fit supplier name 1. Shorten it under Setup → Suppliers, or tick Ad hoc.");
         }
 
         // Blank rows are ignored; every other row needs one of this company's items and a positive quantity.
@@ -148,13 +158,13 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
             h.IsAdHoc = input.IsAdHoc; h.SupplierId = supplier?.SupplierId ?? "";
             if (supplier != null)
             {
-                h.SupplierName = supplier.Name; h.ContactPerson = supplier.ContactPerson; h.Phone = supplier.Phone; h.Email = supplier.Email;
+                h.SupplierName1 = supplier.Name; h.SupplierName2 = ""; h.ContactPerson = supplier.ContactPerson; h.Phone = supplier.Phone; h.Email = supplier.Email;
                 h.Address1 = supplier.Address1; h.Address2 = supplier.Address2; h.City = supplier.City; h.State = supplier.State;
                 h.PostalCode = supplier.PostalCode; h.Country = supplier.Country;
             }
             else
             {
-                h.SupplierName = input.SupplierName?.Trim(); h.ContactPerson = input.ContactPerson?.Trim(); h.Phone = input.Phone?.Trim(); h.Email = input.Email?.Trim();
+                h.SupplierName1 = input.SupplierName1?.Trim(); h.SupplierName2 = input.SupplierName2?.Trim(); h.ContactPerson = input.ContactPerson?.Trim(); h.Phone = input.Phone?.Trim(); h.Email = input.Email?.Trim();
                 h.Address1 = input.Address1?.Trim(); h.Address2 = input.Address2?.Trim(); h.City = input.City?.Trim(); h.State = input.State?.Trim();
                 h.PostalCode = input.PostalCode?.Trim(); h.Country = input.Country?.Trim();
             }

@@ -12,6 +12,14 @@ namespace OMS.Web.Controllers;
 [Route("Transfers"), Authorize(Policy = "Transfers")]
 public class TransfersController(AppDbContext db, CurrentUserContext cu, DraftStore drafts, InventoryService inventory) : OmsController
 {
+    // Excel import: posts one document from a file (shared flow in Services/Import); the draft on this screen is left alone.
+    private Services.Import.TransferImporter Importer => new(inventory);
+    private const string Back = "/Transfers", BackLabel = "Back to inventory transfer";
+    [HttpGet("Import")] public Task<IActionResult> Import() => Imports.PageAsync(this, Importer, Back, BackLabel);
+    [HttpGet("Import/Template")] public IActionResult Template() => Imports.Template(this, Importer);
+    [HttpPost("Import/Preview")] public Task<IActionResult> Preview(IFormFile? file) => Imports.PreviewAsync(this, Importer, file, Back, BackLabel);
+    [HttpPost("Import/Accept")] public Task<IActionResult> Accept(string? payload) => Imports.AcceptAsync(this, Importer, payload, Back, BackLabel);
+
     private const int MaxLines = 500;
     private const string Kind = "transfer";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);

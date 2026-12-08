@@ -1,0 +1,80 @@
+@model ItemLedgerReportViewModel
+@{ ViewData["Title"] = "Item Ledger"; static string D(DateTime d) => d.Year <= 1900 ? "" : d.ToString("d MMM yyyy"); }
+<div class="mb-3"><h1 class="h4 mb-0">Item Ledger</h1><div class="text-muted small">@Model.Company.Name · every stock movement, in the item's base unit (negative = out)</div></div>
+<form method="get" class="oms-card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-2"><label class="form-label small mb-1" for="f-doc">Document No</label><input id="f-doc" name="documentNo" value="@Model.DocumentNo" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1" for="f-item">Item ID</label><input id="f-item" name="itemId" value="@Model.ItemId" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1" for="f-lot">Lot No</label><input id="f-lot" name="lotNo" value="@Model.LotNo" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1" for="f-clr">Customer lot ref</label><input id="f-clr" name="customerLotRef" value="@Model.CustomerLotRef" class="form-control form-control-sm" /></div>
+        <div class="col-md-auto"><label class="form-label small mb-1" for="f-from">Updated from</label><input id="f-from" type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+        <div class="col-md-auto"><label class="form-label small mb-1" for="f-to">to</label><input id="f-to" type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
+        <div class="col-md-auto d-flex gap-2"><button class="btn btn-sm btn-primary">Run report</button><a asp-action="Index" class="btn btn-sm btn-outline-secondary">Clear</a></div>
+    </div>
+    <div class="form-text mb-0">Fill in at least one: document no, item ID, lot no, customer lot ref (any part of the value) or an updated date range.</div>
+    <partial name="_SortKeep" />
+</form>
+@if (Model.Error != null) { <div class="alert alert-danger py-2">@Model.Error</div> }
+@if (!Model.Ran)
+{
+    if (Model.Error == null) { <div class="alert alert-info py-2">Enter at least one filter and click Run report.</div> }
+}
+else
+{
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="small text-muted">Net quantity of all matching entries: <strong class="@(Model.NetQuantity < 0 ? "text-danger" : "")">@Model.NetQuantity.ToString("N0")</strong></div>
+    <a href="@Url.Action("Export")@Context.Request.QueryString" class="btn btn-sm btn-outline-success">Export to Excel</a>
+</div>
+<div class="oms-card oms-grid-scroll">
+<table class="table table-hover table-sm mb-0 align-middle">
+    @{ var sortBy = Model.Sort; }
+    <thead><tr>
+        <partial name="_SortHeader" model='new SortHeader("date", "Updated On", sortBy, null, true)' />
+        <partial name="_SortHeader" model='new SortHeader("entrytype", "Entry Type", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("documentno", "Document No", sortBy)' />
+        <th>Line</th>
+        <th>Ref Document No</th>
+        <partial name="_SortHeader" model='new SortHeader("item", "Item ID", sortBy)' />
+        <th>Item Name</th>
+        <partial name="_SortHeader" model='new SortHeader("location", "Location", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("bin", "Bin", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("lot", "Lot No", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("quantity", "Quantity", sortBy, "text-end", true)' />
+        <th>UOM</th>
+        <partial name="_SortHeader" model='new SortHeader("expiry", "Expiry Date", sortBy, null, true)' />
+        <partial name="_SortHeader" model='new SortHeader("customerlotref", "Customer Lot Ref", sortBy)' />
+        <th>Store</th>
+        <th>Web Store</th>
+        <th>Remarks</th>
+        <partial name="_SortHeader" model='new SortHeader("updatedby", "Updated By", sortBy)' />
+    </tr></thead>
+    <tbody>
+    @foreach (var l in Model.Items)
+    {
+        <tr>
+            <td>@l.UpdatedOn.ToLocalTime().ToString("d MMM yyyy HH:mm")</td>
+            <td>@l.EntryType</td>
+            <td class="fw-semibold">@l.DocumentNo</td>
+            <td>@l.DocumentLineNo</td>
+            <td>@l.RefDocumentNo</td>
+            <td>@l.ItemId</td>
+            <td>@l.ItemName</td>
+            <td>@l.LocationId</td>
+            <td>@l.BinCode</td>
+            <td>@l.LotNo</td>
+            <td class="text-end @(l.Quantity < 0 ? "text-danger" : "")">@l.Quantity.ToString("N0")</td>
+            <td>@l.UOM</td>
+            <td>@D(l.ExpirationDate)</td>
+            <td>@l.CustomerLotRef</td>
+            <td>@l.StoreId</td>
+            <td>@l.WebStoreId</td>
+            <td>@l.Remarks</td>
+            <td>@l.UpdatedBy</td>
+        </tr>
+    }
+    @if (!Model.Items.Any()) { <tr><td colspan="18" class="text-center text-muted py-4">No ledger entries match.</td></tr> }
+    </tbody>
+</table>
+</div>
+<partial name="_Pager" model="Model.Pager" />
+}

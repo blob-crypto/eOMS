@@ -11,7 +11,7 @@
     }, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("<", "\\u003c");
 }
 <h1 class="h4 mb-1">@ViewData["Title"]</h1>
-<div class="text-muted small mb-3">@Model.Company.Name · @o.CustomerName · location @o.LocationId · @Model.Items.Sum(i => i.Required).ToString("N0") units to scan</div>
+<div class="text-muted small mb-3">@Model.Company.Name · @o.CustomerName1 · location @o.LocationId · @Model.Items.Sum(i => i.Required).ToString("N0") units to scan</div>
 @if (Model.Errors.Count > 0) { <div class="alert alert-danger py-2">Nothing was posted.<ul class="mb-0">@foreach (var e in Model.Errors) { <li>@e</li> }</ul></div> }
 <script type="application/json" id="scan-data">@Html.Raw(json)</script>
 

@@ -46,15 +46,15 @@ public class DraftPurchaseOrdersController(AppDbContext db, CurrentUserContext c
         var query = Db.PurchaseHeaderDrafts.AsNoTracking().Where(h => h.CompanyId == cid);
         var sorts = new SortMap<PurchaseHeaderDraft>("date", true)
             .Add("documentno", h => h.DocumentNo).Add("purchasedocumentno", h => h.PurchaseDocumentNo).Add("date", h => h.OrderDate)
-            .Add("supplier", h => h.SupplierName).Add("location", h => h.LocationId).Add("lines", h => h.Lines.Count)
+            .Add("supplier", h => h.SupplierName1).Add("location", h => h.LocationId).Add("lines", h => h.Lines.Count)
             .Add("qty", h => h.Lines.Sum(l => (int?)l.Quantity) ?? 0).Add("status", h => h.Status)
             .TieBreak(h => h.DocumentNo);
         vm.Sort = sorts.Resolve(sort, dir);
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(h => h.DocumentNo.Contains(q) || h.ExternalDocumentNo!.Contains(q) || h.SupplierName!.Contains(q));
+            query = query.Where(h => h.DocumentNo.Contains(q) || h.ExternalDocumentNo!.Contains(q) || h.SupplierName1!.Contains(q));
         if (!string.IsNullOrEmpty(status)) query = query.Where(h => h.Status == status);
         (vm.Items, vm.Pager) = await sorts.Apply(query, vm.Sort)
-            .Select(h => new DraftPurchaseOrderIndexViewModel.Row(h.DocumentNo, h.PurchaseDocumentNo, h.OrderDate, h.SupplierName, h.ExternalDocumentNo, h.LocationId, h.Status,
+            .Select(h => new DraftPurchaseOrderIndexViewModel.Row(h.DocumentNo, h.PurchaseDocumentNo, h.OrderDate, h.SupplierName1, h.ExternalDocumentNo, h.LocationId, h.Status,
                 h.Lines.Count, h.Lines.Sum(l => (int?)l.Quantity) ?? 0))
             .ToPagedAsync(pageNo, pageSize);
         return View(vm);

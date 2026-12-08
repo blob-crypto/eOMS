@@ -33,12 +33,12 @@ body { background: var(--oms-bg); font-size: .925rem; }
 /* Collapsible sidebar groups */
 .oms-group { margin-top: .25rem; }
 .oms-group > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
-    text-transform: uppercase; font-size: .7rem; letter-spacing: .08em; color: #94a3b8; padding: .6rem .5rem .35rem; user-select: none; }
+    text-transform: uppercase; font-size: .8rem; letter-spacing: .07em; color: #e2e8f0; padding: .85rem .5rem .4rem; user-select: none; }
 .oms-group > summary::-webkit-details-marker { display: none; }
 .oms-group > summary::after { content: ""; width: .45rem; height: .45rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
 .oms-group[open] > summary::after { transform: rotate(45deg); }
 .oms-group > summary:hover { color: #fff; }
-.oms-group > .nav-link { padding-left: 1.1rem; }
+.oms-group > .nav-link { padding-left: 1.75rem; font-size: .8rem; padding-top: .35rem; padding-bottom: .35rem; }
 .item-desc { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Sidebar icons and collapse */

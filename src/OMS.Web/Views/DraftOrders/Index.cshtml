@@ -2,7 +2,7 @@
 @{ ViewData["Title"] = "Draft Sales Orders"; var cur = await MasterCompany.CurrencyAsync(); }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div><h1 class="h4 mb-0">Draft Sales Orders</h1><div class="text-muted small">@Model.Company.Name</div></div>
-    <a asp-action="Edit" class="btn btn-primary btn-sm">+ New draft sales order</a>
+    <div class="d-flex gap-2"><a asp-action="Import" class="btn btn-outline-secondary btn-sm">Import from Excel</a><a asp-action="Edit" class="btn btn-primary btn-sm">+ New draft sales order</a></div>
 </div>
 @if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
 <form method="get" class="row g-2 mb-3">
@@ -22,11 +22,12 @@
     <thead><tr>
         <partial name="_SortHeader" model='new SortHeader("documentno", "Draft No", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("salesdocumentno", "Sales Document No", sortBy)' />
-        <partial name="_SortHeader" model='new SortHeader("date", "Date", sortBy, null, true)' />
+        <partial name="_SortHeader" model='new SortHeader("date", "Order Date", sortBy, null, true)' />
+        <partial name="_SortHeader" model='new SortHeader("documentdate", "Document Date", sortBy, null, true)' />
         <partial name="_SortHeader" model='new SortHeader("webstore", "Web Store", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("customer", "Customer", sortBy)' />
-        <partial name="_SortHeader" model='new SortHeader("lines", "Lines", sortBy, "text-end", true)' />
-        <partial name="_SortHeader" model='new SortHeader("qty", "Qty", sortBy, "text-end", true)' />
+        <partial name="_SortHeader" model='new SortHeader("carrier", "Carrier Name", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("tracking", "Package Tracking No", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("amount", $"Amount ({cur})", sortBy, "text-end", true)' />
         <partial name="_SortHeader" model='new SortHeader("status", "Status", sortBy)' />
         <th></th>
@@ -37,11 +38,12 @@
         <tr>
             <td class="fw-semibold"><a asp-action="View" asp-route-id="@o.DocumentNo" class="text-decoration-none">@o.DocumentNo</a>@if (!string.IsNullOrEmpty(o.ExternalDocumentNo)) { <div class="text-muted small">@o.ExternalDocumentNo</div> }</td>
             <td class="text-nowrap">@(o.SalesDocumentNo == "" ? "-" : o.SalesDocumentNo)</td>
-            <td>@o.OrderDate.ToString("d MMM yyyy")</td>
+            <td class="text-nowrap">@o.OrderDate.ToString("d MMM yyyy")</td>
+            <td class="text-nowrap">@o.DocumentDate.ToString("d MMM yyyy")</td>
             <td>@o.WebStoreId</td>
-            <td>@o.CustomerName</td>
-            <td class="text-end">@o.Lines</td>
-            <td class="text-end">@o.Qty.ToString("N0")</td>
+            <td>@o.CustomerName1</td>
+            <td>@o.CarrierName</td>
+            <td>@o.PackageTrackingNo</td>
             <td class="text-end">@o.Amount.ToString("N2")</td>
             <td><span class="badge text-bg-@StatusTone.For(o.Status)">@o.Status</span></td>
             <td class="text-end text-nowrap">
@@ -59,7 +61,7 @@
             </td>
         </tr>
     }
-    @if (!Model.Items.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">No draft sales orders found.</td></tr> }
+    @if (!Model.Items.Any()) { <tr><td colspan="11" class="text-center text-muted py-4">No draft sales orders found.</td></tr> }
     </tbody>
 </table>
 </div>

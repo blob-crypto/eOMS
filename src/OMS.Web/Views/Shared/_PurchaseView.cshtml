@@ -17,7 +17,7 @@
             <div class="col-md-3"><div class="text-muted small">Received on</div>@Day(po.PostingDate)</div>
         }
         <div class="col-md-3"><div class="text-muted small">Order notes</div>@Show(o.OrderNotes)</div>
-        <div class="col-md-6"><div class="text-muted small">Supplier@(o.IsAdHoc ? " (ad hoc)" : !string.IsNullOrEmpty(o.SupplierId) ? " (" + o.SupplierId + ")" : "")</div>@Show(o.SupplierName)@if (!string.IsNullOrEmpty(o.ContactPerson)) { <div class="small">@o.ContactPerson</div> }@if (!string.IsNullOrEmpty(o.Phone)) { <div class="small">@o.Phone</div> }@if (!string.IsNullOrEmpty(o.Email)) { <div class="small">@o.Email</div> }</div>
+        <div class="col-md-6"><div class="text-muted small">Supplier@(o.IsAdHoc ? " (ad hoc)" : !string.IsNullOrEmpty(o.SupplierId) ? " (" + o.SupplierId + ")" : "")</div>@Show(o.SupplierName1)@if (!string.IsNullOrEmpty(o.SupplierName2)) { <div>@o.SupplierName2</div> }@if (!string.IsNullOrEmpty(o.ContactPerson)) { <div class="small">@o.ContactPerson</div> }@if (!string.IsNullOrEmpty(o.Phone)) { <div class="small">@o.Phone</div> }@if (!string.IsNullOrEmpty(o.Email)) { <div class="small">@o.Email</div> }</div>
         <div class="col-md-6"><div class="text-muted small">Supplier address</div>@(addr.Length == 0 ? "-" : addr)</div>
         @if (!string.IsNullOrEmpty(o.Remarks)) { <div class="col-md-12"><div class="text-muted small">Remarks</div>@o.Remarks</div> }
     </div>

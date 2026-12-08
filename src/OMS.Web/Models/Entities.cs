@@ -88,6 +88,7 @@ public class RoleModule
 public static class Modules
 {
     public const string Dashboard = "DSH001", Orders = "ORD001", OrdersView = "ORD002", DraftOrders = "DSO001",
+        ItemLedgerReport = "RPT001", ItemLedgerInventoryReport = "RPT002",
         SOOverview = "SOV001", SOOverviewRelease = "SOV002", SOOverviewReopen = "SOV003", SOOverviewScan = "SOV004", Picklists = "PCK001",
         Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
         PurchaseOrders = "PUR001", DraftPurchaseOrders = "DPO001", Suppliers = "SUP001";
@@ -197,7 +198,8 @@ public class ShipTo
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     public Company Company { get; set; } = null!;
     [MaxLength(50), Display(Name = "Ship-To ID")] public string ShipToId { get; set; } = "";
-    [Required, MaxLength(200), Display(Name = "Ship-To name")] public string Name { get; set; } = "";
+    [Required, MaxLength(100), Display(Name = "Customer name 1")] public string CustomerName1 { get; set; } = "";
+    [MaxLength(100), Display(Name = "Customer name 2")] public string? CustomerName2 { get; set; }
     [MaxLength(150), Display(Name = "Contact person")] public string? ContactPerson { get; set; }
     [EmailAddress, MaxLength(150)] public string? Email { get; set; }
     [MaxLength(50)] public string? Phone { get; set; }
@@ -302,7 +304,8 @@ public abstract class SalesHeaderBase
     public DateTime OrderDate { get; set; } = DateTime.Today;
     [MaxLength(100), Display(Name = "External Document No")] public string? ExternalDocumentNo { get; set; }
     [MaxLength(20)] public string Status { get; set; } = "OPEN";
-    [MaxLength(200), Display(Name = "Customer name")] public string? CustomerName { get; set; }
+    [MaxLength(100), Display(Name = "Customer name 1")] public string? CustomerName1 { get; set; }
+    [MaxLength(100), Display(Name = "Customer name 2")] public string? CustomerName2 { get; set; }
     [MaxLength(50)] public string? Phone { get; set; }
     [MaxLength(200)] public string? Email { get; set; }
     [MaxLength(300), Display(Name = "Address line 1")] public string? Address1 { get; set; }
@@ -316,6 +319,8 @@ public abstract class SalesHeaderBase
     // Shipping details entered on the order.
     [MaxLength(50), Display(Name = "Location")] public string LocationId { get; set; } = "";
     [MaxLength(50), Display(Name = "Order notes")] public string OrderNotes { get; set; } = "";
+    [MaxLength(50), Display(Name = "Carrier name")] public string CarrierName { get; set; } = "";
+    [MaxLength(50), Display(Name = "Package tracking no")] public string PackageTrackingNo { get; set; } = "";
 
     // System-filled: not editable by users.
     public DateTime DocumentDate { get; set; } = DateTime.Now;
@@ -334,8 +339,6 @@ public class SalesHeader : SalesHeaderBase
     /// <summary>The Ship-To the customer details were copied from (a snapshot: later Ship-To edits or deletes do not change the order). Empty when IsAdHoc.</summary>
     [MaxLength(50), Display(Name = "Ship-To")] public string? ShipToId { get; set; }
     [Display(Name = "Ad hoc")] public bool IsAdHoc { get; set; }
-    [MaxLength(50), Display(Name = "Carrier name")] public string CarrierName { get; set; } = "";
-    [MaxLength(50), Display(Name = "Package tracking no")] public string PackageTrackingNo { get; set; } = "";
     [MaxLength(50)] public string MarketPlace { get; set; } = "";
     [MaxLength(50)] public string MarketPlaceOrderNo { get; set; } = "";
     [MaxLength(50)] public string MarketPlaceStatus { get; set; } = "";
@@ -430,7 +433,8 @@ public abstract class PurchaseHeaderBase
     /// <summary>The supplier the details were copied from (a snapshot). Empty when IsAdHoc.</summary>
     [MaxLength(50), Display(Name = "Supplier")] public string? SupplierId { get; set; }
     [Display(Name = "Ad hoc")] public bool IsAdHoc { get; set; }
-    [MaxLength(200), Display(Name = "Supplier name")] public string? SupplierName { get; set; }
+    [MaxLength(100), Display(Name = "Supplier name 1")] public string? SupplierName1 { get; set; }
+    [MaxLength(100), Display(Name = "Supplier name 2")] public string? SupplierName2 { get; set; }
     [MaxLength(150), Display(Name = "Contact person")] public string? ContactPerson { get; set; }
     [MaxLength(50)] public string? Phone { get; set; }
     [MaxLength(150)] public string? Email { get; set; }

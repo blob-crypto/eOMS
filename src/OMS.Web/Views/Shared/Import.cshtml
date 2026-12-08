@@ -1,0 +1,51 @@
+@model ImportViewModel
+@{
+    var imp = Model.Importer;
+    ViewData["Title"] = imp.Title;
+    var check = Model.Check;
+    var bad = check?.Lines.Count(l => l.Errors.Count > 0) ?? 0;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div><h1 class="h4 mb-0">@imp.Title</h1><div class="text-muted small">@Model.Company.Name</div></div>
+    <a href="@Model.BackUrl" class="btn btn-outline-secondary btn-sm">@Model.BackLabel</a>
+</div>
+<div class="oms-card p-4 mb-3">
+    <form method="post" asp-action="Preview" enctype="multipart/form-data" class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label oms-req" for="import-file">Excel file (.xlsx, up to 2 MB, max @imp.MaxRows rows)</label>
+            <input id="import-file" type="file" name="file" class="form-control form-control-sm" accept=".xlsx" />
+        </div>
+        <div class="col-auto"><button class="btn btn-primary btn-sm">Load for review</button></div>
+        <div class="col-auto"><a asp-action="Template" class="btn btn-outline-secondary btn-sm">Download template</a></div>
+    </form>
+    <div class="form-text mt-2">@imp.Help Hover the template headers for the rules of each column. Any row with an error blocks the whole import.</div>
+    @if (Model.FileError != null) { <div class="alert alert-danger py-2 mt-3 mb-0">@Model.FileError</div> }
+</div>
+@if (check != null)
+{
+    if (check.GeneralErrors.Count > 0) { <div class="alert alert-danger py-2"><strong>Nothing was imported.</strong><ul class="mb-0">@foreach (var e in check.GeneralErrors) { <li>@e</li> }</ul></div> }
+    if (bad > 0) { <div class="alert alert-danger py-2">@bad of @check.Lines.Count row(s) have errors. Fix the file and load it again; nothing was imported.</div> }
+    else if (check.GeneralErrors.Count == 0) { <div class="alert alert-success py-2">All @check.Lines.Count row(s) are valid@(check.Summary.Length > 0 ? ": " + check.Summary : ""). Review them below, then accept to import.</div> }
+    <div class="oms-card oms-grid-scroll mb-3">
+        <table class="table table-sm table-hover mb-0 align-middle">
+            <thead><tr><th>Row</th>@foreach (var c in imp.ReviewColumns) { <th class="@c.Css">@c.Header</th> }<th>Check</th></tr></thead>
+            <tbody>
+            @foreach (var l in check.Lines)
+            {
+                <tr class="@(l.Errors.Count > 0 ? "table-danger" : "")">
+                    <td>@l.Row</td>
+                    @foreach (var c in imp.ReviewColumns) { <td class="@c.Css">@l.Show.GetValueOrDefault(c.Key)</td> }
+                    <td style="white-space: normal; min-width: 18rem">@if (l.Errors.Count == 0) { <span class="badge text-bg-success">OK</span> } else { @string.Join(" ", l.Errors) }</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex gap-2">
+        @if (!check.HasErrors)
+        {
+            <form method="post" asp-action="Accept"><input type="hidden" name="payload" value="@Model.Payload" /><button class="btn btn-primary">@imp.AcceptLabel(check)</button></form>
+        }
+        <a asp-action="Import" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+}

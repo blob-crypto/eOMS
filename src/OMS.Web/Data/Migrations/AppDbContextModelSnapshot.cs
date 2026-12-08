@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208123452_DraftPurchaseFinalized";
+    public override string LastMigrationId => "20261208144606_DraftSalesCarrierTracking";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1011,6 +1011,22 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsAvailable = true,
                         ModuleGroup = "Setup",
                         Name = "Suppliers"
+                    },
+                    new
+                    {
+                        ModuleId = "RPT001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Reports",
+                        Name = "Item Ledger"
+                    },
+                    new
+                    {
+                        ModuleId = "RPT002",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Reports",
+                        Name = "Item Ledger Inventory"
                     });
             });
 
@@ -1147,10 +1163,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
-                b.Property<string>("SupplierName")
+                b.Property<string>("SupplierName1")
                     .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("nvarchar(200)")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("SupplierName2")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
 
                 b.Property<string>("UpdatedBy")
@@ -1301,10 +1323,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
-                b.Property<string>("SupplierName")
+                b.Property<string>("SupplierName1")
                     .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("nvarchar(200)")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("SupplierName2")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
 
                 b.Property<string>("UpdatedBy")
@@ -1655,10 +1683,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
 
-                b.Property<string>("CustomerName")
+                b.Property<string>("CustomerName1")
                     .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("nvarchar(200)")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("CustomerName2")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("DocumentDate")
@@ -1860,6 +1894,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(300)")
                     .HasDefaultValue("");
 
+                b.Property<string>("CarrierName")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
                 b.Property<string>("City")
                     .IsRequired()
                     .HasMaxLength(100)
@@ -1872,10 +1912,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
 
-                b.Property<string>("CustomerName")
+                b.Property<string>("CustomerName1")
                     .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("nvarchar(200)")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("CustomerName2")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("DocumentDate")
@@ -1905,6 +1951,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<string>("OrderNotes")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("PackageTrackingNo")
                     .IsRequired()
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)")
@@ -2153,16 +2205,22 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(2)")
                     .HasDefaultValue("");
 
+                b.Property<string>("CustomerName1")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("CustomerName2")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
                 b.Property<string>("Email")
                     .IsRequired()
                     .HasMaxLength(150)
                     .HasColumnType("nvarchar(150)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("nvarchar(200)")
                     .HasDefaultValue("");
 
                 b.Property<string>("Phone")

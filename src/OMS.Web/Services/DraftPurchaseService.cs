@@ -63,7 +63,7 @@ public class DraftPurchaseService(AppDbContext db, InventoryService inventory)
         var errors = new List<string>();
         var cid = d.CompanyId;
         if (!await inventory.GrantedLocationIds(cid).AnyAsync(l => l == d.LocationId)) errors.Add($"Location '{d.LocationId}' is no longer a location of this company's stores.");
-        if (new[] { d.SupplierName, d.Address1, d.PostalCode, d.Country }.Any(string.IsNullOrWhiteSpace)) errors.Add("Supplier name, address line 1, postal code and country are required.");
+        if (new[] { d.SupplierName1, d.Address1, d.PostalCode, d.Country }.Any(string.IsNullOrWhiteSpace)) errors.Add("Supplier name, address line 1, postal code and country are required.");
         if (d.Lines.Count == 0) errors.Add("There are no item lines.");
 
         var ids = d.Lines.Select(l => l.ItemId).Distinct().ToList();

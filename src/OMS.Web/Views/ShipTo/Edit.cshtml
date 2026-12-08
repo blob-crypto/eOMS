@@ -14,7 +14,8 @@
                 @if (Model.Creating) { <input asp-for="Input.ShipToId" class="form-control text-uppercase" maxlength="50" /> } else { <input asp-for="Input.ShipToId" class="form-control" readonly /> }
                 <span asp-validation-for="Input.ShipToId" class="text-danger small"></span>
             </div>
-            <div class="col-md-8"><label asp-for="Input.Name" class="form-label oms-req"></label><input asp-for="Input.Name" class="form-control" /><span asp-validation-for="Input.Name" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="Input.CustomerName1" class="form-label oms-req"></label><input asp-for="Input.CustomerName1" class="form-control" /><span asp-validation-for="Input.CustomerName1" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="Input.CustomerName2" class="form-label"></label><input asp-for="Input.CustomerName2" class="form-control" /><span asp-validation-for="Input.CustomerName2" class="text-danger small"></span></div>
             <div class="col-md-4"><label asp-for="Input.ContactPerson" class="form-label"></label><input asp-for="Input.ContactPerson" class="form-control" /></div>
             <div class="col-md-4"><label asp-for="Input.Phone" class="form-label"></label><input asp-for="Input.Phone" class="form-control" /></div>
             <div class="col-md-4"><label asp-for="Input.Email" class="form-label"></label><input asp-for="Input.Email" class="form-control" /><span asp-validation-for="Input.Email" class="text-danger small"></span></div>

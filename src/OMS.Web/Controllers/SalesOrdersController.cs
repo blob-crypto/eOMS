@@ -15,10 +15,10 @@ namespace OMS.Web.Controllers;
 [Route("SalesOrders"), Authorize(Policy = "SalesOrderView")]
 public class SalesOrdersController(AppDbContext db, CurrentUserContext cu, InventoryService inventory) : OrderControllerBase(db, cu, inventory)
 {
-    /// <summary>Edit (GET and POST, from the shared base class) and Delete change orders: view-only users are refused.</summary>
+    /// <summary>Edit (GET and POST, from the shared base class), Delete and the Excel import change orders: view-only users are refused.</summary>
     public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        if (context.RouteData.Values["action"] is "Edit" or "Delete")
+        if (context.RouteData.Values["action"] is "Edit" or "Delete" or "Import" or "Template" or "Preview" or "Accept")
         {
             await Cu.LoadAsync();
             if (!Cu.HasModule(Modules.Orders)) { context.Result = Forbid(); return; }

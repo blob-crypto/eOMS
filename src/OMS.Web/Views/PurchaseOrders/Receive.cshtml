@@ -11,7 +11,7 @@
     var bin = Model.BinCode != null ? Pick(bins, Model.BinCode) ?? "" : (bins.Count == 1 ? bins[0] : "");
 }
 <h1 class="h4 mb-1">@ViewData["Title"]</h1>
-<div class="text-muted small mb-3">@Model.Company.Name · @o.SupplierName · order location @o.LocationId</div>
+<div class="text-muted small mb-3">@Model.Company.Name · @o.SupplierName1 · order location @o.LocationId</div>
 @if (Model.Errors.Count > 0) { <div class="alert alert-danger py-2">Nothing was received.<ul class="mb-0">@foreach (var e in Model.Errors) { <li>@e</li> }</ul></div> }
 @if (locations.Count == 0) { <div class="alert alert-warning py-2">None of this company's stores has a location with bins. Grant a location to a store (Setup &rarr; Stores) and add bins (Admin &rarr; Bins) before receiving.</div> }
 <partial name="_RequiredNote" />

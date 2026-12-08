@@ -7,7 +7,7 @@
         <div class="col-md-3"><div class="text-muted small">Web Store</div>@o.WebStoreId @if (!string.IsNullOrEmpty(Model.Portal)) { <span class="badge text-bg-light border">@Model.Portal</span> }</div>
         <div class="col-md-3"><div class="text-muted small">Order date</div>@o.OrderDate.ToString("d MMM yyyy")</div>
         <div class="col-md-3"><div class="text-muted small">External Document No</div>@(string.IsNullOrEmpty(o.ExternalDocumentNo) ? "-" : o.ExternalDocumentNo)</div>
-        <div class="col-md-3"><div class="text-muted small">Customer@(so == null ? "" : so.IsAdHoc ? " (ad hoc)" : !string.IsNullOrEmpty(so.ShipToId) ? " (Ship-To " + so.ShipToId + ")" : "")</div>@(string.IsNullOrEmpty(o.CustomerName) ? "-" : o.CustomerName)@if (!string.IsNullOrEmpty(o.Phone)) { <div class="small">@o.Phone</div> }@if (!string.IsNullOrEmpty(o.Email)) { <div class="small">@o.Email</div> }</div>
+        <div class="col-md-3"><div class="text-muted small">Customer@(so == null ? "" : so.IsAdHoc ? " (ad hoc)" : !string.IsNullOrEmpty(so.ShipToId) ? " (Ship-To " + so.ShipToId + ")" : "")</div>@(string.IsNullOrEmpty(o.CustomerName1) ? "-" : o.CustomerName1)@if (!string.IsNullOrEmpty(o.CustomerName2)) { <div>@o.CustomerName2</div> }@if (!string.IsNullOrEmpty(o.Phone)) { <div class="small">@o.Phone</div> }@if (!string.IsNullOrEmpty(o.Email)) { <div class="small">@o.Email</div> }</div>
         @if (o is SalesHeaderDraft draft) { <div class="col-md-3"><div class="text-muted small">Sales Document No</div>@Show(draft.SalesDocumentNo)</div> }
         <div class="col-md-12"><div class="text-muted small">Ship to</div>@(addr.Length == 0 ? "-" : addr)</div>
         @if (!string.IsNullOrEmpty(o.Remarks)) { <div class="col-md-12"><div class="text-muted small">Remarks</div>@o.Remarks</div> }
@@ -17,11 +17,8 @@
     <h2 class="h6 mb-3">Shipping</h2>
     <div class="row g-3">
         <div class="col-md-3"><div class="text-muted small">Location</div>@Show(o.LocationId)</div>
-        @if (so != null)
-        {
-        <div class="col-md-3"><div class="text-muted small">Carrier name</div>@Show(so.CarrierName)</div>
-        <div class="col-md-3"><div class="text-muted small">Package tracking no</div>@Show(so.PackageTrackingNo)</div>
-        }
+        <div class="col-md-3"><div class="text-muted small">Carrier name</div>@Show(o.CarrierName)</div>
+        <div class="col-md-3"><div class="text-muted small">Package tracking no</div>@Show(o.PackageTrackingNo)</div>
         <div class="col-md-3"><div class="text-muted small">Order notes</div>@Show(o.OrderNotes)</div>
         @if (so != null)
         {

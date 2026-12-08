@@ -49,18 +49,18 @@ public class DraftOrdersController(AppDbContext db, CurrentUserContext cu, Inven
         vm.WebStoreOptions = await Db.CompanyWebStores.AsNoTracking().Where(w => w.CompanyId == cid && w.Portal == WebStorePortals.Offline).OrderBy(w => w.WebStoreId).ToListAsync();
         var query = Db.SalesHeaderDrafts.AsNoTracking().Where(h => h.CompanyId == cid);
         var sorts = new SortMap<SalesHeaderDraft>("date", true)
-            .Add("documentno", h => h.DocumentNo).Add("salesdocumentno", h => h.SalesDocumentNo).Add("date", h => h.OrderDate)
-            .Add("webstore", h => h.WebStoreId).Add("customer", h => h.CustomerName).Add("lines", h => h.Lines.Count)
-            .Add("qty", h => h.Lines.Sum(l => (int?)l.Quantity) ?? 0).Add("amount", h => h.Lines.Sum(l => (decimal?)l.TotalPrice) ?? 0m)
+            .Add("documentno", h => h.DocumentNo).Add("salesdocumentno", h => h.SalesDocumentNo).Add("date", h => h.OrderDate).Add("documentdate", h => h.DocumentDate)
+            .Add("webstore", h => h.WebStoreId).Add("customer", h => h.CustomerName1).Add("carrier", h => h.CarrierName).Add("tracking", h => h.PackageTrackingNo)
+            .Add("amount", h => h.Lines.Sum(l => (decimal?)l.TotalPrice) ?? 0m)
             .Add("status", h => h.Status)
             .TieBreak(h => h.DocumentNo);
         vm.Sort = sorts.Resolve(sort, dir);
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(h => h.DocumentNo.Contains(q) || h.ExternalDocumentNo!.Contains(q) || h.CustomerName!.Contains(q));
+            query = query.Where(h => h.DocumentNo.Contains(q) || h.ExternalDocumentNo!.Contains(q) || h.CustomerName1!.Contains(q));
         if (!string.IsNullOrEmpty(webStore)) query = query.Where(h => h.WebStoreId == webStore);
         (vm.Items, vm.Pager) = await sorts.Apply(query, vm.Sort)
-            .Select(h => new DraftOrderIndexViewModel.Row(h.DocumentNo, h.OrderDate, h.WebStoreId, h.ExternalDocumentNo, h.CustomerName, h.Status, h.SalesDocumentNo,
-                h.Lines.Count, h.Lines.Sum(l => (int?)l.Quantity) ?? 0, h.Lines.Sum(l => (decimal?)l.TotalPrice) ?? 0m))
+            .Select(h => new DraftOrderIndexViewModel.Row(h.DocumentNo, h.OrderDate, h.WebStoreId, h.ExternalDocumentNo, h.CustomerName1, h.Status, h.SalesDocumentNo,
+                h.DocumentDate, h.CarrierName, h.PackageTrackingNo, h.Lines.Sum(l => (decimal?)l.TotalPrice) ?? 0m))
             .ToPagedAsync(pageNo, pageSize);
         return View(vm);
     }

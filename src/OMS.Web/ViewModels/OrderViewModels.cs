@@ -59,8 +59,8 @@ public class DraftOrderIndexViewModel
 {
     /// <summary>Current grid sort (?sort=&dir=).</summary>
     public SortState Sort { get; set; } = null!;
-    public record Row(string DocumentNo, DateTime OrderDate, string WebStoreId, string? ExternalDocumentNo, string? CustomerName, string Status,
-        string SalesDocumentNo, int Lines, int Qty, decimal Amount);
+    public record Row(string DocumentNo, DateTime OrderDate, string WebStoreId, string? ExternalDocumentNo, string? CustomerName1, string Status,
+        string SalesDocumentNo, DateTime DocumentDate, string CarrierName, string PackageTrackingNo, decimal Amount);
 
     public Company Company { get; set; } = null!;
     public List<Row> Items { get; set; } = new();
@@ -122,7 +122,8 @@ public class OrderEditViewModel
         [MaxLength(100), Display(Name = "External Document No")] public string? ExternalDocumentNo { get; set; }
         [Display(Name = "Ad hoc (enter the address manually)")] public bool IsAdHoc { get; set; }
         [Display(Name = "Ship-To")] public string? ShipToId { get; set; }
-        [MaxLength(200), Display(Name = "Customer name")] public string? CustomerName { get; set; }
+        [MaxLength(100), Display(Name = "Customer name 1")] public string? CustomerName1 { get; set; }
+        [MaxLength(100), Display(Name = "Customer name 2")] public string? CustomerName2 { get; set; }
         [MaxLength(50)] public string? Phone { get; set; }
         [MaxLength(200), EmailAddress] public string? Email { get; set; }
         [MaxLength(300), Display(Name = "Address line 1")] public string? Address1 { get; set; }

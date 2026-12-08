@@ -12,6 +12,9 @@ public abstract class OmsController : Controller
         TempData["IsError"] = isError;
     }
 
+    /// <summary>The shared Excel import flow; a screen with an import adds Import, Template, Preview and Accept actions that call it.</summary>
+    protected Services.Import.ImportRunner Imports => HttpContext.RequestServices.GetRequiredService<Services.Import.ImportRunner>();
+
     /// <summary>Reads (and so consumes) the message left by <see cref="Flash"/> or by another screen.</summary>
     protected (string? Message, bool IsError) TakeFlash() => (TempData["Message"] as string, TempData["IsError"] as bool? ?? false);
 }

@@ -13,7 +13,7 @@ public class PurchaseOrderIndexViewModel
 {
     /// <summary>Current grid sort (?sort=&dir=).</summary>
     public SortState Sort { get; set; } = null!;
-    public record Row(string DocumentNo, DateTime OrderDate, DateTime ExpectedDate, string? SupplierName, string? ExternalDocumentNo, string LocationId,
+    public record Row(string DocumentNo, DateTime OrderDate, DateTime ExpectedDate, string? SupplierName1, string? ExternalDocumentNo, string LocationId,
         string Status, int Lines, int Qty);
 
     public Company Company { get; set; } = null!;
@@ -29,7 +29,7 @@ public class DraftPurchaseOrderIndexViewModel
 {
     /// <summary>Current grid sort (?sort=&dir=).</summary>
     public SortState Sort { get; set; } = null!;
-    public record Row(string DocumentNo, string PurchaseDocumentNo, DateTime OrderDate, string? SupplierName, string? ExternalDocumentNo, string LocationId,
+    public record Row(string DocumentNo, string PurchaseDocumentNo, DateTime OrderDate, string? SupplierName1, string? ExternalDocumentNo, string LocationId,
         string Status, int Lines, int Qty);
 
     public Company Company { get; set; } = null!;
@@ -96,7 +96,8 @@ public class PurchaseEditViewModel
         [MaxLength(100), Display(Name = "External Document No")] public string? ExternalDocumentNo { get; set; }
         [Display(Name = "Ad hoc (enter the supplier manually)")] public bool IsAdHoc { get; set; }
         [Display(Name = "Supplier")] public string? SupplierId { get; set; }
-        [MaxLength(200), Display(Name = "Supplier name")] public string? SupplierName { get; set; }
+        [MaxLength(100), Display(Name = "Supplier name 1")] public string? SupplierName1 { get; set; }
+        [MaxLength(100), Display(Name = "Supplier name 2")] public string? SupplierName2 { get; set; }
         [MaxLength(150), Display(Name = "Contact person")] public string? ContactPerson { get; set; }
         [MaxLength(50)] public string? Phone { get; set; }
         [MaxLength(150), EmailAddress] public string? Email { get; set; }

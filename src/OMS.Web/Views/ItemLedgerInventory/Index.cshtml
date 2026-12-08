@@ -1,0 +1,58 @@
+@model ItemLedgerInventoryViewModel
+@{ ViewData["Title"] = "Item Ledger Inventory"; static string D(DateTime d) => d.Year <= 1900 ? "" : d.ToString("d MMM yyyy"); }
+<div class="mb-3"><h1 class="h4 mb-0">Item Ledger Inventory</h1><div class="text-muted small">@Model.Company.Name · stock at the end of a chosen day, added up from the item ledger, in the item's base unit</div></div>
+<form method="get" class="oms-card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-auto"><label class="form-label small mb-1 oms-req" for="f-asof">Inventory as at</label><input id="f-asof" type="date" name="asOf" value="@((Model.AsOf ?? DateOnly.FromDateTime(DateTime.Today)).ToString("yyyy-MM-dd"))" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label small mb-1" for="f-q">Item, location, bin or lot</label><input id="f-q" name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Optional" /></div>
+        <div class="col-md-auto"><button class="btn btn-sm btn-primary">Run report</button></div>
+    </div>
+    <partial name="_SortKeep" />
+</form>
+@if (TempData["Error"] is string err) { <div class="alert alert-danger py-2">@err</div> }
+@if (!Model.Ran)
+{
+    <div class="alert alert-info py-2">Choose a date and click Run report.</div>
+}
+else
+{
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="small text-muted">As at the end of @Model.AsOf!.Value.ToString("d MMM yyyy") · total quantity: <strong>@Model.TotalQuantity.ToString("N0")</strong> · stock reserved by released sales orders is not included</div>
+    <a href="@Url.Action("Export")@Context.Request.QueryString" class="btn btn-sm btn-outline-success">Export to Excel</a>
+</div>
+<div class="oms-card oms-grid-scroll">
+<table class="table table-hover table-sm mb-0 align-middle">
+    @{ var sortBy = Model.Sort; }
+    <thead><tr>
+        <partial name="_SortHeader" model='new SortHeader("item", "Item ID", sortBy)' />
+        <th>Item Name</th>
+        <partial name="_SortHeader" model='new SortHeader("location", "Location", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("bin", "Bin", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("lot", "Lot No", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("quantity", "Quantity", sortBy, "text-end", true)' />
+        <th>Base UOM</th>
+        <partial name="_SortHeader" model='new SortHeader("expiry", "Expiry Date", sortBy, null, true)' />
+        <partial name="_SortHeader" model='new SortHeader("customerlotref", "Customer Lot Ref", sortBy)' />
+    </tr></thead>
+    <tbody>
+    @foreach (var r in Model.Items)
+    {
+        var info = Model.ItemInfo.GetValueOrDefault(r.ItemId);
+        <tr>
+            <td class="fw-semibold">@r.ItemId</td>
+            <td>@info.Name</td>
+            <td>@r.LocationId</td>
+            <td>@r.BinCode</td>
+            <td>@r.LotNo</td>
+            <td class="text-end @(r.Quantity < 0 ? "text-danger" : "")">@r.Quantity.ToString("N0")</td>
+            <td>@info.Uom</td>
+            <td>@D(r.ExpirationDate)</td>
+            <td>@r.CustomerLotRef</td>
+        </tr>
+    }
+    @if (!Model.Items.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">No stock on that day.</td></tr> }
+    </tbody>
+</table>
+</div>
+<partial name="_Pager" model="Model.Pager" />
+}

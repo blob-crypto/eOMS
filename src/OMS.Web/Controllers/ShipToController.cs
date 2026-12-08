@@ -14,6 +14,14 @@ public class ShipToController(AppDbContext db, CurrentUserContext cu) : OmsContr
 {
     static readonly Regex IdRx = new("^[A-Z0-9._-]{1,50}$");
 
+    // Excel import of new Ship-Tos (shared flow in Services/Import).
+    private Services.Import.ShipToImporter Importer => new(db);
+    private const string Back = "/ShipTo", BackLabel = "Back to Ship-To";
+    [HttpGet("Import")] public Task<IActionResult> Import() => Imports.PageAsync(this, Importer, Back, BackLabel);
+    [HttpGet("Import/Template")] public IActionResult Template() => Imports.Template(this, Importer);
+    [HttpPost("Import/Preview")] public Task<IActionResult> Preview(IFormFile? file) => Imports.PreviewAsync(this, Importer, file, Back, BackLabel);
+    [HttpPost("Import/Accept")] public Task<IActionResult> Accept(string? payload) => Imports.AcceptAsync(this, Importer, payload, Back, BackLabel);
+
     [HttpGet(""), HttpGet("Index", Order = 1)]
     public async Task<IActionResult> Index(string? q, string? country, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
@@ -23,16 +31,16 @@ public class ShipToController(AppDbContext db, CurrentUserContext cu) : OmsContr
         var cid = vm.Company.CompanyId;
         var query = db.ShipTos.AsNoTracking().Where(s => s.CompanyId == cid);
         var sorts = new SortMap<Models.ShipTo>("id", false)
-            .Add("id", s => s.ShipToId).Add("name", s => s.Name).Add("contact", s => s.ContactPerson).Add("address", s => s.Address1)
+            .Add("id", s => s.ShipToId).Add("name", s => s.CustomerName1).Add("contact", s => s.ContactPerson).Add("address", s => s.Address1)
             .TieBreak(s => s.ShipToId);
         vm.Sort = sorts.Resolve(sort, dir);
         vm.Countries = await query.Where(s => s.Country != "").Select(s => s.Country!).Distinct().OrderBy(c => c).ToListAsync();
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(s => s.ShipToId.Contains(q) || s.Name.Contains(q) || s.ContactPerson!.Contains(q)
+            query = query.Where(s => s.ShipToId.Contains(q) || s.CustomerName1.Contains(q) || s.CustomerName2!.Contains(q) || s.ContactPerson!.Contains(q)
                 || s.Address1!.Contains(q) || s.Address2!.Contains(q) || s.City!.Contains(q) || s.State!.Contains(q) || s.PostalCode!.Contains(q));
         if (!string.IsNullOrEmpty(country)) query = query.Where(s => s.Country == country);
         (vm.Items, vm.Pager) = await sorts.Apply(query, vm.Sort)
-            .Select(s => new ShipToIndexViewModel.Row(s.ShipToId, s.Name, s.ContactPerson, s.Phone, s.Email, s.Address1, s.Address2, s.City, s.State, s.PostalCode, s.Country))
+            .Select(s => new ShipToIndexViewModel.Row(s.ShipToId, s.CustomerName1, s.CustomerName2, s.ContactPerson, s.Phone, s.Email, s.Address1, s.Address2, s.City, s.State, s.PostalCode, s.Country))
             .ToPagedAsync(pageNo, pageSize);
         return View(vm);
     }
@@ -63,7 +71,7 @@ public class ShipToController(AppDbContext db, CurrentUserContext cu) : OmsContr
         if (string.IsNullOrEmpty(id)) { vm.Creating = true; return View(vm); }
         var s = await db.ShipTos.AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == vm.Company.CompanyId && x.ShipToId == id);
         if (s == null) return NotFound();
-        vm.Input = new ShipToEditViewModel.InputModel { ShipToId = s.ShipToId, Name = s.Name, ContactPerson = s.ContactPerson, Email = s.Email, Phone = s.Phone,
+        vm.Input = new ShipToEditViewModel.InputModel { ShipToId = s.ShipToId, CustomerName1 = s.CustomerName1, CustomerName2 = s.CustomerName2, ContactPerson = s.ContactPerson, Email = s.Email, Phone = s.Phone,
             Address1 = s.Address1, Address2 = s.Address2, City = s.City, State = s.State, PostalCode = s.PostalCode, Country = s.Country, CountryCode = s.CountryCode };
         vm.UpdatedOn = s.UpdatedOn; vm.UpdatedBy = s.UpdatedBy;
         return View(vm);
@@ -102,7 +110,7 @@ public class ShipToController(AppDbContext db, CurrentUserContext cu) : OmsContr
         if (!ModelState.IsValid) { input.ShipToId = id; return View(vm); }
 
         if (vm.Creating) { s = new Models.ShipTo { CompanyId = cid, ShipToId = id }; db.ShipTos.Add(s); }
-        s!.Name = input.Name.Trim();
+        s!.CustomerName1 = input.CustomerName1.Trim(); s.CustomerName2 = input.CustomerName2?.Trim();
         s.ContactPerson = input.ContactPerson?.Trim(); s.Email = input.Email?.Trim(); s.Phone = input.Phone?.Trim();
         s.Address1 = input.Address1?.Trim(); s.Address2 = input.Address2?.Trim(); s.City = input.City?.Trim(); s.State = input.State?.Trim(); s.PostalCode = input.PostalCode?.Trim();
         s.Country = input.Country; s.CountryCode = input.CountryCode;

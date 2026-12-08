@@ -2,7 +2,7 @@
 @{ ViewData["Title"] = "Ship-To"; }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div><h1 class="h4 mb-0">Ship-To</h1><div class="text-muted small">@Model.Company.Name</div></div>
-    <a asp-action="Edit" class="btn btn-primary btn-sm">+ New Ship-To</a>
+    <div class="d-flex gap-2"><a asp-action="Import" class="btn btn-outline-secondary btn-sm">Import from Excel</a><a asp-action="Edit" class="btn btn-primary btn-sm">+ New Ship-To</a></div>
 </div>
 @if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
 <form method="get" class="row g-2 mb-3">
@@ -21,7 +21,7 @@
     @{ var sortBy = Model.Sort; }
     <thead><tr>
         <partial name="_SortHeader" model='new SortHeader("id", "Ship-To ID", sortBy)' />
-        <partial name="_SortHeader" model='new SortHeader("name", "Name", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("name", "Customer Name", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("contact", "Contact", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("address", "Address", sortBy)' />
         <th></th>
@@ -32,7 +32,7 @@
         var addr = string.Join(", ", new[] { s.Address1, s.Address2, s.City, s.State, s.Country, s.PostalCode }.Where(x => !string.IsNullOrWhiteSpace(x)));
         <tr>
             <td class="fw-semibold">@s.ShipToId</td>
-            <td>@s.Name</td>
+            <td>@s.CustomerName1@if (!string.IsNullOrEmpty(s.CustomerName2)) { <div class="small text-muted">@s.CustomerName2</div> }</td>
             <td>@s.ContactPerson@if (!string.IsNullOrEmpty(s.Phone)) { <div class="text-muted small">@s.Phone</div> }@if (!string.IsNullOrEmpty(s.Email)) { <div class="text-muted small">@s.Email</div> }</td>
             <td class="item-desc">@addr</td>
             <td class="text-end text-nowrap">

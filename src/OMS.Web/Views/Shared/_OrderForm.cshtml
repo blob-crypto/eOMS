@@ -40,7 +40,7 @@
                 <label asp-for="Input.ShipToId" class="form-label oms-req" data-so-shipto-label></label>
                 <select asp-for="Input.ShipToId" class="form-select" data-so-shipto>
                     <option value="">(select a Ship-To)</option>
-                    @foreach (var s in Model.ShipToOptions) { <option value="@s.ShipToId" selected="@(s.ShipToId == Model.Input.ShipToId)">@s.ShipToId - @s.Name</option> }
+                    @foreach (var s in Model.ShipToOptions) { <option value="@s.ShipToId" selected="@(s.ShipToId == Model.Input.ShipToId)">@s.ShipToId - @s.CustomerName1</option> }
                 </select>
                 <span asp-validation-for="Input.ShipToId" class="text-danger small"></span>
                 @if (Model.ShipToOptions.Count == 0) { <div class="form-text">This company has no Ship-To addresses yet. Create one under Setup &rarr; Ship-To, or tick Ad hoc.</div> }
@@ -50,9 +50,10 @@
                 <label asp-for="Input.IsAdHoc" class="form-check-label"></label>
             </div></div>
             }
-            <div class="col-md-4"><label asp-for="Input.CustomerName" class="form-label oms-req"></label><input asp-for="Input.CustomerName" class="form-control" data-so-addr="name" /><span asp-validation-for="Input.CustomerName" class="text-danger small"></span></div>
-            <div class="col-md-4"><label asp-for="Input.Phone" class="form-label"></label><input asp-for="Input.Phone" class="form-control" data-so-addr="phone" /></div>
-            <div class="col-md-4"><label asp-for="Input.Email" class="form-label"></label><input asp-for="Input.Email" class="form-control" data-so-addr="email" /></div>
+            <div class="col-md-6"><label asp-for="Input.CustomerName1" class="form-label oms-req"></label><input asp-for="Input.CustomerName1" class="form-control" data-so-addr="name" /><span asp-validation-for="Input.CustomerName1" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Input.CustomerName2" class="form-label"></label><input asp-for="Input.CustomerName2" class="form-control" data-so-addr="name2" /><span asp-validation-for="Input.CustomerName2" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Input.Phone" class="form-label"></label><input asp-for="Input.Phone" class="form-control" data-so-addr="phone" /></div>
+            <div class="col-md-6"><label asp-for="Input.Email" class="form-label"></label><input asp-for="Input.Email" class="form-control" data-so-addr="email" /></div>
             <div class="col-md-6"><label asp-for="Input.Address1" class="form-label oms-req"></label><input asp-for="Input.Address1" class="form-control" data-so-addr="address1" /><span asp-validation-for="Input.Address1" class="text-danger small"></span></div>
             <div class="col-md-6"><label asp-for="Input.Address2" class="form-label"></label><input asp-for="Input.Address2" class="form-control" data-so-addr="address2" /></div>
             <div class="col-md-3"><label asp-for="Input.City" class="form-label"></label><input asp-for="Input.City" class="form-control" data-so-addr="city" /></div>
@@ -61,15 +62,14 @@
             <div class="col-md-3"><label asp-for="Input.Country" class="form-label oms-req"></label><input asp-for="Input.Country" class="form-control" list="so-countries" data-so-addr="country" /><span asp-validation-for="Input.Country" class="text-danger small"></span><datalist id="so-countries">@foreach (var c in Model.Countries) { <option value="@c"></option> }</datalist></div>
         </div>
     </div>
-    @* Sales orders only: a draft has no carrier, tracking or system fields. *@
-    @if (so != null)
-    {
+    @* Carrier and tracking on both; the locked system fields on sales orders only (a draft has none). *@
     <div class="oms-card p-4 mb-3">
         <h2 class="h6 mb-3">Shipping</h2>
         <div class="row g-3">
             <div class="col-md-6"><label asp-for="Input.CarrierName" class="form-label"></label><input asp-for="Input.CarrierName" class="form-control" /></div>
             <div class="col-md-6"><label asp-for="Input.PackageTrackingNo" class="form-label"></label><input asp-for="Input.PackageTrackingNo" class="form-control" /></div>
-            @{
+            @if (so != null)
+            {
             @* Read-only fields: grey, dashed and padlocked. No name attribute, so they are never posted. *@
             foreach (var (id, label, value) in new[] { ("so-tracking-url", "Tracking URL", so.TrackingURL), ("so-awb-path", "AWB path", so.AWBPath) })
             {
@@ -84,7 +84,6 @@
             }
         </div>
     </div>
-    }
     <div class="oms-card p-4 mb-3">
         <h2 class="h6 mb-1">Items</h2>
         <div class="text-muted small mb-3">Only this company's active items can be chosen. The available quantity is shown for each; ordering more than is available is allowed. Available and Base qty are in the item&rsquo;s base unit; the price is per selected unit.</div>
@@ -97,7 +96,7 @@
             <tfoot><tr class="fw-semibold"><td colspan="7" class="text-end">Total</td><td class="text-end" data-so-total>0.00</td><td></td></tr></tfoot>
         </table></div>
         <button type="button" class="btn btn-sm btn-outline-primary" data-so-add>+ Add item</button>
-        <script type="application/json" id="so-data">@Html.Raw(JsonSerializer.Serialize(new { items = Model.ItemOptions, lines = Model.Lines, shipTos = Model.ShipToOptions.Select(s => new { id = s.ShipToId, name = s.Name, phone = s.Phone, email = s.Email, address1 = s.Address1, address2 = s.Address2, city = s.City, state = s.State, postalCode = s.PostalCode, country = s.Country }) }, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("<", "\\u003c"))</script>
+        <script type="application/json" id="so-data">@Html.Raw(JsonSerializer.Serialize(new { items = Model.ItemOptions, lines = Model.Lines, shipTos = Model.ShipToOptions.Select(s => new { id = s.ShipToId, name = s.CustomerName1, name2 = s.CustomerName2, phone = s.Phone, email = s.Email, address1 = s.Address1, address2 = s.Address2, city = s.City, state = s.State, postalCode = s.PostalCode, country = s.Country }) }, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("<", "\\u003c"))</script>
     </div>
     @if (so != null)
     {

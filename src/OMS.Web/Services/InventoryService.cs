@@ -45,8 +45,10 @@ public class InventoryService(AppDbContext db)
     public IQueryable<string> GrantedLocationIds(string companyId) =>
         db.LocationStores.Where(ls => db.CompanyStores.Any(s => s.StoreId == ls.StoreId && s.CompanyId == companyId)).Select(ls => ls.LocationId);
 
-    /// <summary>Posts all lines or none. Returns the document number, or the reasons nothing was posted.</summary>
-    public async Task<(string? DocumentNo, List<string> Errors)> PostAdjustmentAsync(string companyId, string userId, IReadOnlyList<AdjustmentLine> lines)
+    /// <summary>Posts all lines or none. Returns the document number, or the reasons nothing was posted.
+    /// <paramref name="dryRun"/>: check only (the Excel import's review), nothing is saved; <paramref name="byLine"/> also gets each error with its 1-based line.</summary>
+    public async Task<(string? DocumentNo, List<string> Errors)> PostAdjustmentAsync(string companyId, string userId, IReadOnlyList<AdjustmentLine> lines,
+        bool dryRun = false, List<(int Line, string Message)>? byLine = null)
     {
         var errors = new List<string>();
         if (lines.Count == 0) { errors.Add("Add at least one line."); return (null, errors); }
@@ -68,7 +70,7 @@ public class InventoryService(AppDbContext db)
         for (var n = 1; n <= lines.Count; n++)
         {
             var l = lines[n - 1];
-            void Fail(string m) => errors.Add($"Line {n}: {m}");
+            void Fail(string m) { errors.Add($"Line {n}: {m}"); byLine?.Add((n, m)); }
             if (!items.TryGetValue((l.ItemId ?? "").Trim(), out var item)) { Fail($"'{l.ItemId}' is not an item of this company."); continue; }
             if (l.Direction is not ("+" or "-")) { Fail("choose Increase or Decrease."); continue; }
             if (l.Quantity is null or < 1) { Fail("quantity must be at least 1."); continue; }
@@ -105,15 +107,17 @@ public class InventoryService(AppDbContext db)
                 Remarks = remarks, UpdatedBy = userId, UpdatedOn = now
             });
         }
-        if (errors.Count > 0) { db.ChangeTracker.Clear(); return (null, errors); }   // disposing the transaction rolls back
+        if (errors.Count > 0 || dryRun) { db.ChangeTracker.Clear(); return (errors.Count > 0 ? null : documentNo, errors); }   // disposing the transaction rolls back
 
         await SaveStockAsync(stock, ledger);
         await tx.CommitAsync();
         return (documentNo, errors);
     }
 
-    /// <summary>Moves stock between bins and/or locations. Posts all lines or none. Each line writes a NEGATIVE TRANSFER (source) and a POSITIVE TRANSFER (destination) ledger entry.</summary>
-    public async Task<(string? DocumentNo, List<string> Errors)> PostTransferAsync(string companyId, string userId, IReadOnlyList<TransferLine> lines)
+    /// <summary>Moves stock between bins and/or locations. Posts all lines or none. Each line writes a NEGATIVE TRANSFER (source) and a POSITIVE TRANSFER (destination) ledger entry.
+    /// <paramref name="dryRun"/> and <paramref name="byLine"/> as for <see cref="PostAdjustmentAsync"/>.</summary>
+    public async Task<(string? DocumentNo, List<string> Errors)> PostTransferAsync(string companyId, string userId, IReadOnlyList<TransferLine> lines,
+        bool dryRun = false, List<(int Line, string Message)>? byLine = null)
     {
         var errors = new List<string>();
         if (lines.Count == 0) { errors.Add("Add at least one line."); return (null, errors); }
@@ -137,7 +141,7 @@ public class InventoryService(AppDbContext db)
         for (var n = 1; n <= lines.Count; n++)
         {
             var l = lines[n - 1];
-            void Fail(string m) => errors.Add($"Line {n}: {m}");
+            void Fail(string m) { errors.Add($"Line {n}: {m}"); byLine?.Add((n, m)); }
             if (!items.TryGetValue((l.ItemId ?? "").Trim(), out var item)) { Fail($"'{l.ItemId}' is not an item of this company."); continue; }
             if (l.Quantity is null or < 1) { Fail("quantity must be at least 1."); continue; }
             var qty = l.Quantity.Value;
@@ -191,7 +195,7 @@ public class InventoryService(AppDbContext db)
             ledger.Add(Entry(EntryTypes.NegativeTransfer, from, -qty));
             ledger.Add(Entry(EntryTypes.PositiveTransfer, to, qty));
         }
-        if (errors.Count > 0) { db.ChangeTracker.Clear(); return (null, errors); }
+        if (errors.Count > 0 || dryRun) { db.ChangeTracker.Clear(); return (errors.Count > 0 ? null : documentNo, errors); }
 
         await SaveStockAsync(stock, ledger);
         await tx.CommitAsync();

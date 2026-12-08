@@ -40,7 +40,8 @@
                 <input asp-for="Input.IsAdHoc" class="form-check-input" data-so-adhoc />
                 <label asp-for="Input.IsAdHoc" class="form-check-label"></label>
             </div></div>
-            <div class="col-md-6"><label asp-for="Input.SupplierName" class="form-label oms-req"></label><input asp-for="Input.SupplierName" class="form-control" data-so-addr="name" /><span asp-validation-for="Input.SupplierName" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Input.SupplierName1" class="form-label oms-req"></label><input asp-for="Input.SupplierName1" class="form-control" data-so-addr="name" /><span asp-validation-for="Input.SupplierName1" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="Input.SupplierName2" class="form-label"></label><input asp-for="Input.SupplierName2" class="form-control" data-so-addr="name2" /><span asp-validation-for="Input.SupplierName2" class="text-danger small"></span></div>
             <div class="col-md-6"><label asp-for="Input.ContactPerson" class="form-label"></label><input asp-for="Input.ContactPerson" class="form-control" data-so-addr="contactPerson" /></div>
             <div class="col-md-6"><label asp-for="Input.Phone" class="form-label"></label><input asp-for="Input.Phone" class="form-control" data-so-addr="phone" /></div>
             <div class="col-md-6"><label asp-for="Input.Email" class="form-label"></label><input asp-for="Input.Email" class="form-control" data-so-addr="email" /></div>
@@ -63,7 +64,7 @@
             <tbody data-so-lines></tbody>
         </table></div>
         <button type="button" class="btn btn-sm btn-outline-primary" data-so-add>+ Add item</button>
-        <script type="application/json" id="so-data">@Html.Raw(JsonSerializer.Serialize(new { incoming = true, items = Model.ItemOptions, lines = Model.Lines, shipTos = Model.SupplierOptions.Select(s => new { id = s.SupplierId, name = s.Name, contactPerson = s.ContactPerson, phone = s.Phone, email = s.Email, address1 = s.Address1, address2 = s.Address2, city = s.City, state = s.State, postalCode = s.PostalCode, country = s.Country }) }, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("<", "\\u003c"))</script>
+        <script type="application/json" id="so-data">@Html.Raw(JsonSerializer.Serialize(new { incoming = true, items = Model.ItemOptions, lines = Model.Lines, shipTos = Model.SupplierOptions.Select(s => new { id = s.SupplierId, name = s.Name, name2 = "", contactPerson = s.ContactPerson, phone = s.Phone, email = s.Email, address1 = s.Address1, address2 = s.Address2, city = s.City, state = s.State, postalCode = s.PostalCode, country = s.Country }) }, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("<", "\\u003c"))</script>
     </div>
     <div class="d-flex gap-2"><button class="btn btn-primary">@(Model.Creating ? "Create " + Model.Noun : "Save changes")</button><a href="@Model.ListUrl" class="btn btn-outline-secondary">Cancel</a></div>
 </form>

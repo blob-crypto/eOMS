@@ -42,6 +42,7 @@ builder.Services.AddScoped<UomService>();
 builder.Services.AddSingleton<ImageStore>();
 builder.Services.AddSingleton<DraftStore>();
 builder.Services.AddScoped<InventoryService>();
+builder.Services.AddScoped<OMS.Web.Services.Import.ImportRunner>();   // shared Excel import flow (template, review, accept)
 builder.Services.AddScoped<CompanyMasterStore>();   // tblCompanyMaster: master company and the app-wide currency
 builder.Services.AddScoped<DraftOrderService>();
 builder.Services.AddScoped<DraftPurchaseService>();
@@ -66,6 +67,8 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy("PurchaseOrders", p => p.AddRequirements(new AccessRequirement("Module", Modules.PurchaseOrders)))
     .AddPolicy("DraftPurchaseOrders", p => p.AddRequirements(new AccessRequirement("Module", Modules.DraftPurchaseOrders)))
     .AddPolicy("Suppliers", p => p.AddRequirements(new AccessRequirement("Module", Modules.Suppliers)))
+    .AddPolicy("ItemLedger", p => p.AddRequirements(new AccessRequirement("Module", Modules.ItemLedgerReport)))
+    .AddPolicy("ItemLedgerInventory", p => p.AddRequirements(new AccessRequirement("Module", Modules.ItemLedgerInventoryReport)))
     .AddPolicy("Adjustments", p => p.AddRequirements(new AccessRequirement("Module", Modules.Adjustments)))
     .AddPolicy("Transfers", p => p.AddRequirements(new AccessRequirement("Module", Modules.Transfers)))
     .AddPolicy("Roles", p => p.AddRequirements(new AccessRequirement("GlobalModule", Modules.Roles)))
