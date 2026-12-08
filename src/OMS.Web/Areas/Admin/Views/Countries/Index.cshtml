@@ -1,0 +1,42 @@
+@model CountryIndexViewModel
+@{ ViewData["Title"] = "Countries"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Countries</h1>
+    <a asp-action="Edit" class="btn btn-primary btn-sm">+ New country</a>
+</div>
+@if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search country, code or currency" /></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Filter</button></div>
+    <partial name="_SortKeep" />
+</form>
+<div class="oms-card">
+<table class="table table-hover mb-0 align-middle">
+    @{ var sortBy = Model.Sort; }
+    <thead><tr>
+        <partial name="_SortHeader" model='new SortHeader("country", "Country", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("code", "Country code", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("currency", "Currency code", sortBy)' />
+        <th></th>
+    </tr></thead>
+    <tbody>
+    @foreach (var c in Model.Items)
+    {
+        <tr>
+            <td class="fw-semibold">@c.Country</td>
+            <td>@c.CountryCode</td>
+            <td>@c.CurrencyCode</td>
+            <td class="text-end text-nowrap">
+                <a asp-action="Edit" asp-route-id="@c.CountryCode" class="btn btn-sm btn-outline-primary">Edit</a>
+                <form method="post" asp-action="Delete" asp-route-id="@c.CountryCode" class="d-inline" data-confirm="Delete country '@c.Country' (@c.CountryCode)?">
+                    <button class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+    }
+    @if (!Model.Items.Any()) { <tr><td colspan="4" class="text-center text-muted py-4">No countries found.</td></tr> }
+    </tbody>
+</table>
+</div>
+<partial name="_Pager" model="Model.Pager" />
+<div class="form-text mt-2">Countries are shared by all companies. A country whose code is used by items, companies, Ship-To addresses, suppliers or the company master cannot be deleted.</div>

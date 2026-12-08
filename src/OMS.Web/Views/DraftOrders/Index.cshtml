@@ -1,5 +1,5 @@
 @model DraftOrderIndexViewModel
-@{ ViewData["Title"] = "Draft Sales Orders"; var cur = Model.Company.CurrencyCode; }
+@{ ViewData["Title"] = "Draft Sales Orders"; var cur = await MasterCompany.CurrencyAsync(); }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div><h1 class="h4 mb-0">Draft Sales Orders</h1><div class="text-muted small">@Model.Company.Name</div></div>
     <a asp-action="Edit" class="btn btn-primary btn-sm">+ New draft sales order</a>

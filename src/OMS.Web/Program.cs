@@ -42,6 +42,7 @@ builder.Services.AddScoped<UomService>();
 builder.Services.AddSingleton<ImageStore>();
 builder.Services.AddSingleton<DraftStore>();
 builder.Services.AddScoped<InventoryService>();
+builder.Services.AddScoped<CompanyMasterStore>();   // tblCompanyMaster: master company and the app-wide currency
 builder.Services.AddScoped<DraftOrderService>();
 builder.Services.AddScoped<DraftPurchaseService>();
 builder.Services.AddScoped<IAuthorizationHandler, AccessHandler>();

@@ -198,3 +198,59 @@ public class UserEditViewModel
     }
     public class CompanyRow { public string CompanyId { get; set; } = ""; public bool Selected { get; set; } public bool IsAdmin { get; set; } public string Name { get; set; } = ""; }
 }
+
+/// <summary>Admin → Company Master: the single tblCompanyMaster row (the master company; its currency is used app-wide).</summary>
+public class CompanyMasterEditViewModel
+{
+    [BindNever, ValidateNever] public List<CountryInfo> Countries { get; set; } = new();
+    [BindNever, ValidateNever] public List<string> Currencies { get; set; } = new();
+    /// <summary>False while the table is still empty (Save then creates the row).</summary>
+    [BindNever, ValidateNever] public bool Exists { get; set; }
+    [BindNever, ValidateNever] public string FullAddress { get; set; } = "";
+    [BindNever, ValidateNever] public string CountryCode { get; set; } = "";
+    [BindNever, ValidateNever] public string UpdatedBy { get; set; } = "";
+    [BindNever, ValidateNever] public DateTime UpdatedOn { get; set; }
+    [BindNever, ValidateNever] public string? Message { get; set; }
+    public InputModel Input { get; set; } = new();
+
+    public class InputModel
+    {
+        [Required(ErrorMessage = "Name is required."), MaxLength(150)] public string Name { get; set; } = "";
+        [MaxLength(150), EmailAddress] public string? Email { get; set; }
+        [MaxLength(50)] public string? Phone { get; set; }
+        [MaxLength(300), Display(Name = "Address line 1")] public string? Address1 { get; set; }
+        [MaxLength(300), Display(Name = "Address line 2")] public string? Address2 { get; set; }
+        [MaxLength(100)] public string? City { get; set; }
+        [MaxLength(100)] public string? State { get; set; }
+        [MaxLength(20), Display(Name = "Postal code")] public string? PostalCode { get; set; }
+        [Required(ErrorMessage = "Country is required."), MaxLength(100)] public string? Country { get; set; }
+        [Required(ErrorMessage = "Currency code is required."), MaxLength(3), Display(Name = "Currency code")] public string? CurrencyCode { get; set; }
+    }
+}
+
+public class CountryIndexViewModel
+{
+    public record Row(string Country, string CountryCode, string? CurrencyCode);
+
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
+    public List<Row> Items { get; set; } = new();
+    public string? Q { get; set; }
+    public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
+    public string? Message { get; set; }
+    public bool IsError { get; set; }
+}
+
+/// <summary>A tblCountry row. Country name and code are the key, so they are set only when creating; the currency can change.</summary>
+public class CountryEditViewModel
+{
+    public bool Creating { get; set; }
+    public InputModel Input { get; set; } = new();
+
+    public class InputModel
+    {
+        [MaxLength(100)] public string Country { get; set; } = "";
+        [MaxLength(2), Display(Name = "Country code")] public string CountryCode { get; set; } = "";
+        [MaxLength(3), Display(Name = "Currency code")] public string? CurrencyCode { get; set; }
+    }
+}

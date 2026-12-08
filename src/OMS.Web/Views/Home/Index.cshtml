@@ -1,5 +1,5 @@
 @model DashboardViewModel
-@{ ViewData["Title"] = "Dashboard"; var cur = Model.Company.CurrencyCode; }
+@{ ViewData["Title"] = "Dashboard"; var cur = await MasterCompany.CurrencyAsync(); }
 <div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
     <div>
         <h1 class="h4 mb-0">Dashboard</h1>

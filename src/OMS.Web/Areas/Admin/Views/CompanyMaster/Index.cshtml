@@ -1,0 +1,56 @@
+@model CompanyMasterEditViewModel
+@{ ViewData["Title"] = "Company master"; }
+<h1 class="h4 mb-1">Company master</h1>
+<div class="text-muted small mb-3">The master company that runs this system. Its currency code is used for prices and amounts throughout the app.</div>
+@if (Model.Message != null) { <div class="alert alert-success py-2">@Model.Message</div> }
+@if (!Model.Exists) { <div class="alert alert-warning py-2">No company master has been saved yet. Fill in the details and save to create it.</div> }
+<form method="post" class="oms-card p-4" style="max-width:900px">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <partial name="_RequiredNote" />
+    <div class="row g-3">
+        <div class="col-md-6"><label asp-for="Input.Name" class="form-label oms-req"></label><input asp-for="Input.Name" class="form-control" /><span asp-validation-for="Input.Name" class="text-danger small"></span></div>
+        <div class="col-md-3"><label asp-for="Input.Email" class="form-label"></label><input asp-for="Input.Email" type="email" class="form-control" /><span asp-validation-for="Input.Email" class="text-danger small"></span></div>
+        <div class="col-md-3"><label asp-for="Input.Phone" class="form-label"></label><input asp-for="Input.Phone" class="form-control" /></div>
+        <div class="col-md-6"><label asp-for="Input.Address1" class="form-label"></label><input asp-for="Input.Address1" class="form-control" /></div>
+        <div class="col-md-6"><label asp-for="Input.Address2" class="form-label"></label><input asp-for="Input.Address2" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="Input.City" class="form-label"></label><input asp-for="Input.City" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="Input.State" class="form-label"></label><input asp-for="Input.State" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="Input.PostalCode" class="form-label"></label><input asp-for="Input.PostalCode" class="form-control" /></div>
+        <div class="col-md-5">
+            <label asp-for="Input.Country" class="form-label oms-req"></label>
+            <select asp-for="Input.Country" class="form-select" data-country-select="cm-country-code">
+                <option value="">(select a country)</option>
+                @foreach (var c in Model.Countries) { <option value="@c.Country" data-code="@c.CountryCode" selected="@(c.Country == Model.Input.Country)">@c.Country</option> }
+            </select>
+            <span asp-validation-for="Input.Country" class="text-danger small"></span>
+        </div>
+        <div class="col-md-3">
+            <label for="cm-country-code" class="form-label text-muted">Country code <span class="small">(from the country)</span></label>
+            <input id="cm-country-code" class="form-control" value="@Model.CountryCode" readonly tabindex="-1" />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Input.CurrencyCode" class="form-label oms-req"></label>
+            <select asp-for="Input.CurrencyCode" class="form-select">
+                <option value="">(select a currency)</option>
+                @foreach (var c in Model.Currencies) { <option value="@c" selected="@(c == Model.Input.CurrencyCode)">@c</option> }
+            </select>
+            <span asp-validation-for="Input.CurrencyCode" class="text-danger small"></span>
+            <div class="form-text">Used app-wide for prices and amounts.</div>
+        </div>
+        @if (Model.Exists)
+        {
+        <div class="col-12">
+            <label for="cm-full-address" class="form-label text-muted">Full address <span class="small">(read-only)</span></label>
+            <div class="input-group oms-locked" title="Worked out by the database from the address fields">
+                <span class="input-group-text">@Html.Raw(NavIcons.Svg("lock"))</span>
+                <input id="cm-full-address" class="form-control" value="@Model.FullAddress" readonly tabindex="-1" />
+            </div>
+        </div>
+        }
+    </div>
+    <div class="d-flex align-items-center gap-3 mt-3">
+        <button class="btn btn-primary">Save</button>
+        @if (Model.Exists) { <span class="text-muted small">Last updated @Model.UpdatedOn.ToString("d MMM yyyy HH:mm")@(Model.UpdatedBy.Length > 0 ? " by " + Model.UpdatedBy : "")</span> }
+    </div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -23,7 +23,9 @@
             ("Suppliers", "/Suppliers", hasCo && Cu.HasModule(Modules.Suppliers), NavIcons.ForPage("/Suppliers")!) }),
         ("Admin", "shield", new() {
             ("Users", "/Admin/Users", Cu.CanManageUsers || Cu.IsSuperAdmin, NavIcons.ForPage("/Admin/Users")!), ("Roles", "/Admin/Roles", Cu.HasModule(Modules.Roles), NavIcons.ForPage("/Admin/Roles")!),
+            ("Company Master", "/Admin/CompanyMaster", Cu.IsSuperAdmin, NavIcons.ForPage("/Admin/CompanyMaster")!),
             ("Companies", "/Admin/Companies", Cu.IsSuperAdmin, NavIcons.ForPage("/Admin/Companies")!),
+            ("Countries", "/Admin/Countries", Cu.IsSuperAdmin, NavIcons.ForPage("/Admin/Countries")!),
             ("Units of measure", "/Admin/Uom", Cu.HasModule(Modules.Uom), NavIcons.ForPage("/Admin/Uom")!),
             ("Locations", "/Admin/Locations", Cu.HasModule(Modules.Locations), NavIcons.ForPage("/Admin/Locations")!), ("Bins", "/Admin/Bins", Cu.HasModule(Modules.Bins), NavIcons.ForPage("/Admin/Bins")!) }),
     };

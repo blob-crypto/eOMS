@@ -1,6 +1,6 @@
 @model OrderEditViewModel
 @using System.Text.Json
-@{ var cur = Model.Company.CurrencyCode; var so = Model.Order as SalesHeader; }   @* null on a draft *@
+@{ var cur = await MasterCompany.CurrencyAsync(); var so = Model.Order as SalesHeader; }   @* null on a draft *@
 <form method="post" data-so-form>
     <input type="hidden" asp-for="Creating" />
     <div asp-validation-summary="All" class="alert alert-danger py-2"></div>

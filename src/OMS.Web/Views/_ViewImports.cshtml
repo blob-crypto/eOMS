@@ -3,5 +3,7 @@
 @using OMS.Web.ViewModels
 @using Microsoft.AspNetCore.Identity
 @using OMS.Web.Services
+@* The app-wide currency code comes from tblCompanyMaster: var cur = await MasterCompany.CurrencyAsync(); *@
+@inject CompanyMasterStore MasterCompany
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @addTagHelper *, OMS.Web

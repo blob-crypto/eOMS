@@ -1,5 +1,5 @@
 @model ItemEditViewModel
-@{ ViewData["Title"] = Model.Creating ? "New item" : "Edit item"; var cur = Model.Company.CurrencyCode; }
+@{ ViewData["Title"] = Model.Creating ? "New item" : "Edit item"; var cur = await MasterCompany.CurrencyAsync(); }
 <h1 class="h4 mb-1">@ViewData["Title"]</h1>
 <div class="text-muted small mb-3">@Model.Company.Name@if (Model.UpdatedOn != null) { <text> · Last updated @Model.UpdatedOn.Value.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(Model.UpdatedBy) ? " by " + Model.UpdatedBy : "")</text> }</div>
 <form method="post" enctype="multipart/form-data">

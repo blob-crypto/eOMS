@@ -1,0 +1,28 @@
+@model CountryEditViewModel
+@{ ViewData["Title"] = Model.Creating ? "New country" : "Edit country"; }
+<h1 class="h4 mb-3">@ViewData["Title"]</h1>
+<form method="post" class="oms-card p-4" style="max-width:620px">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    @if (Model.Creating) { <partial name="_RequiredNote" /> }
+    <input type="hidden" asp-for="Creating" />
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="Input.Country" class="form-label @(Model.Creating ? "oms-req" : null)"></label>
+            @if (Model.Creating) { <input asp-for="Input.Country" class="form-control" /> } else { <input asp-for="Input.Country" class="form-control" readonly /> }
+            <span asp-validation-for="Input.Country" class="text-danger small"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="Input.CountryCode" class="form-label @(Model.Creating ? "oms-req" : null)"></label>
+            @if (Model.Creating) { <input asp-for="Input.CountryCode" class="form-control text-uppercase" maxlength="2" /> } else { <input asp-for="Input.CountryCode" class="form-control" readonly /> }
+            <span asp-validation-for="Input.CountryCode" class="text-danger small"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="Input.CurrencyCode" class="form-label"></label>
+            <input asp-for="Input.CurrencyCode" class="form-control text-uppercase" maxlength="3" />
+            <span asp-validation-for="Input.CurrencyCode" class="text-danger small"></span>
+        </div>
+        @if (!Model.Creating) { <div class="col-12 form-text mt-1">The country name and code cannot be changed after creation.</div> }
+    </div>
+    <div class="d-flex gap-2 mt-3"><button class="btn btn-primary">Save</button><a asp-action="Index" class="btn btn-outline-secondary">Cancel</a></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
