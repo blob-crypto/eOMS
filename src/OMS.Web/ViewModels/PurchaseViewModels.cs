@@ -11,6 +11,8 @@ namespace OMS.Web.ViewModels;
 
 public class PurchaseOrderIndexViewModel
 {
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
     public record Row(string DocumentNo, DateTime OrderDate, DateTime ExpectedDate, string? SupplierName, string? ExternalDocumentNo, string LocationId,
         string Status, int Lines, int Qty);
 
@@ -25,6 +27,8 @@ public class PurchaseOrderIndexViewModel
 
 public class DraftPurchaseOrderIndexViewModel
 {
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
     public record Row(string DocumentNo, string PurchaseDocumentNo, DateTime OrderDate, string? SupplierName, string? ExternalDocumentNo, string LocationId,
         string Status, int Lines, int Qty);
 

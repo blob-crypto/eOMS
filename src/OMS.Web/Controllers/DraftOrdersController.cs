@@ -40,7 +40,7 @@ public class DraftOrdersController(AppDbContext db, CurrentUserContext cu, Inven
         Db.SalesHeaderDrafts.Where(h => h.CompanyId == companyId && h.DocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.DocumentNo);
 
     [HttpGet(""), HttpGet("Index", Order = 1)]
-    public async Task<IActionResult> Index(string? q, string? webStore, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    public async Task<IActionResult> Index(string? q, string? webStore, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         await Cu.LoadAsync();
         var vm = new DraftOrderIndexViewModel { Company = Cu.CurrentCompany!, Q = q, WebStore = webStore };
@@ -48,10 +48,17 @@ public class DraftOrdersController(AppDbContext db, CurrentUserContext cu, Inven
         var cid = vm.Company.CompanyId;
         vm.WebStoreOptions = await Db.CompanyWebStores.AsNoTracking().Where(w => w.CompanyId == cid && w.Portal == WebStorePortals.Offline).OrderBy(w => w.WebStoreId).ToListAsync();
         var query = Db.SalesHeaderDrafts.AsNoTracking().Where(h => h.CompanyId == cid);
+        var sorts = new SortMap<SalesHeaderDraft>("date", true)
+            .Add("documentno", h => h.DocumentNo).Add("salesdocumentno", h => h.SalesDocumentNo).Add("date", h => h.OrderDate)
+            .Add("webstore", h => h.WebStoreId).Add("customer", h => h.CustomerName).Add("lines", h => h.Lines.Count)
+            .Add("qty", h => h.Lines.Sum(l => (int?)l.Quantity) ?? 0).Add("amount", h => h.Lines.Sum(l => (decimal?)l.TotalPrice) ?? 0m)
+            .Add("status", h => h.Status)
+            .TieBreak(h => h.DocumentNo);
+        vm.Sort = sorts.Resolve(sort, dir);
         if (!string.IsNullOrWhiteSpace(q))
             query = query.Where(h => h.DocumentNo.Contains(q) || h.ExternalOrderNo!.Contains(q) || h.CustomerName!.Contains(q));
         if (!string.IsNullOrEmpty(webStore)) query = query.Where(h => h.WebStoreId == webStore);
-        (vm.Items, vm.Pager) = await query.OrderByDescending(h => h.OrderDate).ThenByDescending(h => h.DocumentNo)
+        (vm.Items, vm.Pager) = await sorts.Apply(query, vm.Sort)
             .Select(h => new DraftOrderIndexViewModel.Row(h.DocumentNo, h.OrderDate, h.WebStoreId, h.ExternalOrderNo, h.CustomerName, h.Status, h.SalesDocumentNo,
                 h.Lines.Count, h.Lines.Sum(l => (int?)l.Quantity) ?? 0, h.Lines.Sum(l => (decimal?)l.TotalPrice) ?? 0m))
             .ToPagedAsync(pageNo, pageSize);

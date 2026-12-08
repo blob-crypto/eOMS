@@ -13,12 +13,17 @@ namespace OMS.Web.Areas.Admin.Controllers;
 public class CompaniesController(AppDbContext db, CurrentUserContext cu) : OmsController
 {
     [HttpGet(""), HttpGet("Index", Order = 1)]
-    public async Task<IActionResult> Index(string? q, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    public async Task<IActionResult> Index(string? q, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         var vm = new CompanyIndexViewModel { Q = q };
+        var sorts = new SortMap<Models.Company>("name", false)
+            .Add("companyid", c => c.CompanyId).Add("name", c => c.Name).Add("email", c => c.Email).Add("currency", c => c.CurrencyCode)
+            .Add("status", c => c.IsActive)
+            .TieBreak(c => c.CompanyId);
+        vm.Sort = sorts.Resolve(sort, dir);
         var query = db.Companies.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(q)) query = query.Where(c => c.CompanyId.Contains(q) || c.Name.Contains(q));
-        (vm.Items, vm.Pager) = await query.OrderBy(c => c.Name).ToPagedAsync(pageNo, pageSize);
+        (vm.Items, vm.Pager) = await sorts.Apply(query, vm.Sort).ToPagedAsync(pageNo, pageSize);
         return View(vm);
     }
 

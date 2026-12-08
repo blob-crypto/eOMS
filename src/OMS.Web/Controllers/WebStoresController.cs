@@ -16,7 +16,7 @@ public class WebStoresController(AppDbContext db, CurrentUserContext cu) : OmsCo
     static readonly Regex IdRx = new("^[A-Z0-9._-]{1,50}$");
 
     [HttpGet(""), HttpGet("Index", Order = 1)]
-    public async Task<IActionResult> Index(string? q, string? store, string? portal, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    public async Task<IActionResult> Index(string? q, string? store, string? portal, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         await cu.LoadAsync();
         var vm = new WebStoreIndexViewModel { Company = cu.CurrentCompany!, Q = q, Store = store, Portal = portal };
@@ -24,10 +24,14 @@ public class WebStoresController(AppDbContext db, CurrentUserContext cu) : OmsCo
         var cid = vm.Company.CompanyId;
         vm.StoreOptions = await db.CompanyStores.AsNoTracking().Where(s => s.CompanyId == cid).OrderBy(s => s.StoreId).ToListAsync();
         var query = db.CompanyWebStores.AsNoTracking().Where(w => w.CompanyId == cid);
+        var sorts = new SortMap<CompanyWebStore>("store", false)
+            .Add("webstoreid", w => w.WebStoreId).Add("store", w => w.StoreId).Add("portal", w => w.Portal).Add("updated", w => w.UpdatedOn)
+            .TieBreak(w => w.WebStoreId);
+        vm.Sort = sorts.Resolve(sort, dir);
         if (!string.IsNullOrWhiteSpace(q)) query = query.Where(w => w.WebStoreId.Contains(q));
         if (!string.IsNullOrEmpty(store)) query = query.Where(w => w.StoreId == store);
         if (!string.IsNullOrEmpty(portal)) query = query.Where(w => w.Portal == portal);
-        (vm.Items, vm.Pager) = await query.OrderBy(w => w.StoreId).ThenBy(w => w.WebStoreId).ToPagedAsync(pageNo, pageSize);
+        (vm.Items, vm.Pager) = await sorts.Apply(query, vm.Sort).ToPagedAsync(pageNo, pageSize);
         return View(vm);
     }
 

@@ -14,6 +14,7 @@
         </select>
     </div>
     <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Filter</button></div>
+    <partial name="_SortKeep" />
 </form>
 <form method="post" asp-action="Run" asp-all-route-data="keep" data-confirm="Run the selected action on the ticked orders?">
 <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
@@ -28,7 +29,22 @@
 </div>
 <div class="oms-card oms-grid-scroll">
 <table class="table table-hover mb-0 align-middle">
-    <thead><tr><th style="width:1%"><input type="checkbox" class="form-check-input" data-check-all="selected" aria-label="Select all orders on this page" autocomplete="off" /></th><th>Document No</th><th>Order Date</th><th>Document Date</th><th>External Document No</th><th>Web Store</th><th>Customer</th><th>Country</th><th>Carrier Name</th><th>Package Tracking No</th><th>MarketPlace Status</th><th>Status</th><th></th></tr></thead>
+    @{ var sortBy = Model.Sort; }
+    <thead><tr>
+        <th style="width:1%"><input type="checkbox" class="form-check-input" data-check-all="selected" aria-label="Select all orders on this page" autocomplete="off" /></th>
+        <partial name="_SortHeader" model='new SortHeader("documentno", "Document No", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("date", "Order Date", sortBy, null, true)' />
+        <partial name="_SortHeader" model='new SortHeader("documentdate", "Document Date", sortBy, null, true)' />
+        <partial name="_SortHeader" model='new SortHeader("external", "External Document No", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("webstore", "Web Store", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("customer", "Customer", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("country", "Country", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("carrier", "Carrier Name", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("tracking", "Package Tracking No", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("mpstatus", "MarketPlace Status", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("status", "Status", sortBy)' />
+        <th></th>
+    </tr></thead>
     <tbody>
     @foreach (var o in Model.Items)
     {

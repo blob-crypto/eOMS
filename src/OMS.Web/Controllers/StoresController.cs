@@ -16,15 +16,19 @@ public class StoresController(AppDbContext db, CurrentUserContext cu) : OmsContr
     static readonly Regex IdRx = new("^[A-Z0-9._-]{1,50}$");
 
     [HttpGet(""), HttpGet("Index", Order = 1)]
-    public async Task<IActionResult> Index(string? q, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    public async Task<IActionResult> Index(string? q, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         await cu.LoadAsync();
         var vm = new StoreIndexViewModel { Company = cu.CurrentCompany!, Q = q };
         (vm.Message, vm.IsError) = TakeFlash();
         var cid = vm.Company.CompanyId;
         var query = db.CompanyStores.AsNoTracking().Where(s => s.CompanyId == cid);
+        var sorts = new SortMap<CompanyStore>("storeid", false)
+            .Add("storeid", s => s.StoreId).Add("name", s => s.StoreName).Add("updated", s => s.UpdatedOn)
+            .TieBreak(s => s.StoreId);
+        vm.Sort = sorts.Resolve(sort, dir);
         if (!string.IsNullOrWhiteSpace(q)) query = query.Where(s => s.StoreId.Contains(q) || s.StoreName!.Contains(q));
-        var (stores, pager) = await query.OrderBy(s => s.StoreId).ToPagedAsync(pageNo, pageSize);
+        var (stores, pager) = await sorts.Apply(query, vm.Sort).ToPagedAsync(pageNo, pageSize);
         vm.Pager = pager;
         var ids = stores.Select(s => s.StoreId).ToList();
         var links = await db.LocationStores.AsNoTracking().Where(l => ids.Contains(l.StoreId)).OrderBy(l => l.LocationId).ToListAsync();

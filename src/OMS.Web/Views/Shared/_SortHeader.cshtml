@@ -1,0 +1,12 @@
+@model SortHeader
+@{
+    // Same query string (filters, page size), new sort; back to page 1.
+    var active = string.Equals(Model.Current.Key, Model.Key, StringComparison.OrdinalIgnoreCase);
+    var desc = active ? !Model.Current.Desc : Model.FirstDesc;
+    var query = Context.Request.Query.Where(x => x.Key is not ("sort" or "dir" or "pageNo"))
+        .ToDictionary(x => x.Key, x => (string?)x.Value.ToString());
+    query["sort"] = Model.Key;
+    query["dir"] = desc ? "desc" : "asc";
+    var url = Context.Request.Path + QueryString.Create(query);
+}
+<th class="@Model.CssClass text-nowrap" aria-sort="@(active ? (Model.Current.Desc ? "descending" : "ascending") : "none")"><a href="@url" class="oms-sort@(active ? " active" : "")" title="Sort by @Model.Label">@Model.Label<span class="oms-sort-arrow" aria-hidden="true">@(active ? (Model.Current.Desc ? "▼" : "▲") : "↕")</span></a></th>

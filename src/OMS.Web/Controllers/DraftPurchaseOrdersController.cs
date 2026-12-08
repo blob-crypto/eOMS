@@ -37,17 +37,23 @@ public class DraftPurchaseOrdersController(AppDbContext db, CurrentUserContext c
         Db.PurchaseHeaderDrafts.Where(h => h.CompanyId == companyId && h.DocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.DocumentNo);
 
     [HttpGet(""), HttpGet("Index", Order = 1)]
-    public async Task<IActionResult> Index(string? q, string? status, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    public async Task<IActionResult> Index(string? q, string? status, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         await Cu.LoadAsync();
         var vm = new DraftPurchaseOrderIndexViewModel { Company = Cu.CurrentCompany!, Q = q, Status = status };
         (vm.Message, vm.IsError) = TakeFlash();
         var cid = vm.Company.CompanyId;
         var query = Db.PurchaseHeaderDrafts.AsNoTracking().Where(h => h.CompanyId == cid);
+        var sorts = new SortMap<PurchaseHeaderDraft>("date", true)
+            .Add("documentno", h => h.DocumentNo).Add("purchasedocumentno", h => h.PurchaseDocumentNo).Add("date", h => h.OrderDate)
+            .Add("supplier", h => h.SupplierName).Add("location", h => h.LocationId).Add("lines", h => h.Lines.Count)
+            .Add("qty", h => h.Lines.Sum(l => (int?)l.Quantity) ?? 0).Add("status", h => h.Status)
+            .TieBreak(h => h.DocumentNo);
+        vm.Sort = sorts.Resolve(sort, dir);
         if (!string.IsNullOrWhiteSpace(q))
             query = query.Where(h => h.DocumentNo.Contains(q) || h.ExternalDocumentNo!.Contains(q) || h.SupplierName!.Contains(q));
         if (!string.IsNullOrEmpty(status)) query = query.Where(h => h.Status == status);
-        (vm.Items, vm.Pager) = await query.OrderByDescending(h => h.OrderDate).ThenByDescending(h => h.DocumentNo)
+        (vm.Items, vm.Pager) = await sorts.Apply(query, vm.Sort)
             .Select(h => new DraftPurchaseOrderIndexViewModel.Row(h.DocumentNo, h.PurchaseDocumentNo, h.OrderDate, h.SupplierName, h.ExternalDocumentNo, h.LocationId, h.Status,
                 h.Lines.Count, h.Lines.Sum(l => (int?)l.Quantity) ?? 0))
             .ToPagedAsync(pageNo, pageSize);

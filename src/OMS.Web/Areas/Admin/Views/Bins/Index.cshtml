@@ -21,10 +21,18 @@
         </select>
     </div>
     <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Filter</button></div>
+    <partial name="_SortKeep" />
 </form>
 <div class="oms-card">
 <table class="table table-hover mb-0 align-middle">
-    <thead><tr><th>Location</th><th>Bin code</th><th>Description</th><th>Active Bin</th><th></th></tr></thead>
+    @{ var sortBy = Model.Sort; }
+    <thead><tr>
+        <partial name="_SortHeader" model='new SortHeader("location", "Location", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("bincode", "Bin code", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("description", "Description", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("active", "Active Bin", sortBy)' />
+        <th></th>
+    </tr></thead>
     <tbody>
     @foreach (var b in Model.Items)
     {

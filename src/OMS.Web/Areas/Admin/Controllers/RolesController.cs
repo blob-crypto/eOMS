@@ -13,13 +13,18 @@ namespace OMS.Web.Areas.Admin.Controllers;
 public class RolesController(AppDbContext db) : OmsController
 {
     [HttpGet(""), HttpGet("Index", Order = 1)]
-    public async Task<IActionResult> Index(string? q, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    public async Task<IActionResult> Index(string? q, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         var vm = new RoleIndexViewModel { Q = q };
+        var sorts = new SortMap<AppRole>("role", false)
+            .Add("role", r => r.Id).Add("description", r => r.Description).Add("modules", r => r.Modules.Count)
+            .Add("users", r => db.Users.Count(u => u.RoleId == r.Id))
+            .TieBreak(r => r.Id);
+        vm.Sort = sorts.Resolve(sort, dir);
         (vm.Message, vm.IsError) = TakeFlash();
         var query = db.Roles.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(q)) query = query.Where(r => r.Id.Contains(q) || (r.Description != null && r.Description.Contains(q)));
-        var (roles, pager) = await query.Include(r => r.Modules).ThenInclude(m => m.Module).OrderBy(r => r.Id).ToPagedAsync(pageNo, pageSize);
+        var (roles, pager) = await sorts.Apply(query.Include(r => r.Modules).ThenInclude(m => m.Module), vm.Sort).ToPagedAsync(pageNo, pageSize);
         vm.Pager = pager;
         var counts = await db.Users.AsNoTracking().Where(u => u.RoleId != null).GroupBy(u => u.RoleId!).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N);
         vm.Items = roles.Select(r => new RoleIndexViewModel.Row(r.Id, r.Name!, r.Description,

@@ -16,14 +16,19 @@ public class LocationsController(AppDbContext db) : OmsController
     static readonly Regex CodeRx = new("^[A-Z0-9._-]{1,50}$");
 
     [HttpGet(""), HttpGet("Index", Order = 1)]
-    public async Task<IActionResult> Index(string? q, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    public async Task<IActionResult> Index(string? q, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         var vm = new LocationIndexViewModel { Q = q };
+        var sorts = new SortMap<Location>("name", false)
+            .Add("locationid", l => l.LocationId).Add("name", l => l.LocationName).Add("description", l => l.Description)
+            .Add("bins", l => l.Bins.Count).Add("stores", l => db.LocationStores.Count(c => c.LocationId == l.LocationId))
+            .TieBreak(l => l.LocationId);
+        vm.Sort = sorts.Resolve(sort, dir);
         (vm.Message, vm.IsError) = TakeFlash();
         var query = db.Locations.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
             query = query.Where(l => l.LocationId.Contains(q) || l.LocationName.Contains(q) || (l.Description != null && l.Description.Contains(q)));
-        (vm.Items, vm.Pager) = await query.OrderBy(l => l.LocationName)
+        (vm.Items, vm.Pager) = await sorts.Apply(query, vm.Sort)
             .Select(l => new LocationIndexViewModel.Row(l.LocationId, l.LocationName, l.Description, l.Bins.Count, l.Bins.Count(b => b.IsActiveBin),
                 db.LocationStores.Count(c => c.LocationId == l.LocationId)))
             .ToPagedAsync(pageNo, pageSize);

@@ -16,12 +16,12 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
     private const int MaxMessages = 30;
 
     [HttpGet(""), HttpGet("Index", Order = 1)]
-    public async Task<IActionResult> Index(string? q, string? webStore, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    public async Task<IActionResult> Index(string? q, string? webStore, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         await cu.LoadAsync();
-        var vm = new SOOverviewViewModel { Company = cu.CurrentCompany!, Q = q, WebStore = webStore,
+        var vm = new SOOverviewViewModel { Company = cu.CurrentCompany!, Q = q, WebStore = webStore, Sort = SalesOrderList.Sort(sort, dir),
             Message = TempData["Message"] as string, Errors = TempData["Errors"] as string[] };
-        (vm.Items, vm.Pager, vm.WebStoreOptions) = await SalesOrderList.LoadAsync(db, vm.Company.CompanyId, q, webStore, pageNo, pageSize, ["OPEN", "RELEASED"]);
+        (vm.Items, vm.Pager, vm.WebStoreOptions) = await SalesOrderList.LoadAsync(db, vm.Company.CompanyId, q, webStore, pageNo, pageSize, ["OPEN", "RELEASED"], vm.Sort);
         return View(vm);
     }
 

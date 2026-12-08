@@ -7,10 +7,19 @@
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search company ID or name" /></div>
     <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Search</button></div>
+    <partial name="_SortKeep" />
 </form>
 <div class="oms-card">
 <table class="table table-hover mb-0 align-middle">
-    <thead><tr><th>Company ID</th><th>Name</th><th>Email</th><th>Currency</th><th>Status</th><th></th></tr></thead>
+    @{ var sortBy = Model.Sort; }
+    <thead><tr>
+        <partial name="_SortHeader" model='new SortHeader("companyid", "Company ID", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("name", "Name", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("email", "Email", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("currency", "Currency", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("status", "Status", sortBy)' />
+        <th></th>
+    </tr></thead>
     <tbody>
     @foreach (var c in Model.Items)
     {

@@ -16,12 +16,19 @@ namespace OMS.Web.Areas.Admin.Controllers;
 public class UsersController(AppDbContext db, UserManager<ApplicationUser> um, CurrentUserContext cu) : OmsController
 {
     [HttpGet(""), HttpGet("Index", Order = 1)]
-    public async Task<IActionResult> Index(string? q, string? companyId, string? status, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    public async Task<IActionResult> Index(string? q, string? companyId, string? status, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         await cu.LoadAsync();
         var vm = new UserIndexViewModel { Q = q, CompanyId = companyId, Status = status, CurrentUserId = cu.User!.Id, IsSuperAdmin = cu.IsSuperAdmin, AdminCompanyIds = cu.AdminCompanyIds };
         (vm.Message, vm.IsError) = TakeFlash();
         var query = db.Users.AsNoTracking().AsQueryable();
+        // Type: Super Admin, then Company Admin, then User (ascending).
+        var sorts = new SortMap<ApplicationUser>("name", false)
+            .Add("userid", u => u.Id).Add("name", u => u.FullName)
+            .Add("type", u => u.IsSuperAdmin ? 0 : u.Companies.Any(c => c.IsCompanyAdmin) ? 1 : 2)
+            .Add("role", u => u.RoleId).Add("status", u => u.IsActive)
+            .TieBreak(u => u.Id);
+        vm.Sort = sorts.Resolve(sort, dir);
         if (cu.IsSuperAdmin)
             vm.CompanyOptions = await db.Companies.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
         else
@@ -35,8 +42,7 @@ public class UsersController(AppDbContext db, UserManager<ApplicationUser> um, C
         if (status == "active") query = query.Where(u => u.IsActive);
         if (status == "inactive") query = query.Where(u => !u.IsActive);
 
-        (vm.Items, vm.Pager) = await query.Include(u => u.Companies).ThenInclude(c => c.Company)
-            .OrderBy(u => u.FullName).ToPagedAsync(pageNo, pageSize);
+        (vm.Items, vm.Pager) = await sorts.Apply(query.Include(u => u.Companies).ThenInclude(c => c.Company), vm.Sort).ToPagedAsync(pageNo, pageSize);
         return View(vm);
     }
 

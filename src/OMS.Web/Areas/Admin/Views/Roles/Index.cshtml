@@ -8,10 +8,18 @@
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search role name or description" /></div>
     <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Search</button></div>
+    <partial name="_SortKeep" />
 </form>
 <div class="oms-card">
 <table class="table table-hover mb-0 align-middle">
-    <thead><tr><th>Role</th><th>Description</th><th>Modules</th><th>Users</th><th></th></tr></thead>
+    @{ var sortBy = Model.Sort; }
+    <thead><tr>
+        <partial name="_SortHeader" model='new SortHeader("role", "Role", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("description", "Description", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("modules", "Modules", sortBy, null, true)' />
+        <partial name="_SortHeader" model='new SortHeader("users", "Users", sortBy, null, true)' />
+        <th></th>
+    </tr></thead>
     <tbody>
     @foreach (var r in Model.Items)
     {

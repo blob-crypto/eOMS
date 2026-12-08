@@ -15,19 +15,23 @@ public class ShipToController(AppDbContext db, CurrentUserContext cu) : OmsContr
     static readonly Regex IdRx = new("^[A-Z0-9._-]{1,50}$");
 
     [HttpGet(""), HttpGet("Index", Order = 1)]
-    public async Task<IActionResult> Index(string? q, string? country, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    public async Task<IActionResult> Index(string? q, string? country, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         await cu.LoadAsync();
         var vm = new ShipToIndexViewModel { Company = cu.CurrentCompany!, Q = q, Country = country };
         (vm.Message, vm.IsError) = TakeFlash();
         var cid = vm.Company.CompanyId;
         var query = db.ShipTos.AsNoTracking().Where(s => s.CompanyId == cid);
+        var sorts = new SortMap<Models.ShipTo>("id", false)
+            .Add("id", s => s.ShipToId).Add("name", s => s.Name).Add("contact", s => s.ContactPerson).Add("address", s => s.Address1)
+            .TieBreak(s => s.ShipToId);
+        vm.Sort = sorts.Resolve(sort, dir);
         vm.Countries = await query.Where(s => s.Country != "").Select(s => s.Country!).Distinct().OrderBy(c => c).ToListAsync();
         if (!string.IsNullOrWhiteSpace(q))
             query = query.Where(s => s.ShipToId.Contains(q) || s.Name.Contains(q) || s.ContactPerson!.Contains(q)
                 || s.Address1!.Contains(q) || s.Address2!.Contains(q) || s.City!.Contains(q) || s.State!.Contains(q) || s.PostalCode!.Contains(q));
         if (!string.IsNullOrEmpty(country)) query = query.Where(s => s.Country == country);
-        (vm.Items, vm.Pager) = await query.OrderBy(s => s.ShipToId)
+        (vm.Items, vm.Pager) = await sorts.Apply(query, vm.Sort)
             .Select(s => new ShipToIndexViewModel.Row(s.ShipToId, s.Name, s.ContactPerson, s.Phone, s.Email, s.Address1, s.Address2, s.City, s.State, s.PostalCode, s.Country))
             .ToPagedAsync(pageNo, pageSize);
         return View(vm);

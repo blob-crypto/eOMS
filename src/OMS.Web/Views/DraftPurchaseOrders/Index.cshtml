@@ -14,10 +14,22 @@
         </select>
     </div>
     <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Filter</button></div>
+    <partial name="_SortKeep" />
 </form>
 <div class="oms-card table-responsive">
 <table class="table table-hover mb-0 align-middle">
-    <thead><tr><th>Draft No</th><th>Purchase Document No</th><th>Date</th><th>Supplier</th><th>Location</th><th class="text-end">Lines</th><th class="text-end">Qty</th><th>Status</th><th></th></tr></thead>
+    @{ var sortBy = Model.Sort; }
+    <thead><tr>
+        <partial name="_SortHeader" model='new SortHeader("documentno", "Draft No", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("purchasedocumentno", "Purchase Document No", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("date", "Date", sortBy, null, true)' />
+        <partial name="_SortHeader" model='new SortHeader("supplier", "Supplier", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("location", "Location", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("lines", "Lines", sortBy, "text-end", true)' />
+        <partial name="_SortHeader" model='new SortHeader("qty", "Qty", sortBy, "text-end", true)' />
+        <partial name="_SortHeader" model='new SortHeader("status", "Status", sortBy)' />
+        <th></th>
+    </tr></thead>
     <tbody>
     @foreach (var o in Model.Items)
     {

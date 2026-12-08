@@ -1,0 +1,3 @@
+@* Inside a GET filter form: keeps the grid's current sort (?sort=&dir=) when the filter is applied. *@
+@{ var q = Context.Request.Query; }
+@if (!string.IsNullOrEmpty(q["sort"])) { <input type="hidden" name="sort" value="@q["sort"]" /><input type="hidden" name="dir" value="@q["dir"]" /> }

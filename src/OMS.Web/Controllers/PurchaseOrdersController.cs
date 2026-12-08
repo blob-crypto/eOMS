@@ -38,17 +38,23 @@ public class PurchaseOrdersController(AppDbContext db, CurrentUserContext cu, In
     protected override Task<string?> LastDocumentNoAsync(string companyId, string prefix) => DocumentNumbers.LastPurchaseOrderAsync(Db, companyId, prefix);
 
     [HttpGet(""), HttpGet("Index", Order = 1)]
-    public async Task<IActionResult> Index(string? q, string? status, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    public async Task<IActionResult> Index(string? q, string? status, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         await Cu.LoadAsync();
         var vm = new PurchaseOrderIndexViewModel { Company = Cu.CurrentCompany!, Q = q, Status = status };
         (vm.Message, vm.IsError) = TakeFlash();
         var cid = vm.Company.CompanyId;
         var query = Db.PurchaseHeaders.AsNoTracking().Where(h => h.CompanyId == cid);
+        var sorts = new SortMap<PurchaseHeader>("date", true)
+            .Add("documentno", h => h.DocumentNo).Add("expected", h => h.ExpectedDate).Add("date", h => h.OrderDate)
+            .Add("supplier", h => h.SupplierName).Add("location", h => h.LocationId).Add("lines", h => h.Lines.Count)
+            .Add("qty", h => h.Lines.Sum(l => (int?)l.Quantity) ?? 0).Add("status", h => h.Status)
+            .TieBreak(h => h.DocumentNo);
+        vm.Sort = sorts.Resolve(sort, dir);
         if (!string.IsNullOrWhiteSpace(q))
             query = query.Where(h => h.DocumentNo.Contains(q) || h.ExternalDocumentNo!.Contains(q) || h.SupplierName!.Contains(q));
         if (!string.IsNullOrEmpty(status)) query = query.Where(h => h.Status == status);
-        (vm.Items, vm.Pager) = await query.OrderByDescending(h => h.OrderDate).ThenByDescending(h => h.DocumentNo)
+        (vm.Items, vm.Pager) = await sorts.Apply(query, vm.Sort)
             .Select(h => new PurchaseOrderIndexViewModel.Row(h.DocumentNo, h.OrderDate, h.ExpectedDate, h.SupplierName, h.ExternalDocumentNo, h.LocationId, h.Status,
                 h.Lines.Count, h.Lines.Sum(l => (int?)l.Quantity) ?? 0))
             .ToPagedAsync(pageNo, pageSize);

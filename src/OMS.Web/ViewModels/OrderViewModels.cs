@@ -16,6 +16,7 @@ public class SalesOrderIndexViewModel
     public List<CompanyWebStore> WebStoreOptions { get; set; } = new();
     public string? Q { get; set; }
     public string? WebStore { get; set; }
+    public SortState Sort { get; set; } = SalesOrderList.Sort(null, null);
     public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
     public string? Message { get; set; }
     public bool IsError { get; set; }
@@ -23,6 +24,8 @@ public class SalesOrderIndexViewModel
 
 public class SOOverviewViewModel
 {
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
     public const string Release = "Release", ReOpen = "Re-Open";
     /// <summary>Bulk actions offered for the ticked orders. Only Release and Re-Open do something so far.</summary>
     public static readonly string[] Actions = [Release, ReOpen, "Generate Picklist", "RTS MarketPlace"];
@@ -54,6 +57,8 @@ public class SOScanViewModel
 
 public class DraftOrderIndexViewModel
 {
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
     public record Row(string DocumentNo, DateTime OrderDate, string WebStoreId, string? ExternalOrderNo, string? CustomerName, string Status,
         string SalesDocumentNo, int Lines, int Qty, decimal Amount);
 

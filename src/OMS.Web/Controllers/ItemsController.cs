@@ -23,12 +23,19 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
     const int MaxImageBytes = 2 * 1024 * 1024;
 
     [HttpGet(""), HttpGet("Index", Order = 1)]
-    public async Task<IActionResult> Index(string? q, string? category, string? status, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    public async Task<IActionResult> Index(string? q, string? category, string? status, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         await cu.LoadAsync();
         var vm = new ItemIndexViewModel { Company = cu.CurrentCompany!, Q = q, Category = category, Status = status };
         (vm.Message, vm.IsError) = TakeFlash();
         var cid = vm.Company.CompanyId;
+        var sorts = new SortMap<Item>("itemid", false)
+            .Add("itemid", i => i.ItemId).Add("name", i => i.Name).Add("description1", i => i.Description1).Add("description2", i => i.Description2)
+            .Add("category", i => i.Category)
+            .Add("available", i => db.RemainingQuantities.Where(r => r.CompanyId == i.CompanyId && r.ItemId == i.ItemId).Sum(r => (int?)r.Quantity) ?? 0)
+            .Add("expiry", i => i.IsExpiry).Add("status", i => i.IsActive)
+            .TieBreak(i => i.ItemId);
+        vm.Sort = sorts.Resolve(sort, dir);
         var query = db.Items.AsNoTracking().Where(i => i.CompanyId == cid);
         vm.Categories = await query.Where(i => i.Category != "").Select(i => i.Category!).Distinct().OrderBy(c => c).ToListAsync();
         if (!string.IsNullOrWhiteSpace(q))
@@ -37,7 +44,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         if (status == "active") query = query.Where(i => i.IsActive);
         if (status == "inactive") query = query.Where(i => !i.IsActive);
 
-        (vm.Items, vm.Pager) = await query.OrderBy(i => i.ItemId)
+        (vm.Items, vm.Pager) = await sorts.Apply(query, vm.Sort)
             .Select(i => new ItemIndexViewModel.Row(i.ItemId, i.Name, i.Brand, i.Category, i.Description1, i.Description2, i.IsExpiry,
                 i.IsActive, i.ImagePath != null && i.ImagePath != "", i.UpdatedOn)).ToPagedAsync(pageNo, pageSize);
 

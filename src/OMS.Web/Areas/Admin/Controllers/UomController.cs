@@ -14,16 +14,22 @@ namespace OMS.Web.Areas.Admin.Controllers;
 public class UomController(AppDbContext db, CurrentUserContext cu) : OmsController
 {
     [HttpGet(""), HttpGet("Index", Order = 1)]
-    public async Task<IActionResult> Index(string? q, string? status, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    public async Task<IActionResult> Index(string? q, string? status, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         var vm = new UomIndexViewModel { Q = q, Status = status };
+        // "Items" counts the items using the unit as base unit plus the item conversions using it, as the grid shows.
+        var sorts = new SortMap<UnitOfMeasure>("uom", false)
+            .Add("uom", u => u.UOM).Add("description", u => u.Description)
+            .Add("items", u => db.Items.Count(i => i.UOM == u.UOM) + db.ItemUoms.Count(c => c.UOM == u.UOM)).Add("status", u => u.IsActive)
+            .TieBreak(u => u.UOM);
+        vm.Sort = sorts.Resolve(sort, dir);
         (vm.Message, vm.IsError) = TakeFlash();
         var counts = (await db.Items.AsNoTracking().Select(i => i.UOM).Concat(db.ItemUoms.AsNoTracking().Select(c => c.UOM)).ToListAsync()).GroupBy(u => u).ToDictionary(g => g.Key, g => g.Count());
         var query = db.Uoms.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(q)) query = query.Where(u => u.UOM.Contains(q) || (u.Description != null && u.Description.Contains(q)));
         if (status == "active") query = query.Where(u => u.IsActive);
         if (status == "inactive") query = query.Where(u => !u.IsActive);
-        var (list, pager) = await query.OrderBy(u => u.UOM).ToPagedAsync(pageNo, pageSize);
+        var (list, pager) = await sorts.Apply(query, vm.Sort).ToPagedAsync(pageNo, pageSize);
         vm.Pager = pager;
         vm.Items = list.Select(u => new UomIndexViewModel.Row(u.UOM, u.Description, u.IsActive, counts.GetValueOrDefault(u.UOM))).ToList();
         return View(vm);

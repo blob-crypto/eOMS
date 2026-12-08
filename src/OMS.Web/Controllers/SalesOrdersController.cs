@@ -36,12 +36,12 @@ public class SalesOrdersController(AppDbContext db, CurrentUserContext cu, Inven
     protected override Task<string?> LastDocumentNoAsync(string companyId, string prefix) => DocumentNumbers.LastSalesOrderAsync(Db, companyId, prefix);
 
     [HttpGet(""), HttpGet("Index", Order = 1)]
-    public async Task<IActionResult> Index(string? q, string? webStore, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    public async Task<IActionResult> Index(string? q, string? webStore, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         await Cu.LoadAsync();
-        var vm = new SalesOrderIndexViewModel { Company = Cu.CurrentCompany!, Q = q, WebStore = webStore };
+        var vm = new SalesOrderIndexViewModel { Company = Cu.CurrentCompany!, Q = q, WebStore = webStore, Sort = SalesOrderList.Sort(sort, dir) };
         (vm.Message, vm.IsError) = TakeFlash();
-        (vm.Items, vm.Pager, vm.WebStoreOptions) = await SalesOrderList.LoadAsync(Db, vm.Company.CompanyId, q, webStore, pageNo, pageSize);
+        (vm.Items, vm.Pager, vm.WebStoreOptions) = await SalesOrderList.LoadAsync(Db, vm.Company.CompanyId, q, webStore, pageNo, pageSize, sort: vm.Sort);
         return View(vm);
     }
 

@@ -11,6 +11,8 @@ namespace OMS.Web.ViewModels;
 
 public class CompanyIndexViewModel
 {
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
     public List<Company> Items { get; set; } = new();
     public string? Q { get; set; }
     public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
@@ -25,6 +27,8 @@ public class CompanyEditViewModel
 
 public class RoleIndexViewModel
 {
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
     public record Row(string Id, string Name, string? Description, List<string> Modules, int UserCount);
     public List<Row> Items { get; set; } = new();
     public string? Message { get; set; }
@@ -50,6 +54,8 @@ public class RoleEditViewModel
 
 public class UomIndexViewModel
 {
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
     public record Row(string UOM, string? Description, bool IsActive, int ItemCount);
     public List<Row> Items { get; set; } = new();
     public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
@@ -74,6 +80,8 @@ public class UomEditViewModel
 
 public class LocationIndexViewModel
 {
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
     public record Row(string LocationId, string LocationName, string? Description, int Bins, int ActiveBins, int Stores);
     public List<Row> Items { get; set; } = new();
     public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
@@ -97,6 +105,8 @@ public class LocationEditViewModel
 
 public class BinIndexViewModel
 {
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
     public record Row(string LocationId, string LocationName, string BinCode, string Description, bool IsActiveBin);
     public List<Row> Items { get; set; } = new();
     public List<Location> LocationOptions { get; set; } = new();
@@ -137,6 +147,8 @@ public class BinImportViewModel
 
 public class UserIndexViewModel
 {
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
     public List<ApplicationUser> Items { get; set; } = new();
     public List<Company> CompanyOptions { get; set; } = new();
     public string? Q { get; set; }

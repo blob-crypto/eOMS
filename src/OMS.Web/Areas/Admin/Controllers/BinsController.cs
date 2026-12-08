@@ -21,9 +21,13 @@ public class BinsController(AppDbContext db, IDataProtectionProvider dp) : OmsCo
     static readonly Regex CodeRx = new("^[A-Z0-9._-]{1,50}$");
 
     [HttpGet(""), HttpGet("Index", Order = 1)]
-    public async Task<IActionResult> Index(string? q, string? location, string? status, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    public async Task<IActionResult> Index(string? q, string? location, string? status, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         var vm = new BinIndexViewModel { Q = q, Location = location, Status = status };
+        var sorts = new SortMap<LocationBin>("location", false)
+            .Add("location", b => b.LocationId).Add("bincode", b => b.BinCode).Add("description", b => b.Description).Add("active", b => b.IsActiveBin)
+            .TieBreak(b => b.LocationId + "|" + b.BinCode);
+        vm.Sort = sorts.Resolve(sort, dir);
         (vm.Message, vm.IsError) = TakeFlash();
         vm.LocationOptions = await db.Locations.AsNoTracking().OrderBy(l => l.LocationName).ToListAsync();
         var query = db.LocationBins.AsNoTracking().AsQueryable();
@@ -31,7 +35,7 @@ public class BinsController(AppDbContext db, IDataProtectionProvider dp) : OmsCo
         if (!string.IsNullOrEmpty(location)) query = query.Where(b => b.LocationId == location);
         if (status == "active") query = query.Where(b => b.IsActiveBin);
         if (status == "inactive") query = query.Where(b => !b.IsActiveBin);
-        (vm.Items, vm.Pager) = await query.OrderBy(b => b.LocationId).ThenBy(b => b.BinCode)
+        (vm.Items, vm.Pager) = await sorts.Apply(query, vm.Sort)
             .Select(b => new BinIndexViewModel.Row(b.LocationId, db.Locations.Where(l => l.LocationId == b.LocationId).Select(l => l.LocationName).FirstOrDefault() ?? "",
                 b.BinCode, b.Description, b.IsActiveBin))
             .ToPagedAsync(pageNo, pageSize);

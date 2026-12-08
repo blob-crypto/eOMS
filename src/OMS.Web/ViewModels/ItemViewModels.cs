@@ -10,6 +10,8 @@ namespace OMS.Web.ViewModels;
 
 public class ItemIndexViewModel
 {
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
     // Row projection: never loads the image bytes.
     public record Row(string ItemId, string Name, string? Brand, string? Category, string? Description1, string? Description2,
         bool IsExpiry, bool IsActive, bool HasImage, DateTime UpdatedOn, int Available = 0);

@@ -11,6 +11,8 @@ namespace OMS.Web.ViewModels;
 
 public class ShipToIndexViewModel
 {
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
     public record Row(string ShipToId, string Name, string? ContactPerson, string? Phone, string? Email,
         string? Address1, string? Address2, string? City, string? State, string? PostalCode, string? Country);
 
@@ -52,6 +54,8 @@ public class ShipToEditViewModel
 
 public class SupplierIndexViewModel
 {
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
     public record Row(string SupplierId, string Name, string? ContactPerson, string? Phone, string? Email,
         string? Address1, string? Address2, string? City, string? State, string? PostalCode, string? Country);
 
@@ -93,6 +97,8 @@ public class SupplierEditViewModel
 
 public class StoreIndexViewModel
 {
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
     public record Row(CompanyStore Store, string Locations);
     public Company Company { get; set; } = null!;
     public List<Row> Items { get; set; } = new();
@@ -121,6 +127,8 @@ public class StoreEditViewModel
 
 public class WebStoreIndexViewModel
 {
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
     public Company Company { get; set; } = null!;
     public List<CompanyWebStore> Items { get; set; } = new();
     public List<CompanyStore> StoreOptions { get; set; } = new();
