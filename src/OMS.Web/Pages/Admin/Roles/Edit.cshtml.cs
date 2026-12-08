@@ -34,6 +34,7 @@ public class EditModel(AppDbContext db) : PageModel
         {
             var r = await db.Roles.AsNoTracking().Include(x => x.Modules).FirstOrDefaultAsync(x => x.Id == id);
             if (r == null) return NotFound();
+            if (r.Id == AppRole.SuperAdminRole) return RedirectToPage("Index");
             RoleId = r.Id;
             Input = new InputModel { Name = r.Name!, Description = r.Description };
             selected = r.Modules.Select(m => m.ModuleId).ToHashSet();
@@ -44,6 +45,7 @@ public class EditModel(AppDbContext db) : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
+        if (RoleId == AppRole.SuperAdminRole) return RedirectToPage("Index");   // built in
         // The role name is the key: it can be set only when the role is created.
         var name = IsNew ? Input.Name.Trim() : RoleId!;
         if (await db.Roles.AnyAsync(r => r.Id == name && r.Id != RoleId))

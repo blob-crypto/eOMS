@@ -18,19 +18,20 @@
 </form>
 <div class="oms-card table-responsive">
 <table class="table table-hover mb-0 align-middle">
-    <thead><tr><th>Draft No</th><th>Date</th><th>Web Store</th><th>Customer</th><th class="text-end">Lines</th><th class="text-end">Qty</th><th class="text-end">Amount (@cur)</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th>Draft No</th><th>Sales Document No</th><th>Date</th><th>Web Store</th><th>Customer</th><th class="text-end">Lines</th><th class="text-end">Qty</th><th class="text-end">Amount (@cur)</th><th>Status</th><th></th></tr></thead>
     <tbody>
     @foreach (var o in Model.Items)
     {
         <tr>
             <td class="fw-semibold"><a asp-page="View" asp-route-id="@o.DocumentNo" class="text-decoration-none">@o.DocumentNo</a>@if (!string.IsNullOrEmpty(o.ExternalOrderNo)) { <div class="text-muted small">@o.ExternalOrderNo</div> }</td>
+            <td class="text-nowrap">@(o.SalesDocumentNo == "" ? "-" : o.SalesDocumentNo)</td>
             <td>@o.OrderDate.ToString("d MMM yyyy")</td>
             <td>@o.WebStoreId</td>
             <td>@o.CustomerName</td>
             <td class="text-end">@o.Lines</td>
             <td class="text-end">@o.Qty.ToString("N0")</td>
             <td class="text-end">@o.Amount.ToString("N2")</td>
-            <td><span class="badge @(o.Status == "OPEN" ? "text-bg-success" : "text-bg-secondary")">@o.Status</span>@if (o.SalesDocumentNo != "") { <div class="small text-muted">@o.SalesDocumentNo</div> }</td>
+            <td><span class="badge @(o.Status == "OPEN" ? "text-bg-success" : "text-bg-secondary")">@o.Status</span></td>
             <td class="text-end text-nowrap">
                 <a asp-page="View" asp-route-id="@o.DocumentNo" class="btn btn-sm btn-outline-primary">View</a>
                 @if (o.Status == "OPEN")
@@ -46,7 +47,7 @@
             </td>
         </tr>
     }
-    @if (!Model.Items.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">No draft sales orders found.</td></tr> }
+    @if (!Model.Items.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">No draft sales orders found.</td></tr> }
     </tbody>
 </table>
 </div>

@@ -22,10 +22,13 @@
             <td>@string.Join(", ", r.Modules)</td>
             <td>@r.UserCount</td>
             <td class="text-end text-nowrap">
+                @if (r.Id == OMS.Web.Models.AppRole.SuperAdminRole) { <span class="text-muted small">Built in</span> }
+                else {
                 <a asp-page="Edit" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">Edit</a>
                 <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id" class="d-inline" data-confirm="Delete this role?">
                     <button class="btn btn-sm btn-outline-danger" disabled="@(r.UserCount > 0)" title="@(r.UserCount > 0 ? "Remove it from its users first" : "Delete")">Delete</button>
                 </form>
+                }
             </td>
         </tr>
     }

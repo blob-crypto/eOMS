@@ -39,10 +39,10 @@ public class EditModel(AppDbContext db, UserManager<ApplicationUser> um, Current
             ? await db.Companies.AsNoTracking().OrderBy(c => c.Name).ToListAsync()
             : await db.Companies.AsNoTracking().Where(c => cu.AdminCompanyIds.Contains(c.CompanyId)).OrderBy(c => c.Name).ToListAsync();
 
-    // Roles this admin may grant: Super Admin any; Company Admin only roles whose modules they hold themselves.
+    // Roles this admin may grant: Super Admin any; Company Admin only roles whose modules they hold themselves. SUPERADMIN is never offered.
     private async Task<List<AppRole>> GrantableRolesAsync()
     {
-        var roles = await db.Roles.AsNoTracking().Include(r => r.Modules).ThenInclude(m => m.Module)
+        var roles = await db.Roles.AsNoTracking().Where(r => r.Id != AppRole.SuperAdminRole).Include(r => r.Modules).ThenInclude(m => m.Module)
             .OrderBy(r => r.Id).ToListAsync();
         return cu.IsSuperAdmin ? roles : roles.Where(r => r.Modules.All(m => cu.ModuleKeys.Contains(m.ModuleId))).ToList();
     }
@@ -64,7 +64,7 @@ public class EditModel(AppDbContext db, UserManager<ApplicationUser> um, Current
         Companies = companies.Select(c => new CompanyRow { CompanyId = c.CompanyId, Name = c.Name,
             Selected = postedC.TryGetValue(c.CompanyId, out var p) && p.Selected, IsAdmin = postedC.TryGetValue(c.CompanyId, out p) && p.IsAdmin }).ToList();
         RoleOptions = roles;
-        RoleLocked = target?.RoleId != null && roles.All(r => r.Id != target.RoleId);
+        RoleLocked = target != null && !target.IsSuperAdmin && roles.All(r => r.Id != target.RoleId) && !string.IsNullOrEmpty(target.RoleId);
         if (RoleLocked) RoleId = target!.RoleId;
     }
 
@@ -101,14 +101,15 @@ public class EditModel(AppDbContext db, UserManager<ApplicationUser> um, Current
         var grantableRoles = (await GrantableRolesAsync()).Select(r => r.Id).ToHashSet();
         var selectedCompanies = Companies.Where(c => c.Selected && grantableCompanies.Contains(c.CompanyId)).DistinctBy(c => c.CompanyId).ToList();
         RoleId = string.IsNullOrWhiteSpace(RoleId) ? null : RoleId;
-        var roleLocked = target?.RoleId != null && !grantableRoles.Contains(target.RoleId);
-        if (!roleLocked && RoleId != null && !grantableRoles.Contains(RoleId))
+        var roleLocked = target is { IsSuperAdmin: false } && !string.IsNullOrEmpty(target.RoleId) && !grantableRoles.Contains(target.RoleId);
+        var makingSuper = cu.IsSuperAdmin ? Input.IsSuperAdmin : (target?.IsSuperAdmin ?? false);
+        if (!makingSuper && !roleLocked && RoleId != null && !grantableRoles.Contains(RoleId))
             ModelState.AddModelError("RoleId", "Select a valid role.");
 
-        var makeSuper = cu.IsSuperAdmin ? Input.IsSuperAdmin : (target?.IsSuperAdmin ?? false);
+        var makeSuper = makingSuper;
         var isSelf = target?.Id == cu.User!.Id;
-        // A role is compulsory, except for Super Admins who already have every module.
-        if (!roleLocked && !makeSuper && RoleId == null) ModelState.AddModelError("RoleId", "Role is required.");
+        // A role is compulsory. Super Admins already have every module and get the SUPERADMIN role automatically.
+        if (!roleLocked && !makeSuper && (RoleId == null || RoleId == AppRole.SuperAdminRole)) ModelState.AddModelError("RoleId", "Role is required.");
 
         if (!cu.IsSuperAdmin && selectedCompanies.Count == 0 && (IsNew || !target!.Companies.Any(c => cu.AdminCompanyIds.Contains(c.CompanyId) && Companies.Any(r => r.CompanyId == c.CompanyId && r.Selected))))
             ModelState.AddModelError("", "Assign at least one company that you administer.");
@@ -130,7 +131,8 @@ public class EditModel(AppDbContext db, UserManager<ApplicationUser> um, Current
         user.IsSuperAdmin = makeSuper;
         user.UpdatedOn = DateTime.UtcNow;
         user.UpdatedBy = cu.User.Id;
-        if (!roleLocked) user.RoleId = RoleId;   // a role this admin cannot grant is left unchanged
+        if (makeSuper) user.RoleId = AppRole.SuperAdminRole;
+        else if (!roleLocked) user.RoleId = RoleId;   // a role this admin cannot grant is left unchanged
 
         IdentityResult res;
         if (target == null) res = await um.CreateAsync(user, Input.Password!);

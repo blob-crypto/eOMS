@@ -65,6 +65,10 @@ public class Module
 
 public class AppRole : IdentityRole
 {
+    /// <summary>The role every Super Admin holds (tblUser.RoleId is compulsory). It carries no modules, since Super Admins already have them all,
+    /// is assigned automatically, and cannot be edited, deleted or given to anyone else.</summary>
+    public const string SuperAdminRole = "SUPERADMIN";
+
     /// <summary>The role name is the primary key (column RoleId); Identity's Id and Name are one value,
     /// so there is no separate Name column and the name cannot change once the role exists.</summary>
     public override string? Name { get => Id; set { if (value != null) Id = value; } }
@@ -324,6 +328,8 @@ public class SalesHeader : SalesHeaderBase
     [Precision(18, 2)] public decimal TotalShipWeight { get; set; }
     [MaxLength(150), Display(Name = "Tracking URL")] public string TrackingURL { get; set; } = "";
     [MaxLength(150), Display(Name = "AWB path")] public string AWBPath { get; set; } = "";
+    /// <summary>The draft sales order this one was finalized from (empty if it was not).</summary>
+    [MaxLength(50), Display(Name = "Draft document no")] public string DraftDocumentNo { get; set; } = "";
     public List<SalesLine> Lines { get; set; } = new();
 }
 
@@ -357,6 +363,9 @@ public abstract class SalesLineBase
 public class SalesLine : SalesLineBase
 {
     public SalesHeader Header { get; set; } = null!;
+    /// <summary>The draft line this one was finalized from (empty if it was not).</summary>
+    [MaxLength(50)] public string DraftDocumentNo { get; set; } = "";
+    [MaxLength(50)] public string DraftDocumentLineNo { get; set; } = "";
 }
 
 /// <summary>One item line of a draft sales order (tblSalesLineDraft), same key shape as SalesLine.</summary>

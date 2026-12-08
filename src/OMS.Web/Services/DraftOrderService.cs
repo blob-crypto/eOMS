@@ -36,6 +36,7 @@ public class DraftOrderService(AppDbContext db, InventoryService inventory)
             // A draft has no Ship-To link and no weights: its typed address makes the order ad hoc, and the weights are worked out now.
             order.IsAdHoc = true;
             order.ShipToId = "";
+            order.DraftDocumentNo = draft.DocumentNo;
             var itemIds = draft.Lines.Select(l => l.ItemId).Distinct().ToList();
             var weights = await db.Items.AsNoTracking().Where(i => i.CompanyId == companyId && itemIds.Contains(i.ItemId))
                 .Select(i => new { i.ItemId, i.WeightKg, i.ShipmentWeightKg }).ToDictionaryAsync(i => i.ItemId);
@@ -47,6 +48,8 @@ public class DraftOrderService(AppDbContext db, InventoryService inventory)
                 var line = new SalesLine();
                 db.Entry(line).CurrentValues.SetValues(l);
                 line.DocumentNo = documentNo;
+                line.DraftDocumentNo = draft.DocumentNo;
+                line.DraftDocumentLineNo = l.DocumentLineNo.ToString();
                 db.SalesLines.Add(line);
             }
 

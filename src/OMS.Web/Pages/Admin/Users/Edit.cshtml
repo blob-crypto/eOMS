@@ -2,7 +2,7 @@
 @model OMS.Web.Pages.Admin.Users.EditModel
 @{ ViewData["Title"] = Model.IsNew ? "New user" : "Edit user"; }
 <h1 class="h4 mb-1">@ViewData["Title"]</h1>
-@if (!Model.IsNew && Model.UpdatedOn != null) { <div class="text-muted small mb-3">Last updated @Model.UpdatedOn.Value.ToLocalTime().ToString("d MMM yyyy HH:mm")@(Model.UpdatedBy != null ? " by " + Model.UpdatedBy : "")</div> } else { <div class="mb-3"></div> }
+@if (!Model.IsNew && Model.UpdatedOn != null) { <div class="text-muted small mb-3">Last updated @Model.UpdatedOn.Value.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(Model.UpdatedBy) ? " by " + Model.UpdatedBy : "")</div> } else { <div class="mb-3"></div> }
 <form method="post">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
     <partial name="_RequiredNote" />
@@ -36,7 +36,7 @@
             </tbody></table>
         </div></div>
         <div class="col-lg-5"><div class="oms-card p-4 h-100">
-            <h2 class="h6"><span class="oms-req">Role</span> <span class="text-muted fw-normal">(grants access to modules, in all their companies; not needed for Super Admins)</span></h2>
+            <h2 class="h6"><span class="oms-req">Role</span> <span class="text-muted fw-normal">(grants access to modules, in all their companies; Super Admins get the SUPERADMIN role automatically)</span></h2>
             @if (Model.RoleLocked)
             {
                 <input class="form-control" value="@Model.RoleId" readonly />

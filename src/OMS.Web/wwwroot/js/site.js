@@ -168,6 +168,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
     function reindex() {
         body.querySelectorAll('tr').forEach((tr, i) => {
             tr.querySelector('.so-item').name = `Lines[${i}].ItemId`;
+            tr.querySelector('.so-source').name = `Lines[${i}].SourceLineNo`;
             tr.querySelector('.so-qty').name = `Lines[${i}].Quantity`;
             tr.querySelector('.so-uom').name = `Lines[${i}].UOM`;
             tr.querySelector('.so-price').name = `Lines[${i}].UnitPrice`;
@@ -175,7 +176,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
     }
     function addRow(line) {
         const tr = document.createElement('tr');
-        tr.innerHTML = '<td><input class="form-control form-control-sm so-item" list="so-items" autocomplete="off" /></td>' +
+        tr.innerHTML = '<td><input type="hidden" class="so-source" /><input class="form-control form-control-sm so-item" list="so-items" autocomplete="off" /></td>' +
             '<td class="so-name small"></td><td class="text-end so-avail small"></td>' +
             '<td><input type="number" min="1" step="1" class="form-control form-control-sm so-qty" /></td>' +
             '<td><select class="form-select form-select-sm so-uom"></select></td><td class="text-end so-base small"></td>' +
@@ -184,6 +185,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
             '<td><button type="button" class="btn btn-sm btn-outline-danger so-del" title="Remove">&times;</button></td>';
         if (line) {
             tr.querySelector('.so-item').value = line.itemId || '';
+            tr.querySelector('.so-source').value = line.sourceLineNo ?? '';
             if (line.quantity != null) tr.querySelector('.so-qty').value = line.quantity;
             if (line.unitPrice != null) tr.querySelector('.so-price').value = line.unitPrice;
         }

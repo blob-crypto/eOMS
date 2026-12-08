@@ -94,7 +94,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Ignore<IdentityRoleClaim<string>>();
         // "Address1, Address2, City, State, <Country PostalCode>" with empty parts skipped.
         b.Entity<Company>().Property(c => c.FullAddress).HasComputedColumnSql(
-            "CAST(CONCAT_WS(', ', NULLIF(Address1, ''), NULLIF(Address2, ''), NULLIF(City, ''), NULLIF(State, ''), NULLIF(CONCAT_WS(' ', NULLIF(Country, ''), NULLIF(PostalCode, '')), '')) AS nvarchar(500))").HasMaxLength(500);
+            "ISNULL(CAST(CONCAT_WS(', ', NULLIF(Address1, ''), NULLIF(Address2, ''), NULLIF(City, ''), NULLIF(State, ''), NULLIF(CONCAT_WS(' ', NULLIF(Country, ''), NULLIF(PostalCode, '')), '')) AS nvarchar(500)), N'')").HasMaxLength(500);
         b.Entity<UserCompany>().HasKey(x => new { x.UserId, x.CompanyId });
         b.Entity<UserCompany>().HasOne(x => x.User).WithMany(u => u.Companies).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<UserCompany>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
@@ -148,6 +148,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             new Module { ModuleId = "USR001", ModuleGroup = "Admin", Name = "Users", IsAdmin = true, IsAvailable = true });
 
         ApplyColumnDefaults(b);
+        // No column in the database allows NULL, including the Identity ones and the optional text fields (stored as '').
+        foreach (var property in b.Model.GetEntityTypes().SelectMany(e => e.GetProperties())) property.IsNullable = false;
         // Exception to the default-true rule for bits: a new bin is inactive until switched on.
         var activeBin = b.Entity<LocationBin>().Property(x => x.IsActiveBin).Metadata;
         activeBin.SetDefaultValue(false); activeBin.ValueGenerated = ValueGenerated.Never;

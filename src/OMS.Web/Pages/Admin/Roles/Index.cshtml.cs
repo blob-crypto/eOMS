@@ -32,6 +32,7 @@ public class IndexModel(AppDbContext db) : PageModel
     public async Task<IActionResult> OnPostDeleteAsync(string id)
     {
         var role = await db.Roles.FindAsync(id);
+        if (role?.Id == AppRole.SuperAdminRole) { Message = "The SUPERADMIN role is built in and cannot be deleted."; IsError = true; return RedirectToPage(); }
         if (role == null) return RedirectToPage();
         if (await db.Users.AnyAsync(u => u.RoleId == id)) { Message = "This role is assigned to users and cannot be deleted. Deactivate it instead."; IsError = true; }
         else { db.Roles.Remove(role); await db.SaveChangesAsync(); Message = $"Role '{role.Name}' deleted."; }

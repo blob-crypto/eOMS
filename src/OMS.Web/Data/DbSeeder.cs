@@ -21,7 +21,7 @@ public static class DbSeeder
             logger.LogWarning("No Super Admin exists. Set a password first:  dotnet user-secrets set \"Seed:AdminPassword\" \"<password>\"  (optional: Seed:AdminUserId, default admin), then restart.");
             return;
         }
-        var admin = new ApplicationUser { UserName = userId, FullName = "System Administrator", IsSuperAdmin = true, UpdatedBy = "system" };
+        var admin = new ApplicationUser { UserName = userId, FullName = "System Administrator", IsSuperAdmin = true, RoleId = AppRole.SuperAdminRole, UpdatedBy = "system" };
         var res = await um.CreateAsync(admin, pwd);
         if (res.Succeeded) logger.LogInformation("Created Super Admin {UserId}", userId);
         else logger.LogError("Could not create Super Admin: {Errors}", string.Join("; ", res.Errors.Select(e => e.Description)));

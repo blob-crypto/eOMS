@@ -8,6 +8,7 @@
         <div class="col-md-3"><div class="text-muted small">Order date</div>@o.OrderDate.ToString("d MMM yyyy")</div>
         <div class="col-md-3"><div class="text-muted small">External Document No</div>@(string.IsNullOrEmpty(o.ExternalOrderNo) ? "-" : o.ExternalOrderNo)</div>
         <div class="col-md-3"><div class="text-muted small">Customer@(so == null ? "" : so.IsAdHoc ? " (ad hoc)" : !string.IsNullOrEmpty(so.ShipToId) ? " (Ship-To " + so.ShipToId + ")" : "")</div>@(string.IsNullOrEmpty(o.CustomerName) ? "-" : o.CustomerName)@if (!string.IsNullOrEmpty(o.Phone)) { <div class="small">@o.Phone</div> }@if (!string.IsNullOrEmpty(o.Email)) { <div class="small">@o.Email</div> }</div>
+        @if (o is SalesHeaderDraft draft) { <div class="col-md-3"><div class="text-muted small">Sales Document No</div>@Show(draft.SalesDocumentNo)</div> }
         <div class="col-md-12"><div class="text-muted small">Ship to</div>@(addr.Length == 0 ? "-" : addr)</div>
         @if (!string.IsNullOrEmpty(o.Remarks)) { <div class="col-md-12"><div class="text-muted small">Remarks</div>@o.Remarks</div> }
     </div>

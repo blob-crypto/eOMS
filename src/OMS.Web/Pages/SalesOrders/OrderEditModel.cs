@@ -70,7 +70,7 @@ public abstract class OrderEditModel(AppDbContext db, CurrentUserContext cu, Inv
         [MaxLength(50), Display(Name = "Carrier name")] public string? CarrierName { get; set; }
         [MaxLength(50), Display(Name = "Package tracking no")] public string? PackageTrackingNo { get; set; }
     }
-    public class LineInput { public string? ItemId { get; set; } public string? UOM { get; set; } public int? Quantity { get; set; } public decimal? UnitPrice { get; set; } }
+    public class LineInput { public string? ItemId { get; set; } public string? UOM { get; set; } public int? Quantity { get; set; } public decimal? UnitPrice { get; set; } /* the saved line this row came from; empty for a new row */ public int? SourceLineNo { get; set; } }
 
     private async Task LoadAsync()
     {
@@ -113,7 +113,7 @@ public abstract class OrderEditModel(AppDbContext db, CurrentUserContext cu, Inv
             PostalCode = h.PostalCode, Country = h.Country, Remarks = h.Remarks, OrderNotes = h.OrderNotes, LocationId = h.LocationId,
             CarrierName = so?.CarrierName, PackageTrackingNo = so?.PackageTrackingNo, IsAdHoc = so?.IsAdHoc ?? true, ShipToId = so?.ShipToId
         };
-        Lines = LinesOf(h).OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, UnitPrice = l.UnitPrice }).ToList();
+        Lines = LinesOf(h).OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, UnitPrice = l.UnitPrice, SourceLineNo = l.DocumentLineNo }).ToList();
         return Page();
     }
 
@@ -233,6 +233,17 @@ public abstract class OrderEditModel(AppDbContext db, CurrentUserContext cu, Inv
             existing.ActionTaken = "Edit " + ActionSuffix;
             var no = 0;
             var replaced = lines.Select(l => NewLine(existing.DocumentNo, ++no, l)).ToList();
+            // A line that came from a draft keeps saying so while its row stays and keeps the same item.
+            if (existing is SalesHeader stored)
+            {
+                var fromDraft = stored.Lines.Where(x => x.DraftDocumentLineNo != "").ToDictionary(x => x.DocumentLineNo);
+                for (var i = 0; i < replaced.Count; i++)
+                    if (lines[i].SourceLineNo is int source && fromDraft.Remove(source, out var old) && old.ItemId == replaced[i].ItemId)
+                    {
+                        var line = (SalesLine)replaced[i];
+                        line.DraftDocumentNo = old.DraftDocumentNo; line.DraftDocumentLineNo = old.DraftDocumentLineNo;
+                    }
+            }
             SetLines(existing, replaced);   // the line set is replaced
             Weigh(existing, replaced);
             try { await Db.SaveChangesAsync(); }
