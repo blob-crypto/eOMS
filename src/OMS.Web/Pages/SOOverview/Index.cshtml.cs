@@ -27,7 +27,7 @@ public class IndexModel(AppDbContext db, CurrentUserContext cu, InventoryService
         await cu.LoadAsync();
         Company = cu.CurrentCompany!;
         Q = q; WebStore = webStore;
-        (Items, Pager, WebStoreOptions) = await SalesOrderList.LoadAsync(db, Company.CompanyId, q, webStore, pageNo, pageSize);
+        (Items, Pager, WebStoreOptions) = await SalesOrderList.LoadAsync(db, Company.CompanyId, q, webStore, pageNo, pageSize, ["OPEN", "RELEASED"]);
     }
 
     public async Task<IActionResult> OnPostRunAsync(string? bulkAction, string[] selected, string? companyId)

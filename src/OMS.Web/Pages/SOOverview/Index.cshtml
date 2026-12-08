@@ -1,6 +1,6 @@
 @page
 @model OMS.Web.Pages.SOOverview.IndexModel
-@{ ViewData["Title"] = "SO Overview"; var cur = Model.Company.CurrencyCode;
+@{ ViewData["Title"] = "SO Overview";
    // The current filter and page, so Run comes back to the same list.
    var keep = Request.Query.Where(x => x.Key != "handler").ToDictionary(x => x.Key, x => x.Value.ToString()); }
 <div class="mb-3"><h1 class="h4 mb-0">SO Overview</h1><div class="text-muted small">@Model.Company.Name</div></div>
@@ -27,26 +27,31 @@
     <button type="submit" class="btn btn-sm btn-primary">Run</button>
     <span class="small text-muted" data-check-count="selected">0 selected</span>
 </div>
-<div class="oms-card">
+<div class="oms-card oms-grid-scroll">
 <table class="table table-hover mb-0 align-middle">
-    <thead><tr><th style="width:1%"><input type="checkbox" class="form-check-input" data-check-all="selected" aria-label="Select all orders on this page" autocomplete="off" /></th><th>Document No</th><th>Date</th><th>Web Store</th><th>Customer</th><th class="text-end">Lines</th><th class="text-end">Qty</th><th class="text-end">Amount (@cur)</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th style="width:1%"><input type="checkbox" class="form-check-input" data-check-all="selected" aria-label="Select all orders on this page" autocomplete="off" /></th><th>Document No</th><th>Order Date</th><th>Document Date</th><th>External Document No</th><th>Web Store</th><th>Customer</th><th>Country</th><th>Carrier Name</th><th>Package Tracking No</th><th>MarketPlace Status</th><th>Status</th><th></th></tr></thead>
     <tbody>
     @foreach (var o in Model.Items)
     {
-        <tr>
+        // Light row colour per status; the badge uses the stronger shade of the same colour.
+        var tone = o.Status == "OPEN" ? "success" : "info";
+        <tr class="table-@tone">
             <td><input type="checkbox" class="form-check-input" name="selected" value="@o.DocumentNo" aria-label="Select @o.DocumentNo" autocomplete="off" /></td>
-            <td class="fw-semibold"><a asp-page="/SalesOrders/View" asp-route-id="@o.DocumentNo" asp-route-from="overview" class="text-decoration-none">@o.DocumentNo</a>@if (!string.IsNullOrEmpty(o.ExternalOrderNo)) { <div class="text-muted small">@o.ExternalOrderNo</div> }</td>
-            <td>@o.OrderDate.ToString("d MMM yyyy")</td>
+            <td class="fw-semibold"><a asp-page="/SalesOrders/View" asp-route-id="@o.DocumentNo" asp-route-from="overview" class="text-decoration-none">@o.DocumentNo</a></td>
+            <td class="text-nowrap">@o.OrderDate.ToString("d MMM yyyy")</td>
+            <td class="text-nowrap">@o.DocumentDate.ToString("d MMM yyyy")</td>
+            <td>@o.ExternalOrderNo</td>
             <td>@o.WebStoreId @if (!string.IsNullOrEmpty(o.Portal)) { <span class="badge text-bg-light border">@o.Portal</span> }</td>
             <td>@o.CustomerName</td>
-            <td class="text-end">@o.Lines</td>
-            <td class="text-end">@o.Qty.ToString("N0")</td>
-            <td class="text-end">@o.Amount.ToString("N2")</td>
-            <td><span class="badge @(o.Status == "OPEN" ? "text-bg-success" : "text-bg-secondary")">@o.Status</span></td>
+            <td>@o.Country</td>
+            <td>@o.CarrierName</td>
+            <td>@o.PackageTrackingNo</td>
+            <td>@o.MarketPlaceStatus</td>
+            <td><span class="badge text-bg-@tone">@o.Status</span></td>
             <td class="text-end"><a asp-page="/SalesOrders/View" asp-route-id="@o.DocumentNo" asp-route-from="overview" class="btn btn-sm btn-outline-primary">View</a></td>
         </tr>
     }
-    @if (!Model.Items.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">No sales orders found.</td></tr> }
+    @if (!Model.Items.Any()) { <tr><td colspan="13" class="text-center text-muted py-4">No sales orders found.</td></tr> }
     </tbody>
 </table>
 </div>

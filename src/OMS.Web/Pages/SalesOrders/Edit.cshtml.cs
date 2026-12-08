@@ -24,6 +24,9 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
     /// <summary>Locations of the company's stores.</summary>
     public List<string> LocationOptions { get; private set; } = new();
 
+    /// <summary>"overview" when the order was opened from SO Overview, so Save and Cancel go back there.</summary>
+    [BindProperty(SupportsGet = true)] public string? From { get; set; }
+    public string ListPage => From == "overview" ? "/SOOverview/Index" : "/SalesOrders/Index";
     [BindProperty] public bool Creating { get; set; }
     [BindProperty] public InputModel Input { get; set; } = new();
     [BindProperty] public List<LineInput> Lines { get; set; } = new();
@@ -78,7 +81,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
         if (string.IsNullOrEmpty(id)) { Creating = true; Input.OrderDate = DateTime.Today; return Page(); }
         var h = await db.SalesHeaders.AsNoTracking().Include(x => x.Lines).FirstOrDefaultAsync(x => x.CompanyId == Company.CompanyId && x.DocumentNo == id);
         if (h == null) return NotFound();
-        if (h.Status != "OPEN") { TempData["Error"] = $"Order {id} is {h.Status} and can no longer be edited."; return RedirectToPage("View", new { id }); }
+        if (h.Status != "OPEN") { TempData["Error"] = $"Order {id} is {h.Status} and can no longer be edited."; return RedirectToPage("View", new { id, from = From }); }
         DocumentNo = h.DocumentNo;
         Order = h;
         // A saved location stays selectable even if no store uses it any more.
@@ -105,7 +108,7 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
         {
             existing = await db.SalesHeaders.Include(x => x.Lines).FirstOrDefaultAsync(x => x.CompanyId == cid && x.DocumentNo == id);
             if (existing == null) return NotFound();
-            if (existing.Status != "OPEN") { TempData["Error"] = $"Order {id} is {existing.Status} and can no longer be edited."; return RedirectToPage("View", new { id }); }
+            if (existing.Status != "OPEN") { TempData["Error"] = $"Order {id} is {existing.Status} and can no longer be edited."; return RedirectToPage("View", new { id, from = From }); }
             DocumentNo = existing.DocumentNo;
             Order = existing;
             if (existing.LocationId != "" && !LocationOptions.Contains(existing.LocationId)) LocationOptions.Add(existing.LocationId);
@@ -210,9 +213,9 @@ public class EditModel(AppDbContext db, CurrentUserContext cu, InventoryService 
             db.SalesLines.AddRange(replaced);
             Weigh(existing, replaced);
             try { await db.SaveChangesAsync(); }
-            catch (DbUpdateConcurrencyException) { TempData["Error"] = $"Order {id} was changed by someone else, so your edit was not saved."; return RedirectToPage("View", new { id }); }
+            catch (DbUpdateConcurrencyException) { TempData["Error"] = $"Order {id} was changed by someone else, so your edit was not saved."; return RedirectToPage("View", new { id, from = From }); }
             TempData["Message"] = $"Sales order {existing.DocumentNo} updated.";
-            return RedirectToPage("View", new { id = existing.DocumentNo });
+            return RedirectToPage(ListPage);
         }
 
         for (var attempt = 0; ; attempt++)
