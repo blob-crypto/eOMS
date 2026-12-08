@@ -492,9 +492,35 @@ function omsDraftForm(form, discardForm, status, allLines) {
     const initial = Object.keys(data.scanned || {}).length ? data.scanned : saved;
     const counts = items.map(i => Math.min(Math.max(0, parseInt(initial[i.itemId], 10) || 0), i.required));
 
-    function say(text, ok) {
+    // Beeps (Web Audio, no sound files): one short high beep for a good scan, two low buzzes for a refused one.
+    // Browsers only allow sound after a tap or key press, so the audio context is unlocked on the first one.
+    let audio = null;
+    function unlockAudio() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audio) audio = new Ctx();
+        if (audio.state === 'suspended') audio.resume();
+    }
+    ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, unlockAudio, { capture: true }));
+    function tone(freq, start, length, type) {
+        const osc = audio.createOscillator(), gain = audio.createGain(), t0 = audio.currentTime + start;
+        osc.type = type; osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(0.3, t0 + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + length);
+        osc.connect(gain).connect(audio.destination);
+        osc.start(t0); osc.stop(t0 + length + 0.02);
+    }
+    function beep(ok) {
+        unlockAudio();
+        if (!audio || audio.state !== 'running') return;
+        if (ok) tone(1800, 0, 0.12, 'sine');
+        else { tone(220, 0, 0.18, 'square'); tone(220, 0.25, 0.18, 'square'); }
+    }
+    function say(text, ok, sound) {
         msg.textContent = text;
         msg.className = 'alert py-2 mb-3 ' + (ok ? 'alert-success' : 'alert-danger');
+        if (sound) beep(ok);
         if (navigator.vibrate) navigator.vibrate(ok ? 60 : [90, 60, 90]);
     }
     function render() {
@@ -516,14 +542,14 @@ function omsDraftForm(form, discardForm, status, allLines) {
         barcode = (barcode || '').trim();
         if (!barcode) return;
         const i = items.findIndex(it => it.barcode && it.barcode.toLowerCase() === barcode.toLowerCase());
-        if (i < 0) return say(`Barcode ${barcode} is not on this order.`, false);
-        if (!(n >= 1)) return say('Quantity must be 1 or more.', false);
+        if (i < 0) return say(`Barcode ${barcode} is not on this order.`, false, true);
+        if (!(n >= 1)) return say('Quantity must be 1 or more.', false, true);
         const it = items[i], left = it.required - counts[i];
-        if (left === 0) return say(`${it.itemId} is already complete (${it.required} ${it.uom}).`, false);
-        if (n > left) return say(`Too many: only ${left} ${it.uom} of ${it.itemId} left to scan.`, false);
+        if (left === 0) return say(`${it.itemId} is already complete (${it.required} ${it.uom}).`, false, true);
+        if (n > left) return say(`Too many: only ${left} ${it.uom} of ${it.itemId} left to scan.`, false, true);
         counts[i] += n;
         render();
-        say(`+${n} ${it.itemId} ${it.name}: ${counts[i]} of ${it.required}` + (post.disabled ? '' : '. All items scanned: press POST.'), true);
+        say(`+${n} ${it.itemId} ${it.name}: ${counts[i]} of ${it.required}` + (post.disabled ? '' : '. All items scanned: press POST.'), true, true);
     }
     function addTyped() {
         add(code.value, parseInt(qty.value, 10));
