@@ -37,6 +37,21 @@ public class SOOverviewViewModel
     public string[]? Errors { get; set; }
 }
 
+/// <summary>Scanning a RELEASED sales order (SO Overview → Scan): every item barcode is counted in the item's base unit until each item's
+/// ordered base quantity is reached, then Post issues the reserved stock and completes the order.</summary>
+public class SOScanViewModel
+{
+    /// <summary>One row per item on the order (lines of the same item are added up).</summary>
+    public record ScanItem(string ItemId, string Name, string Barcode, string Uom, int Required);
+
+    public Company Company { get; set; } = null!;
+    public SalesHeader Order { get; set; } = null!;
+    public List<ScanItem> Items { get; set; } = new();
+    /// <summary>Counts posted back after a failed Post, so the user does not have to scan again.</summary>
+    public Dictionary<string, int> Scanned { get; set; } = new();
+    public List<string> Errors { get; set; } = new();
+}
+
 public class DraftOrderIndexViewModel
 {
     public record Row(string DocumentNo, DateTime OrderDate, string WebStoreId, string? ExternalOrderNo, string? CustomerName, string Status,

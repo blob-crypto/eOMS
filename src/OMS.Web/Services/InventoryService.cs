@@ -324,6 +324,58 @@ public class InventoryService(AppDbContext db)
         return errors;
     }
 
+    /// <summary>Posts the scan of one RELEASED sales order: <paramref name="scanned"/> (item id → base units scanned) must equal, item by item,
+    /// both the order lines' BaseQuantity and its tblQuantityReserved rows. The reserved rows then move unchanged to tblQuantityIssued and
+    /// the order becomes COMPLETED. tblQuantityRemaining is not touched (the stock left it at release), so no ledger rows are written.
+    /// All or nothing. Returns the reasons nothing was posted; empty = posted.</summary>
+    public async Task<List<string>> IssueOrderAsync(string companyId, string userId, string documentNo, IReadOnlyDictionary<string, int> scanned)
+    {
+        var errors = new List<string>();
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        db.ChangeTracker.Clear();
+
+        var order = await db.SalesHeaders.Include(h => h.Lines).FirstOrDefaultAsync(h => h.CompanyId == companyId && h.DocumentNo == documentNo);
+        if (order == null) { errors.Add("Order not found."); return errors; }
+        if (order.Status != "RELEASED") { errors.Add($"{documentNo} is {order.Status}; only RELEASED orders can be scanned and posted."); return errors; }
+
+        var reserved = await db.ReservedQuantities.Where(r => r.CompanyId == companyId && r.DocumentNo == documentNo).OrderBy(r => r.ReservedId).ToListAsync();
+        var ordered = order.Lines.GroupBy(l => l.ItemId, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.Sum(l => l.BaseQuantity), StringComparer.OrdinalIgnoreCase);
+        var held = reserved.GroupBy(r => r.ItemId, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.Sum(r => r.Quantity), StringComparer.OrdinalIgnoreCase);
+        var counted = scanned.Where(s => s.Value != 0).GroupBy(s => s.Key.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Sum(s => s.Value), StringComparer.OrdinalIgnoreCase);
+        if (reserved.Count == 0) { errors.Add("No reserved stock was found for this order. Re-open and release it again."); return errors; }
+
+        foreach (var (itemId, qty) in ordered.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            var reservedQty = held.GetValueOrDefault(itemId);
+            if (reservedQty != qty) { errors.Add($"{itemId}: {reservedQty} reserved but {qty} ordered. Re-open and release the order again."); continue; }
+            var scannedQty = counted.GetValueOrDefault(itemId);
+            if (scannedQty != qty) errors.Add($"{itemId}: {scannedQty} scanned, {qty} required.");
+        }
+        foreach (var itemId in held.Keys.Concat(counted.Keys).Where(k => !ordered.ContainsKey(k)).Distinct(StringComparer.OrdinalIgnoreCase))
+            errors.Add($"{itemId}: not on this order.");
+        if (errors.Count > 0) return errors;
+
+        var now = DateTime.UtcNow;
+        foreach (var r in reserved)
+        {
+            db.IssuedQuantities.Add(new IssuedQuantity
+            {
+                ReservedId = r.ReservedId, CompanyId = r.CompanyId, DocumentNo = r.DocumentNo, DocumentLineNo = r.DocumentLineNo, ItemId = r.ItemId,
+                LocationId = r.LocationId, BinCode = r.BinCode, LotNo = r.LotNo, ExpirationDate = r.ExpirationDate, Quantity = r.Quantity,
+                CustomerLotRef = r.CustomerLotRef, UpdatedBy = userId, UpdatedOn = now
+            });
+            db.ReservedQuantities.Remove(r);
+        }
+        order.Status = "COMPLETED";
+        order.PostingDate = DateTime.Today;
+        order.ActionTaken = "Post SO Scan";
+        order.UpdatedOn = now; order.UpdatedBy = userId;
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return errors;
+    }
+
     // Emptied stock rows are removed; the ledger keeps the history.
     private async Task SaveStockAsync(List<RemainingQuantity> stock, List<ItemLedger> ledger)
     {

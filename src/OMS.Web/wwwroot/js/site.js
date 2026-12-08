@@ -477,3 +477,113 @@ function omsDraftForm(form, discardForm, status, allLines) {
         if (list.length === 1) bin.value = list[0];
     }));
 })();
+
+// SO Scan: count item barcodes (camera via BarcodeDetector, a keyboard-style scanner, or typed) until every item of the order
+// is complete, then POST. Data in #scan-data; counts are kept in localStorage per company/order/version.
+(function () {
+    const src = document.getElementById('scan-data');
+    if (!src) return;
+    const data = JSON.parse(src.textContent), items = data.items, storeKey = 'oms_scan_' + data.key;
+    const $ = id => document.getElementById(id);
+    const code = $('scan-code'), qty = $('scan-qty'), msg = $('scan-msg'), post = $('scan-post'), hidden = $('scan-hidden');
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(storeKey) || '{}'); } catch { }
+    // Counts posted back after a failed POST win over the ones saved in this browser.
+    const initial = Object.keys(data.scanned || {}).length ? data.scanned : saved;
+    const counts = items.map(i => Math.min(Math.max(0, parseInt(initial[i.itemId], 10) || 0), i.required));
+
+    function say(text, ok) {
+        msg.textContent = text;
+        msg.className = 'alert py-2 mb-3 ' + (ok ? 'alert-success' : 'alert-danger');
+        if (navigator.vibrate) navigator.vibrate(ok ? 60 : [90, 60, 90]);
+    }
+    function render() {
+        let done = true, total = 0, left = 0;
+        items.forEach((it, i) => {
+            const tr = document.querySelector(`tr[data-scan-index="${i}"]`), n = counts[i];
+            tr.querySelector('.scan-count').textContent = n;
+            tr.querySelector('.scan-left').textContent = it.required - n;
+            tr.classList.toggle('table-success', n >= it.required);
+            if (n < it.required) done = false;
+            total += n; left += it.required - n;
+        });
+        $('scan-total').textContent = total; $('scan-total-left').textContent = left;
+        hidden.replaceChildren(...items.map((it, i) => Object.assign(document.createElement('input'), { type: 'hidden', name: `scanned[${it.itemId}]`, value: counts[i] })));
+        post.disabled = !done;
+        try { localStorage.setItem(storeKey, JSON.stringify(Object.fromEntries(items.map((it, i) => [it.itemId, counts[i]])))); } catch { }
+    }
+    function add(barcode, n) {
+        barcode = (barcode || '').trim();
+        if (!barcode) return;
+        const i = items.findIndex(it => it.barcode && it.barcode.toLowerCase() === barcode.toLowerCase());
+        if (i < 0) return say(`Barcode ${barcode} is not on this order.`, false);
+        if (!(n >= 1)) return say('Quantity must be 1 or more.', false);
+        const it = items[i], left = it.required - counts[i];
+        if (left === 0) return say(`${it.itemId} is already complete (${it.required} ${it.uom}).`, false);
+        if (n > left) return say(`Too many: only ${left} ${it.uom} of ${it.itemId} left to scan.`, false);
+        counts[i] += n;
+        render();
+        say(`+${n} ${it.itemId} ${it.name}: ${counts[i]} of ${it.required}` + (post.disabled ? '' : '. All items scanned: press POST.'), true);
+    }
+    function addTyped() {
+        add(code.value, parseInt(qty.value, 10));
+        code.value = ''; qty.value = '1';
+        code.focus();
+    }
+    [code, qty].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addTyped(); } }));
+    $('scan-add').addEventListener('click', addTyped);
+    document.querySelectorAll('[data-scan-minus]').forEach(b => b.addEventListener('click', () => {
+        const i = Number(b.dataset.scanMinus);
+        if (counts[i] > 0) { counts[i]--; render(); say(`-1 ${items[i].itemId}: ${counts[i]} of ${items[i].required}`, true); }
+    }));
+    $('scan-reset').addEventListener('click', () => {
+        if (!confirm('Clear all scanned counts for this order?')) return;
+        counts.fill(0); render(); say('Counts cleared.', true);
+    });
+    // The data-confirm handler runs first; only forget the saved counts when the POST really goes ahead.
+    $('scan-form').addEventListener('submit', e => { if (!e.defaultPrevented) try { localStorage.removeItem(storeKey); } catch { } });
+
+    // Camera scanning: BarcodeDetector (Chrome / Edge on Android, among others). Other browsers use a scanner or typing.
+    const video = $('scan-video'), start = $('scan-cam-start'), stop = $('scan-cam-stop');
+    let stream = null, timer = 0, last = '', lastAt = 0;
+    if (!('BarcodeDetector' in window) || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
+        start.disabled = true;
+        $('scan-cam-note').textContent = 'This browser cannot read barcodes from the camera (for example Safari on iPhone; use Chrome on Android). Type the barcode or use a barcode scanner instead.';
+    }
+    function stopCamera() {
+        clearTimeout(timer);
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        stream = null; video.srcObject = null;
+        video.hidden = true; stop.hidden = true; start.hidden = false;
+    }
+    start.addEventListener('click', async () => {
+        try {
+            const detector = new BarcodeDetector();
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+            video.srcObject = stream;
+            video.hidden = false; start.hidden = true; stop.hidden = false;
+            await video.play();
+            const tick = async () => {
+                if (!stream) return;
+                try {
+                    const found = await detector.detect(video);
+                    if (found.length) {
+                        const value = found[0].rawValue, now = Date.now();
+                        // The same barcode is counted again only after it has been out of view for 1.5 s.
+                        if (value !== last || now - lastAt > 1500) { add(value, parseInt(qty.value, 10) || 1); qty.value = '1'; }
+                        last = value; lastAt = now;
+                    }
+                } catch { }
+                timer = setTimeout(tick, 200);
+            };
+            tick();
+        } catch (e) {
+            stopCamera();
+            say('Could not start the camera: ' + (e && e.message ? e.message : e), false);
+        }
+    });
+    stop.addEventListener('click', stopCamera);
+    window.addEventListener('pagehide', stopCamera);
+
+    render();
+})();

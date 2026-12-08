@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208061938_RemovePurchasePrices";
+    public override string LastMigrationId => "20261208084228_QuantityIssued";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -346,6 +346,82 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("tblCountry");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.IssuedQuantity", b =>
+            {
+                b.Property<long>("ReservedId")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("BinCode")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("CompanyId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("CustomerLotRef")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<int>("DocumentLineNo")
+                    .HasColumnType("int")
+                    .HasDefaultValue(0);
+
+                b.Property<string>("DocumentNo")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<DateTime>("ExpirationDate")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("'01-Jan-1900'");
+
+                b.Property<string>("ItemId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("LocationId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("LotNo")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("int")
+                    .HasDefaultValue(0);
+
+                b.Property<string>("UpdatedBy")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<DateTime>("UpdatedOn")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.HasKey("ReservedId");
+
+                b.HasIndex("CompanyId", "DocumentNo");
+
+                b.ToTable("tblQuantityIssued");
             });
 
         modelBuilder.Entity("OMS.Web.Models.Item", b =>

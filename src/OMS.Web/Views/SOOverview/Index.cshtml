@@ -47,7 +47,11 @@
             <td>@o.PackageTrackingNo</td>
             <td>@o.MarketPlaceStatus</td>
             <td><span class="badge text-bg-@tone">@o.Status</span></td>
-            <td class="text-end"><a asp-controller="SalesOrders" asp-action="View" asp-route-id="@o.DocumentNo" asp-route-from="overview" class="btn btn-sm btn-outline-primary">View</a></td>
+            <td class="text-end text-nowrap">
+                <a asp-controller="SalesOrders" asp-action="View" asp-route-id="@o.DocumentNo" asp-route-from="overview" class="btn btn-sm btn-outline-primary">View</a>
+                @if (o.Status == "RELEASED") { <a asp-action="Scan" asp-route-id="@o.DocumentNo" class="btn btn-sm btn-outline-dark">Scan</a> }
+                else { <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true" title="Only RELEASED orders can be scanned">Scan</span> }
+            </td>
         </tr>
     }
     @if (!Model.Items.Any()) { <tr><td colspan="13" class="text-center text-muted py-4">No sales orders found.</td></tr> }

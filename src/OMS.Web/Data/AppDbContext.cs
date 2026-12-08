@@ -18,6 +18,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<CompanyWebStore> CompanyWebStores => Set<CompanyWebStore>();
     public DbSet<RemainingQuantity> RemainingQuantities => Set<RemainingQuantity>();
     public DbSet<ReservedQuantity> ReservedQuantities => Set<ReservedQuantity>();
+    public DbSet<IssuedQuantity> IssuedQuantities => Set<IssuedQuantity>();
     public DbSet<SalesHeader> SalesHeaders => Set<SalesHeader>();
     public DbSet<ItemLedger> ItemLedgers => Set<ItemLedger>();
     public DbSet<SalesLine> SalesLines => Set<SalesLine>();
@@ -54,6 +55,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<RemainingQuantity>().ToTable("tblQuantityRemaining").HasKey(x => new { x.CompanyId, x.ItemId, x.LocationId, x.BinCode, x.LotNo });
         b.Entity<ReservedQuantity>().ToTable("tblQuantityReserved").HasKey(x => x.ReservedId);
         b.Entity<ReservedQuantity>().HasIndex(x => new { x.CompanyId, x.DocumentNo });
+        b.Entity<IssuedQuantity>().ToTable("tblQuantityIssued").HasKey(x => x.ReservedId);
+        b.Entity<IssuedQuantity>().Property(x => x.ReservedId).ValueGeneratedNever();   // copied from tblQuantityReserved
+        b.Entity<IssuedQuantity>().HasIndex(x => new { x.CompanyId, x.DocumentNo });
         b.Entity<ItemLedger>().ToTable("tblItemLedger").HasKey(x => x.LedgerId);
         b.Entity<SalesHeader>().ToTable("tblSalesHeader").HasKey(x => new { x.CompanyId, x.DocumentNo });
         b.Entity<SalesHeader>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
@@ -179,6 +183,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<RemainingQuantity>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
         b.Entity<ItemLedger>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
         b.Entity<ReservedQuantity>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
+        b.Entity<IssuedQuantity>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
         b.Entity<SalesHeader>().Property(x => x.PostingDate).HasDefaultValueSql("'01-Jan-1900'");
         var awb = b.Entity<SalesHeader>().Property(x => x.IsAWBCreated).Metadata;   // false, not the default-true of other bits
         awb.SetDefaultValue(false); awb.ValueGenerated = ValueGenerated.Never;

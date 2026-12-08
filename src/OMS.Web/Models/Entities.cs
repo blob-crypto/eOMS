@@ -253,6 +253,25 @@ public class RemainingQuantity
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
 }
 
+/// <summary>Stock issued (shipped) for completed sales orders (tblQuantityIssued, created by hand): the tblQuantityReserved rows of an order
+/// move here unchanged, ReservedId included (not an identity here), when its scan is posted. Quantity is in the item's base unit.</summary>
+public class IssuedQuantity
+{
+    public long ReservedId { get; set; }
+    [MaxLength(50)] public string CompanyId { get; set; } = "";
+    [MaxLength(50)] public string DocumentNo { get; set; } = "";
+    public int DocumentLineNo { get; set; }
+    [MaxLength(50)] public string ItemId { get; set; } = "";
+    [MaxLength(50)] public string LocationId { get; set; } = "";
+    [MaxLength(50)] public string BinCode { get; set; } = "";
+    [MaxLength(50)] public string LotNo { get; set; } = "";
+    public DateTime ExpirationDate { get; set; } = new DateTime(1900, 1, 1);
+    public int Quantity { get; set; }
+    [MaxLength(50)] public string CustomerLotRef { get; set; } = "";
+    [MaxLength(50)] public string UpdatedBy { get; set; } = "";
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+}
+
 /// <summary>Stock set aside for released sales order lines (tblQuantityReserved, created by hand; CompanyId and ItemId added later). One row per line and source stock row.
 /// Quantity is in the item's base unit. It has left tblQuantityRemaining, so it is no longer available.</summary>
 public class ReservedQuantity
