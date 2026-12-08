@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207160051_QuantityReserved";
+    public override string LastMigrationId => "20261208034549_TrimDraftSalesHeader";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -709,6 +709,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     },
                     new
                     {
+                        ModuleId = "DSO001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Outgoing",
+                        Name = "Draft Sales Orders"
+                    },
+                    new
+                    {
                         ModuleId = "PCK001",
                         IsAdmin = false,
                         IsAvailable = false,
@@ -1185,6 +1193,136 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("tblSalesHeader");
             });
 
+        modelBuilder.Entity("OMS.Web.Models.SalesHeaderDraft", b =>
+            {
+                b.Property<string>("CompanyId")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("DocumentNo")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("ActionTaken")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Address1")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Address2")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("City")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Country")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("CustomerName")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)")
+                    .HasDefaultValue("");
+
+                b.Property<DateTime>("DocumentDate")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("ExternalOrderNo")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("LocationId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<DateTime>("OrderDate")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.Property<string>("OrderNotes")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Phone")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("PostalCode")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasDefaultValue("");
+
+                b.Property<DateTime>("PostingDate")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("'01-Jan-1900'");
+
+                b.Property<string>("Remarks")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("SalesDocumentNo")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("State")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Status")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("UpdatedBy")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<DateTime>("UpdatedOn")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.Property<string>("WebStoreId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.HasKey("CompanyId", "DocumentNo");
+
+                b.HasIndex("WebStoreId");
+
+                b.ToTable("tblSalesHeaderDraft");
+            });
+
         modelBuilder.Entity("OMS.Web.Models.SalesLine", b =>
             {
                 b.Property<string>("CompanyId")
@@ -1241,6 +1379,64 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CompanyId", "ItemId");
 
                 b.ToTable("tblSalesLine");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.SalesLineDraft", b =>
+            {
+                b.Property<string>("CompanyId")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("DocumentNo")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<int>("DocumentLineNo")
+                    .HasColumnType("int");
+
+                b.Property<int>("BaseQuantity")
+                    .HasColumnType("int")
+                    .HasDefaultValue(0);
+
+                b.Property<string>("BaseUOM")
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("ItemId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("ItemName")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)")
+                    .HasDefaultValue("");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("int")
+                    .HasDefaultValue(0);
+
+                b.Property<decimal>("TotalPrice")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)")
+                    .HasDefaultValue(0m);
+
+                b.Property<string>("UOM")
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)")
+                    .HasDefaultValue("");
+
+                b.Property<decimal>("UnitPrice")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)")
+                    .HasDefaultValue(0m);
+
+                b.HasKey("CompanyId", "DocumentNo", "DocumentLineNo");
+
+                b.HasIndex("CompanyId", "ItemId");
+
+                b.ToTable("tblSalesLineDraft");
             });
 
         modelBuilder.Entity("OMS.Web.Models.ShipTo", b =>
@@ -1565,9 +1761,43 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Company");
             });
 
+        modelBuilder.Entity("OMS.Web.Models.SalesHeaderDraft", b =>
+            {
+                b.HasOne("OMS.Web.Models.Company", "Company")
+                    .WithMany()
+                    .HasForeignKey("CompanyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("OMS.Web.Models.CompanyWebStore", null)
+                    .WithMany()
+                    .HasForeignKey("WebStoreId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Company");
+            });
+
         modelBuilder.Entity("OMS.Web.Models.SalesLine", b =>
             {
                 b.HasOne("OMS.Web.Models.SalesHeader", "Header")
+                    .WithMany("Lines")
+                    .HasForeignKey("CompanyId", "DocumentNo")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("OMS.Web.Models.Item", null)
+                    .WithMany()
+                    .HasForeignKey("CompanyId", "ItemId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Header");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.SalesLineDraft", b =>
+            {
+                b.HasOne("OMS.Web.Models.SalesHeaderDraft", "Header")
                     .WithMany("Lines")
                     .HasForeignKey("CompanyId", "DocumentNo")
                     .OnDelete(DeleteBehavior.Cascade)
@@ -1633,6 +1863,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("OMS.Web.Models.SalesHeader", b =>
+            {
+                b.Navigation("Lines");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.SalesHeaderDraft", b =>
             {
                 b.Navigation("Lines");
             });

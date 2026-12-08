@@ -40,6 +40,7 @@ builder.Services.AddScoped<UomService>();
 builder.Services.AddSingleton<ImageStore>();
 builder.Services.AddSingleton<DraftStore>();
 builder.Services.AddScoped<InventoryService>();
+builder.Services.AddScoped<DraftOrderService>();
 builder.Services.AddScoped<IAuthorizationHandler, AccessHandler>();
 builder.Services.AddSingleton<IDashboardService, PlaceholderDashboardService>();
 
@@ -52,6 +53,7 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy("Stores", p => p.AddRequirements(new AccessRequirement("Module", Modules.Stores)))
     .AddPolicy("WebStores", p => p.AddRequirements(new AccessRequirement("Module", Modules.WebStores)))
     .AddPolicy("Orders", p => p.AddRequirements(new AccessRequirement("Module", Modules.Orders)))
+    .AddPolicy("DraftOrders", p => p.AddRequirements(new AccessRequirement("Module", Modules.DraftOrders)))
     .AddPolicy("Adjustments", p => p.AddRequirements(new AccessRequirement("Module", Modules.Adjustments)))
     .AddPolicy("Transfers", p => p.AddRequirements(new AccessRequirement("Module", Modules.Transfers)))
     .AddPolicy("Roles", p => p.AddRequirements(new AccessRequirement("GlobalModule", Modules.Roles)))
@@ -78,6 +80,7 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AuthorizeFolder("/Adjustments", "Adjustments");
     o.Conventions.AuthorizeFolder("/Transfers", "Transfers");
     o.Conventions.AuthorizeFolder("/SalesOrders", "Orders");
+    o.Conventions.AuthorizeFolder("/DraftOrders", "DraftOrders");
     o.Conventions.AuthorizeFolder("/SOOverview", "Orders");
     o.Conventions.AuthorizeFolder("/Admin/Users", "UserAdmin");
 });

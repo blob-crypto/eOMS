@@ -41,6 +41,7 @@ public class IndexModel(AppDbContext db, CurrentUserContext cu) : PageModel
         var w = await db.CompanyWebStores.FirstOrDefaultAsync(x => x.CompanyId == cid && x.WebStoreId == id);
         if (w == null) { Message = "Web store not found."; IsError = true; }
         else if (await db.SalesHeaders.AnyAsync(h => h.WebStoreId == id)) { Message = $"Web store '{id}' has sales orders and cannot be deleted."; IsError = true; }
+        else if (await db.SalesHeaderDrafts.AnyAsync(h => h.WebStoreId == id)) { Message = $"Web store '{id}' has draft sales orders and cannot be deleted."; IsError = true; }
         else { db.CompanyWebStores.Remove(w); await db.SaveChangesAsync(); Message = $"Web store '{id}' deleted."; }
         return RedirectToPage();
     }

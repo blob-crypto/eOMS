@@ -97,10 +97,7 @@ public class IndexModel(AppDbContext db, CurrentUserContext cu, DraftStore draft
                 .OrderBy(r => r.LocationId).ThenBy(r => r.BinCode).ThenBy(r => r.LotNo).ToListAsync())
             .Select(r => new { itemId = r.ItemId, locationId = r.LocationId, binCode = r.BinCode, lotNo = r.LotNo, quantity = r.Quantity,
                 expiry = r.ExpirationDate.Year > 1900 ? r.ExpirationDate.ToString("yyyy-MM-dd") : "", customerLotRef = r.CustomerLotRef });
-        var granted = inventory.GrantedLocationIds(cid);
-        var bins = await db.LocationBins.AsNoTracking().Where(b => b.IsActiveBin && granted.Contains(b.LocationId))
-            .OrderBy(b => b.LocationId).ThenBy(b => b.BinCode).Select(b => new { locationId = b.LocationId, binCode = b.BinCode }).ToListAsync();
         // The default encoder escapes < and >, so the JSON cannot break out of its script element.
-        DataJson = JsonSerializer.Serialize(new { items, stock, bins, lines = Lines }, Json);
+        DataJson = JsonSerializer.Serialize(new { items, stock, lines = Lines }, Json);
     }
 }

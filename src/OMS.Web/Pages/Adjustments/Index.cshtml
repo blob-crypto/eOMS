@@ -2,7 +2,7 @@
 @model OMS.Web.Pages.Adjustments.IndexModel
 @{ ViewData["Title"] = "Inventory adjustment"; }
 <h1 class="h4 mb-1">Inventory adjustment</h1>
-<div class="text-muted small mb-3">@Model.Company.Name · quantities are in each item&rsquo;s base unit · your work is saved as a draft until you post or discard it</div>
+<div class="text-muted small mb-3">@Model.Company.Name · only lots that have stock can be adjusted · quantities are in each item&rsquo;s base unit · your work is saved as a draft until you post or discard it</div>
 @if (Model.Message != null) { <div class="alert alert-success py-2">@Model.Message</div> }
 @if (Model.Errors.Count > 0) { <div class="alert alert-danger py-2"><strong>Nothing was posted.</strong><ul class="mb-0">@foreach (var e in Model.Errors) { <li>@e</li> }</ul></div> }
 <form method="post" asp-page-handler="Post" data-adj-form data-save-url="@Url.Page("Index", "Save")" data-confirm="Post this adjustment? Stock will change and this cannot be undone.">

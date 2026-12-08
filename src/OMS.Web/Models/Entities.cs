@@ -83,7 +83,7 @@ public class RoleModule
 
 public static class Modules
 {
-    public const string Dashboard = "DSH001", Orders = "ORD001", Picklists = "PCK001",
+    public const string Dashboard = "DSH001", Orders = "ORD001", DraftOrders = "DSO001", Picklists = "PCK001",
         Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001";
 }
 
@@ -229,7 +229,8 @@ public class CompanyWebStore
 
 public static class WebStorePortals
 {
-    public static readonly string[] All = { "OFFLINE", "LAZADA", "SHOPEE", "SHOPIFY", "WOOCOMMERCE", "ZALORA", "TIKTOK" };
+    public const string Offline = "OFFLINE";
+    public static readonly string[] All = { Offline, "LAZADA", "SHOPEE", "SHOPIFY", "WOOCOMMERCE", "ZALORA", "TIKTOK" };
 }
 
 /// <summary>Stock on hand (tblQuantityRemaining, created by hand): quantity of an item per location, bin and lot. Key = (CompanyId, ItemId, LocationId, BinCode, LotNo). Quantity is in the item's base unit.</summary>
@@ -266,8 +267,8 @@ public class ReservedQuantity
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
 }
 
-/// <summary>A sales order (tblSalesHeader) of one company, placed on one of its web stores. Key = (CompanyId, DocumentNo); DocumentNo is generated (SO-yy-000001).</summary>
-public class SalesHeader
+/// <summary>Columns shared by a sales order (tblSalesHeader) and a draft sales order (tblSalesHeaderDraft), so a draft copies over field for field. Not an entity itself.</summary>
+public abstract class SalesHeaderBase
 {
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     public Company Company { get; set; } = null!;
@@ -276,9 +277,6 @@ public class SalesHeader
     public DateTime OrderDate { get; set; } = DateTime.Today;
     [MaxLength(100), Display(Name = "External Document No")] public string? ExternalOrderNo { get; set; }
     [MaxLength(20)] public string Status { get; set; } = "OPEN";
-    /// <summary>The Ship-To the customer details were copied from (a snapshot: later Ship-To edits or deletes do not change the order). Empty when IsAdHoc.</summary>
-    [MaxLength(50), Display(Name = "Ship-To")] public string? ShipToId { get; set; }
-    [Display(Name = "Ad hoc")] public bool IsAdHoc { get; set; }
     [MaxLength(200), Display(Name = "Customer name")] public string? CustomerName { get; set; }
     [MaxLength(50)] public string? Phone { get; set; }
     [MaxLength(200)] public string? Email { get; set; }
@@ -292,17 +290,30 @@ public class SalesHeader
 
     // Shipping details entered on the order.
     [MaxLength(50), Display(Name = "Location")] public string LocationId { get; set; } = "";
-    [MaxLength(50), Display(Name = "Carrier name")] public string CarrierName { get; set; } = "";
-    [MaxLength(50), Display(Name = "Package tracking no")] public string PackageTrackingNo { get; set; } = "";
     [MaxLength(50), Display(Name = "Order notes")] public string OrderNotes { get; set; } = "";
 
-    // Not editable by users: filled by the system (marketplace sync, posting, shipping, picklists).
-    [MaxLength(50)] public string MarketPlace { get; set; } = "";
-    [MaxLength(50)] public string MarketPlaceOrderNo { get; set; } = "";
-    [MaxLength(50)] public string MarketPlaceStatus { get; set; } = "";
+    // System-filled: not editable by users.
     public DateTime DocumentDate { get; set; } = DateTime.Now;
     /// <summary>1900-01-01 = not posted.</summary>
     public DateTime PostingDate { get; set; } = new(1900, 1, 1);
+    /// <summary>The last user action: "Insert SO" or "Edit SO".</summary>
+    [MaxLength(50)] public string ActionTaken { get; set; } = "";
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+    [MaxLength(50)] public string UpdatedBy { get; set; } = "";
+}
+
+/// <summary>A sales order (tblSalesHeader) of one company, placed on one of its web stores. Key = (CompanyId, DocumentNo); DocumentNo is generated (SO-yy-000001).</summary>
+public class SalesHeader : SalesHeaderBase
+{
+    // The columns a draft does not have.
+    /// <summary>The Ship-To the customer details were copied from (a snapshot: later Ship-To edits or deletes do not change the order). Empty when IsAdHoc.</summary>
+    [MaxLength(50), Display(Name = "Ship-To")] public string? ShipToId { get; set; }
+    [Display(Name = "Ad hoc")] public bool IsAdHoc { get; set; }
+    [MaxLength(50), Display(Name = "Carrier name")] public string CarrierName { get; set; } = "";
+    [MaxLength(50), Display(Name = "Package tracking no")] public string PackageTrackingNo { get; set; } = "";
+    [MaxLength(50)] public string MarketPlace { get; set; } = "";
+    [MaxLength(50)] public string MarketPlaceOrderNo { get; set; } = "";
+    [MaxLength(50)] public string MarketPlaceStatus { get; set; } = "";
     [MaxLength(50)] public string ShipmentMethodCode { get; set; } = "";
     [MaxLength(10)] public string LocalExport { get; set; } = "";
     [MaxLength(50)] public string ShipmentDocID { get; set; } = "";
@@ -313,19 +324,22 @@ public class SalesHeader
     [Precision(18, 2)] public decimal TotalShipWeight { get; set; }
     [MaxLength(150), Display(Name = "Tracking URL")] public string TrackingURL { get; set; } = "";
     [MaxLength(150), Display(Name = "AWB path")] public string AWBPath { get; set; } = "";
-    /// <summary>The last user action: "Insert SO" or "Edit SO".</summary>
-    [MaxLength(50)] public string ActionTaken { get; set; } = "";
-    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
-    [MaxLength(50)] public string UpdatedBy { get; set; } = "";
     public List<SalesLine> Lines { get; set; } = new();
 }
 
-/// <summary>One item line of a sales order (tblSalesLine). Key = (CompanyId, DocumentNo, DocumentLineNo). Quantity is in the chosen UOM; BaseQuantity (in the base unit) may exceed the available stock.</summary>
-public class SalesLine
+/// <summary>A draft sales order (tblSalesHeaderDraft, DSO-yy-000001). Status OPEN until finalized, then FINALIZE and read-only.</summary>
+public class SalesHeaderDraft : SalesHeaderBase
+{
+    /// <summary>The sales order this draft became when it was finalized (empty until then).</summary>
+    [MaxLength(50), Display(Name = "Sales order")] public string SalesDocumentNo { get; set; } = "";
+    public List<SalesLineDraft> Lines { get; set; } = new();
+}
+
+/// <summary>Columns shared by sales order lines and draft lines. Quantity is in the chosen UOM; BaseQuantity (in the base unit) may exceed the available stock.</summary>
+public abstract class SalesLineBase
 {
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     [MaxLength(50)] public string DocumentNo { get; set; } = "";
-    public SalesHeader Header { get; set; } = null!;
     public int DocumentLineNo { get; set; }
     [MaxLength(50)] public string ItemId { get; set; } = "";
     [MaxLength(200)] public string? ItemName { get; set; }
@@ -337,6 +351,18 @@ public class SalesLine
     [Precision(18, 2)] public decimal UnitPrice { get; set; }
     /// <summary>Quantity x UnitPrice, set when the order is saved.</summary>
     [Precision(18, 2)] public decimal TotalPrice { get; set; }
+}
+
+/// <summary>One item line of a sales order (tblSalesLine). Key = (CompanyId, DocumentNo, DocumentLineNo).</summary>
+public class SalesLine : SalesLineBase
+{
+    public SalesHeader Header { get; set; } = null!;
+}
+
+/// <summary>One item line of a draft sales order (tblSalesLineDraft), same key shape as SalesLine.</summary>
+public class SalesLineDraft : SalesLineBase
+{
+    public SalesHeaderDraft Header { get; set; } = null!;
 }
 
 /// <summary>Inventory movement log (tblItemLedger, created by hand). Every change to tblQuantityRemaining must add an entry here, in the same transaction.

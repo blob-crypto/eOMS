@@ -34,7 +34,7 @@
     @foreach (var o in Model.Items)
     {
         // Light row colour per status; the badge uses the stronger shade of the same colour.
-        var tone = o.Status == "OPEN" ? "success" : "info";
+        var tone = o.Status == "OPEN" ? "success" : "warning";
         <tr class="table-@tone">
             <td><input type="checkbox" class="form-check-input" name="selected" value="@o.DocumentNo" aria-label="Select @o.DocumentNo" autocomplete="off" /></td>
             <td class="fw-semibold"><a asp-page="/SalesOrders/View" asp-route-id="@o.DocumentNo" asp-route-from="overview" class="text-decoration-none">@o.DocumentNo</a></td>

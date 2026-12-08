@@ -1,0 +1,24 @@
+using Microsoft.EntityFrameworkCore;
+using OMS.Web.Data;
+
+namespace OMS.Web.Services;
+
+/// <summary>Order numbers: code, two-digit year and a running number per company that restarts every year (SO-26-000001, DSO-26-000001).</summary>
+public static class DocumentNumbers
+{
+    public static string Prefix(string code) => $"{code}-{DateTime.Today:yy}-";
+
+    public static string Next(string prefix, string? last) =>
+        prefix + ((last != null && int.TryParse(last.AsSpan(prefix.Length), out var n) ? n : 0) + 1).ToString("D6");
+
+    /// <summary>Highest sales order number in use, counting numbers a finalized draft points to, so a deleted order's number is not handed to another one.</summary>
+    public static async Task<string?> LastSalesOrderAsync(AppDbContext db, string companyId, string prefix)
+    {
+        var order = await db.SalesHeaders.Where(h => h.CompanyId == companyId && h.DocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.DocumentNo);
+        var drafted = await db.SalesHeaderDrafts.Where(h => h.CompanyId == companyId && h.SalesDocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.SalesDocumentNo);
+        return string.CompareOrdinal(order, drafted) >= 0 ? order : drafted;
+    }
+}
+
+/// <summary>What the shared read-only order view (_OrderView) shows.</summary>
+public record OrderViewData(OMS.Web.Models.SalesHeaderBase Order, IEnumerable<OMS.Web.Models.SalesLineBase> Lines, string? Portal, string Currency);

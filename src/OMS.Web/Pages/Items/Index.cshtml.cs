@@ -56,6 +56,7 @@ public class IndexModel(AppDbContext db, CurrentUserContext cu, ImageStore image
         if (item == null) { Message = "Item not found."; IsError = true; }
         else if (await db.RemainingQuantities.AnyAsync(r => r.CompanyId == cid && r.ItemId == id) || await db.ItemLedgers.AnyAsync(l => l.CompanyId == cid && l.ItemId == id)) { Message = $"Item '{id}' has stock or stock history and cannot be deleted. Mark it inactive instead."; IsError = true; }
         else if (await db.SalesLines.AnyAsync(l => l.CompanyId == cid && l.ItemId == id)) { Message = $"Item '{id}' is used on sales orders and cannot be deleted. Mark it inactive instead."; IsError = true; }
+        else if (await db.SalesLineDrafts.AnyAsync(l => l.CompanyId == cid && l.ItemId == id)) { Message = $"Item '{id}' is used on draft sales orders and cannot be deleted. Mark it inactive instead."; IsError = true; }
         else { var path = item.ImagePath; db.Items.Remove(item); await db.SaveChangesAsync(); images.Delete(path, cid); Message = $"Item '{id}' deleted."; }
         return RedirectToPage();
     }

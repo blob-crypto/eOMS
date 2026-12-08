@@ -228,9 +228,11 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
             addr.forEach(f => { f.value = s ? (s[f.dataset.soAddr] || '') : ''; });
         }
     }
-    shipSel.addEventListener('change', () => syncCustomer(true));
-    adhoc.addEventListener('change', () => syncCustomer(false));
-    syncCustomer(true);
+    if (shipSel && adhoc) {   // drafts have neither: their address is always typed in
+        shipSel.addEventListener('change', () => syncCustomer(true));
+        adhoc.addEventListener('change', () => syncCustomer(false));
+        syncCustomer(true);
+    }
     (data.lines.length ? data.lines : [null]).forEach(addRow);
 })();
 
@@ -288,40 +290,25 @@ function omsDraftForm(form, discardForm, status, allLines) {
         const qty = parseInt($(tr, '.adj-qty').value, 10);
         return {
             itemId: $(tr, '.adj-item').value.trim(), direction: dir, locationId: place[0], binCode: place[1],
-            lotNo: dir === '-' ? place[2] : $(tr, '.adj-lot').value.trim(),
-            quantity: Number.isFinite(qty) ? qty : null, expirationDate: $(tr, '.adj-exp').value || null,
-            customerLotRef: $(tr, '.adj-ref').value.trim(), remarks: $(tr, '.adj-remarks').value.trim()
+            lotNo: place[2],
+            quantity: Number.isFinite(qty) ? qty : null, remarks: $(tr, '.adj-remarks').value.trim()
         };
     }
     const allLines = () => [...body.children].map(read).filter(l => l.itemId || l.quantity != null);
 
-    // Decrease picks an existing stock row; increase picks an active bin and (optionally) a lot number.
+    // Increase and decrease both pick an existing stock row; expiry date and customer lot ref are shown from it.
     function sync(tr, wanted) {
-        const dir = $(tr, '.adj-dir').value, it = items.get(upper($(tr, '.adj-item').value));
+        const it = items.get(upper($(tr, '.adj-item').value));
         const sel = $(tr, '.adj-place');
         const keep = wanted ? key(wanted) : sel.value;
         const stock = it ? data.stock.filter(s => upper(s.itemId) === upper(it.id)) : [];
-        const options = dir === '-'
-            ? stock.map(s => new Option(`${s.locationId} / ${s.binCode} / ${s.lotNo} (${s.quantity} on hand)`, key(s)))
-            : data.bins.map(b => new Option(`${b.locationId} / ${b.binCode}`, key(b)));
-        sel.replaceChildren(new Option(options.length ? '(choose)' : (dir === '-' ? 'No stock for this item' : 'No active bins'), ''), ...options);
+        const options = stock.map(s => new Option(`${s.locationId} / ${s.binCode} / ${s.lotNo} (${s.quantity} on hand)`, key(s)));
+        sel.replaceChildren(new Option(options.length ? '(choose)' : 'No stock for this item', ''), ...options);
+        // Only lots with stock are listed: a saved choice that no longer has any falls back to "(choose)".
         if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
-        else if (wanted && wanted.locationId) {   // saved choice no longer offered: keep it visible, posting will explain
-            sel.append(new Option(`${wanted.locationId} / ${wanted.binCode}${wanted.lotNo ? ' / ' + wanted.lotNo : ''}`, keep));
-            sel.value = keep;
-        }
-        $(tr, '.adj-lot').hidden = dir === '-';
-        const chosen = dir === '-' && sel.value ? stock.find(s => key(s) === sel.value) : null;
-        const exp = $(tr, '.adj-exp'), ref = $(tr, '.adj-ref');
-        if (dir === '-') { exp.value = chosen ? chosen.expiry : ''; ref.value = chosen ? chosen.customerLotRef : ''; tr.dataset.fromStock = '1'; }
-        else {
-            // Leaving Decrease: drop the values copied from the stock row.
-            if (tr.dataset.fromStock) { exp.value = ''; ref.value = ''; delete tr.dataset.fromStock; }
-            if (it && !it.expiry) exp.value = '';
-        }
-        exp.disabled = dir === '-' || !!(it && !it.expiry);
-        exp.parentElement.classList.toggle('oms-req', dir === '+' && !!it?.expiry);
-        ref.readOnly = dir === '-';
+        const chosen = sel.value ? stock.find(s => key(s) === sel.value) : null;
+        $(tr, '.adj-exp').value = chosen ? chosen.expiry : '';
+        $(tr, '.adj-ref').value = chosen ? chosen.customerLotRef : '';
         $(tr, '.adj-uom').textContent = it ? it.uom : '';
         $(tr, '.adj-name').textContent = it ? it.name : ($(tr, '.adj-item').value.trim() ? 'Not an item of this company' : '');
         $(tr, '.adj-name').classList.toggle('text-danger', !it);
@@ -331,24 +318,20 @@ function omsDraftForm(form, discardForm, status, allLines) {
         const tr = document.createElement('tr');
         tr.innerHTML = '<td><input class="form-control form-control-sm adj-item" list="adj-items" autocomplete="off" /><div class="small adj-name"></div></td>' +
             '<td><select class="form-select form-select-sm adj-dir"><option value="+">Increase</option><option value="-">Decrease</option></select></td>' +
-            '<td><select class="form-select form-select-sm adj-place"></select><input class="form-control form-control-sm mt-1 adj-lot" maxlength="50" placeholder="Lot no (blank = new lot)" /></td>' +
-            '<td><div class="d-flex align-items-center gap-1"><input type="date" class="form-control form-control-sm adj-exp" /></div></td>' +
-            '<td><input class="form-control form-control-sm adj-ref" maxlength="50" /></td>' +
+            '<td><select class="form-select form-select-sm adj-place"></select></td>' +
+            '<td><input type="date" class="form-control form-control-sm adj-exp" disabled /></td>' +
+            '<td><input class="form-control form-control-sm adj-ref" readonly /></td>' +
             '<td><div class="input-group input-group-sm"><input type="number" min="1" step="1" class="form-control adj-qty" /><span class="input-group-text adj-uom"></span></div></td>' +
             '<td><input class="form-control form-control-sm adj-remarks" maxlength="50" /></td>' +
             '<td><button type="button" class="btn btn-sm btn-outline-danger adj-del" title="Remove">&times;</button></td>';
         if (line) {
             $(tr, '.adj-item').value = line.itemId || '';
             $(tr, '.adj-dir').value = line.direction === '-' ? '-' : '+';
-            $(tr, '.adj-lot').value = line.direction === '-' ? '' : (line.lotNo || '');
-            $(tr, '.adj-exp').value = (line.expirationDate || '').slice(0, 10);
-            $(tr, '.adj-ref').value = line.customerLotRef || '';
             if (line.quantity != null) $(tr, '.adj-qty').value = line.quantity;
             $(tr, '.adj-remarks').value = line.remarks || '';
         }
         body.append(tr);
-        // For an increase the lot is typed separately, so the bin choice is keyed without it.
-        sync(tr, line ? { locationId: line.locationId, binCode: line.binCode, lotNo: line.direction === '-' ? line.lotNo : '' } : null);
+        sync(tr, line);
         return tr;
     }
 
@@ -380,53 +363,51 @@ function omsDraftForm(form, discardForm, status, allLines) {
     document.getElementById('trf-items').append(...data.items.map(i => { const o = new Option('', i.id); o.label = i.name; return o; }));
 
     const $ = (tr, c) => tr.querySelector(c);
-    // Option values are JSON, so a blank lot number stays distinct from "nothing chosen" (undefined).
+    // Option values are JSON, so "nothing chosen" (undefined) stays distinct from any real value.
+    const key = s => JSON.stringify([s.locationId, s.binCode, s.lotNo || '']);
     const val = sel => sel.value ? JSON.parse(sel.value) : undefined;
-    const unique = list => [...new Set(list)];
 
     function read(tr) {
         const get = c => val($(tr, c)) || '';
         const qty = parseInt($(tr, '.trf-qty').value, 10);
+        const from = val($(tr, '.trf-from')) || ['', '', ''];
         return {
-            itemId: $(tr, '.trf-item').value.trim(), locationId: get('.trf-loc'), binCode: get('.trf-bin'), lotNo: get('.trf-lot'),
+            itemId: $(tr, '.trf-item').value.trim(), locationId: from[0], binCode: from[1], lotNo: from[2],
             toLocationId: get('.trf-toloc'), toBinCode: get('.trf-tobin'), quantity: Number.isFinite(qty) ? qty : null, remarks: $(tr, '.trf-remarks').value.trim()
         };
     }
     const allLines = () => [...body.children].map(read).filter(l => l.itemId || l.quantity != null);
 
     // Fills a select and re-selects the wanted value. A restored draft keeps a value that is no longer offered visible (posting will explain).
-    function fill(sel, values, placeholder, wanted, restoring, text = v => v) {
-        sel.replaceChildren(new Option(placeholder, ''), ...values.map(v => new Option(text(v), JSON.stringify(v))));
+    function fill(sel, values, placeholder, wanted, restoring) {
+        sel.replaceChildren(new Option(placeholder, ''), ...values.map(v => new Option(v, JSON.stringify(v))));
         if (wanted !== undefined && restoring && !values.includes(wanted)) sel.append(new Option(wanted, JSON.stringify(wanted)));
         const key = JSON.stringify(wanted);
         if ([...sel.options].some(o => o.value === key)) sel.value = key;
         sel.disabled = sel.options.length === 1;
     }
 
-    // From: location, then bin, then lot of the item's stock. To: location, then bin; the lot stays the same.
+    // From: one list of the item's stock (location / bin / lot), as on Adjustments. To: location, then bin; the lot stays the same.
     function sync(tr, line) {
         const it = items.get(upper($(tr, '.trf-item').value));
         const stock = it ? data.stock.filter(s => upper(s.itemId) === upper(it.id)) : [];
         const pick = (c, prop) => line ? line[prop] || undefined : val($(tr, c));
-        const show = (c, prop, values, placeholder, text) => {
-            fill($(tr, c), values, placeholder, pick(c, prop), !!line, text);
+        const show = (c, prop, values, placeholder) => {
+            fill($(tr, c), values, placeholder, pick(c, prop), !!line);
             return val($(tr, c));
         };
 
-        const loc = show('.trf-loc', 'locationId', unique(stock.map(s => s.locationId)),
-            it && !stock.length ? 'No stock for this item' : 'Location');
-        const inLoc = stock.filter(s => s.locationId === loc);
-        const bin = show('.trf-bin', 'binCode', unique(inLoc.map(s => s.binCode)), 'Bin');
-        const inBin = inLoc.filter(s => s.binCode === bin);
-        const lot = show('.trf-lot', 'lotNo', inBin.map(s => s.lotNo), 'Lot', v => {
-            const s = inBin.find(x => x.lotNo === v);
-            return `${v || '(no lot)'} (${s.quantity} on hand${s.expiry ? ', exp ' + s.expiry : ''})`;
-        });
-        const chosen = inBin.find(s => s.lotNo === lot);
+        // Only lots with stock are listed: a saved choice that no longer has any falls back to "(choose)".
+        const from = $(tr, '.trf-from'), keep = line ? key(line) : from.value;
+        from.replaceChildren(new Option(stock.length ? '(choose)' : 'No stock for this item', ''),
+            ...stock.map(s => new Option(`${s.locationId} / ${s.binCode} / ${s.lotNo || '(no lot)'} (${s.quantity} on hand${s.expiry ? ', exp ' + s.expiry : ''})`, key(s))));
+        if ([...from.options].some(o => o.value === keep)) from.value = keep;
+        from.disabled = !stock.length;
+        const chosen = from.value ? stock.find(s => key(s) === from.value) : null;
 
         // Destinations: the locations of the company's stores and all their bins; never the source bin.
         const toLoc = show('.trf-toloc', 'toLocationId', data.locations, 'Location');
-        show('.trf-tobin', 'toBinCode', data.bins.filter(b => b.locationId === toLoc && !(toLoc === loc && b.binCode === bin)).map(b => b.binCode), 'Bin');
+        show('.trf-tobin', 'toBinCode', data.bins.filter(b => b.locationId === toLoc && !(toLoc === chosen?.locationId && b.binCode === chosen?.binCode)).map(b => b.binCode), 'Bin');
 
         $(tr, '.trf-qty').max = chosen ? chosen.quantity : '';
         $(tr, '.trf-uom').textContent = it ? it.uom : '';
@@ -435,14 +416,14 @@ function omsDraftForm(form, discardForm, status, allLines) {
     }
 
     // Changing a field empties the ones that depend on it.
-    const dependents = { 'trf-item': ['.trf-loc', '.trf-bin', '.trf-lot'], 'trf-loc': ['.trf-bin', '.trf-lot'], 'trf-bin': ['.trf-lot'], 'trf-lot': [], 'trf-toloc': ['.trf-tobin'] };
+    const dependents = { 'trf-item': ['.trf-from'], 'trf-from': [], 'trf-toloc': ['.trf-tobin'] };
     const select = (name, label) => `<select class="form-select form-select-sm mb-1 ${name}" aria-label="${label}"></select>`;
 
     function addRow(line) {
         const tr = document.createElement('tr');
         tr.className = 'align-top';
         tr.innerHTML = '<td><input class="form-control form-control-sm trf-item" list="trf-items" autocomplete="off" /><div class="small trf-name"></div></td>' +
-            '<td>' + select('trf-loc', 'From location') + select('trf-bin', 'From bin') + select('trf-lot', 'From lot') + '</td>' +
+            '<td>' + select('trf-from', 'From location, bin and lot') + '</td>' +
             '<td>' + select('trf-toloc', 'To location') + select('trf-tobin', 'To bin') + '</td>' +
             '<td><div class="input-group input-group-sm"><input type="number" min="1" step="1" class="form-control trf-qty" /><span class="input-group-text trf-uom"></span></div></td>' +
             '<td><input class="form-control form-control-sm trf-remarks" maxlength="50" /></td>' +
