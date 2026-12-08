@@ -42,6 +42,7 @@ public class DraftOrderService(AppDbContext db, InventoryService inventory)
                 .Select(i => new { i.ItemId, i.WeightKg, i.ShipmentWeightKg }).ToDictionaryAsync(i => i.ItemId);
             order.TotalItemWeightKg = draft.Lines.Sum(l => weights[l.ItemId].WeightKg * l.BaseQuantity);
             order.TotalShipWeight = draft.Lines.Sum(l => weights[l.ItemId].ShipmentWeightKg * l.BaseQuantity);
+            order.LocalExport = (await LocalExport.LoadAsync(db)).For(order.Country);
             db.SalesHeaders.Add(order);
             foreach (var l in draft.Lines)
             {

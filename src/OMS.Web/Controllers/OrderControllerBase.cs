@@ -75,7 +75,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         var so = h as SalesHeader;
         vm.Input = new OrderEditViewModel.InputModel
         {
-            WebStoreId = h.WebStoreId, OrderDate = h.OrderDate, ExternalOrderNo = h.ExternalOrderNo,
+            WebStoreId = h.WebStoreId, OrderDate = h.OrderDate, ExternalDocumentNo = h.ExternalDocumentNo,
             CustomerName = h.CustomerName, Phone = h.Phone, Email = h.Email, Address1 = h.Address1, Address2 = h.Address2, City = h.City, State = h.State,
             PostalCode = h.PostalCode, Country = h.Country, Remarks = h.Remarks, OrderNotes = h.OrderNotes, LocationId = h.LocationId,
             CarrierName = so?.CarrierName, PackageTrackingNo = so?.PackageTrackingNo, IsAdHoc = so?.IsAdHoc ?? true, ShipToId = so?.ShipToId
@@ -155,7 +155,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         void Fill(SalesHeaderBase h)
         {
             h.WebStoreId = input.WebStoreId!; h.OrderDate = input.OrderDate!.Value.Date;
-            h.ExternalOrderNo = input.ExternalOrderNo?.Trim(); h.Remarks = input.Remarks?.Trim();
+            h.ExternalDocumentNo = input.ExternalDocumentNo?.Trim(); h.Remarks = input.Remarks?.Trim();
             h.OrderNotes = input.OrderNotes?.Trim() ?? ""; h.LocationId = input.LocationId ?? "";
             if (h is SalesHeader so)
             {
@@ -188,12 +188,16 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             return line;
         }
 
+        // Sales orders only: Local/Export from the customer country against tblCompanyMaster (drafts have no LocalExport column).
+        var localExport = NewHeader() is SalesHeader ? await LocalExport.LoadAsync(Db) : null;
+
         // Item weights are per base unit, so each line weighs weight x BaseQuantity.
         void Weigh(SalesHeaderBase h, List<SalesLineBase> saved)
         {
             if (h is not SalesHeader so) return;   // drafts keep no weights; Finalize works them out
             so.TotalItemWeightKg = saved.Sum(l => items[l.ItemId].WeightKg * l.BaseQuantity);
             so.TotalShipWeight = saved.Sum(l => items[l.ItemId].ShipWeightKg * l.BaseQuantity);
+            so.LocalExport = localExport!.For(so.Country);
         }
 
         if (existing != null)

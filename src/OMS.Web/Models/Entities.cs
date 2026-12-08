@@ -299,7 +299,7 @@ public abstract class SalesHeaderBase
     [MaxLength(50), Display(Name = "Document No")] public string DocumentNo { get; set; } = "";
     [MaxLength(50), Display(Name = "Web Store")] public string WebStoreId { get; set; } = "";
     public DateTime OrderDate { get; set; } = DateTime.Today;
-    [MaxLength(100), Display(Name = "External Document No")] public string? ExternalOrderNo { get; set; }
+    [MaxLength(100), Display(Name = "External Document No")] public string? ExternalDocumentNo { get; set; }
     [MaxLength(20)] public string Status { get; set; } = "OPEN";
     [MaxLength(200), Display(Name = "Customer name")] public string? CustomerName { get; set; }
     [MaxLength(50)] public string? Phone { get; set; }

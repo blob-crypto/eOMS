@@ -56,10 +56,10 @@ public class DraftOrdersController(AppDbContext db, CurrentUserContext cu, Inven
             .TieBreak(h => h.DocumentNo);
         vm.Sort = sorts.Resolve(sort, dir);
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(h => h.DocumentNo.Contains(q) || h.ExternalOrderNo!.Contains(q) || h.CustomerName!.Contains(q));
+            query = query.Where(h => h.DocumentNo.Contains(q) || h.ExternalDocumentNo!.Contains(q) || h.CustomerName!.Contains(q));
         if (!string.IsNullOrEmpty(webStore)) query = query.Where(h => h.WebStoreId == webStore);
         (vm.Items, vm.Pager) = await sorts.Apply(query, vm.Sort)
-            .Select(h => new DraftOrderIndexViewModel.Row(h.DocumentNo, h.OrderDate, h.WebStoreId, h.ExternalOrderNo, h.CustomerName, h.Status, h.SalesDocumentNo,
+            .Select(h => new DraftOrderIndexViewModel.Row(h.DocumentNo, h.OrderDate, h.WebStoreId, h.ExternalDocumentNo, h.CustomerName, h.Status, h.SalesDocumentNo,
                 h.Lines.Count, h.Lines.Sum(l => (int?)l.Quantity) ?? 0, h.Lines.Sum(l => (decimal?)l.TotalPrice) ?? 0m))
             .ToPagedAsync(pageNo, pageSize);
         return View(vm);

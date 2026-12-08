@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208084228_QuantityIssued";
+    public override string LastMigrationId => "20261208102456_SalesExternalDocumentNo";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1637,7 +1637,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(200)")
                     .HasDefaultValue("");
 
-                b.Property<string>("ExternalOrderNo")
+                b.Property<string>("ExternalDocumentNo")
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)")
@@ -1848,7 +1848,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(200)")
                     .HasDefaultValue("");
 
-                b.Property<string>("ExternalOrderNo")
+                b.Property<string>("ExternalDocumentNo")
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)")

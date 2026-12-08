@@ -55,7 +55,7 @@
             <td class="fw-semibold"><a asp-controller="SalesOrders" asp-action="View" asp-route-id="@o.DocumentNo" asp-route-from="overview" class="text-decoration-none">@o.DocumentNo</a></td>
             <td class="text-nowrap">@o.OrderDate.ToString("d MMM yyyy")</td>
             <td class="text-nowrap">@o.DocumentDate.ToString("d MMM yyyy")</td>
-            <td>@o.ExternalOrderNo</td>
+            <td>@o.ExternalDocumentNo</td>
             <td>@o.WebStoreId @if (!string.IsNullOrEmpty(o.Portal)) { <span class="badge text-bg-light border">@o.Portal</span> }</td>
             <td>@o.CustomerName</td>
             <td>@o.Country</td>

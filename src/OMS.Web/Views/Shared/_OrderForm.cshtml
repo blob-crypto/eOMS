@@ -16,9 +16,18 @@
                 </select>
                 @if (Model.WebStoreOptions.Count == 0) { <div class="form-text">This company has no web stores yet. Create one under Setup &rarr; Web Stores.</div> }
             </div>
-            <div class="col-md-3"><label asp-for="Input.OrderDate" class="form-label"></label><input asp-for="Input.OrderDate" type="date" class="form-control" /></div>
-            <div class="col-md-5"><label asp-for="Input.ExternalOrderNo" class="form-label"></label><input asp-for="Input.ExternalOrderNo" class="form-control" /></div>
-            <div class="col-md-8"><label asp-for="Input.Remarks" class="form-label"></label><input asp-for="Input.Remarks" class="form-control" /></div>
+            <div class="col-md-4">
+                <label asp-for="Input.LocationId" class="form-label oms-req"></label>
+                <select asp-for="Input.LocationId" class="form-select">
+                    <option value="">(select a location)</option>
+                    @foreach (var l in Model.LocationOptions) { <option value="@l" selected="@(l == Model.Input.LocationId)">@l</option> }
+                </select>
+                <span asp-validation-for="Input.LocationId" class="text-danger small"></span>
+                @if (Model.LocationOptions.Count == 0) { <div class="form-text">No store of this company has a location yet. Assign one under Setup &rarr; Stores.</div> }
+            </div>
+            <div class="col-md-4"><label asp-for="Input.OrderDate" class="form-label"></label><input asp-for="Input.OrderDate" type="date" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Input.ExternalDocumentNo" class="form-label"></label><input asp-for="Input.ExternalDocumentNo" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Input.Remarks" class="form-label"></label><input asp-for="Input.Remarks" class="form-control" /></div>
             <div class="col-md-4"><label asp-for="Input.OrderNotes" class="form-label"></label><input asp-for="Input.OrderNotes" class="form-control" /></div>
         </div>
     </div>
@@ -52,25 +61,15 @@
             <div class="col-md-3"><label asp-for="Input.Country" class="form-label oms-req"></label><input asp-for="Input.Country" class="form-control" list="so-countries" data-so-addr="country" /><span asp-validation-for="Input.Country" class="text-danger small"></span><datalist id="so-countries">@foreach (var c in Model.Countries) { <option value="@c"></option> }</datalist></div>
         </div>
     </div>
+    @* Sales orders only: a draft has no carrier, tracking or system fields. *@
+    @if (so != null)
+    {
     <div class="oms-card p-4 mb-3">
         <h2 class="h6 mb-3">Shipping</h2>
         <div class="row g-3">
-            <div class="col-md-4">
-                <label asp-for="Input.LocationId" class="form-label oms-req"></label>
-                <select asp-for="Input.LocationId" class="form-select">
-                    <option value="">(select a location)</option>
-                    @foreach (var l in Model.LocationOptions) { <option value="@l" selected="@(l == Model.Input.LocationId)">@l</option> }
-                </select>
-                <span asp-validation-for="Input.LocationId" class="text-danger small"></span>
-                @if (Model.LocationOptions.Count == 0) { <div class="form-text">No store of this company has a location yet. Assign one under Setup &rarr; Stores.</div> }
-            </div>
-            @if (so != null)
-            {
-            <div class="col-md-4"><label asp-for="Input.CarrierName" class="form-label"></label><input asp-for="Input.CarrierName" class="form-control" /></div>
-            <div class="col-md-4"><label asp-for="Input.PackageTrackingNo" class="form-label"></label><input asp-for="Input.PackageTrackingNo" class="form-control" /></div>
-            }
-            @if (so != null)
-            {
+            <div class="col-md-6"><label asp-for="Input.CarrierName" class="form-label"></label><input asp-for="Input.CarrierName" class="form-control" /></div>
+            <div class="col-md-6"><label asp-for="Input.PackageTrackingNo" class="form-label"></label><input asp-for="Input.PackageTrackingNo" class="form-control" /></div>
+            @{
             @* Read-only fields: grey, dashed and padlocked. No name attribute, so they are never posted. *@
             foreach (var (id, label, value) in new[] { ("so-tracking-url", "Tracking URL", so.TrackingURL), ("so-awb-path", "AWB path", so.AWBPath) })
             {
@@ -85,6 +84,7 @@
             }
         </div>
     </div>
+    }
     <div class="oms-card p-4 mb-3">
         <h2 class="h6 mb-1">Items</h2>
         <div class="text-muted small mb-3">Only this company's active items can be chosen. The available quantity is shown for each; ordering more than is available is allowed. Available and Base qty are in the item&rsquo;s base unit; the price is per selected unit.</div>

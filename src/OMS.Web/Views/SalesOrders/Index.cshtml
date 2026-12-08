@@ -34,7 +34,7 @@
     @foreach (var o in Model.Items)
     {
         <tr>
-            <td class="fw-semibold"><a asp-action="View" asp-route-id="@o.DocumentNo" class="text-decoration-none">@o.DocumentNo</a>@if (!string.IsNullOrEmpty(o.ExternalOrderNo)) { <div class="text-muted small">@o.ExternalOrderNo</div> }</td>
+            <td class="fw-semibold"><a asp-action="View" asp-route-id="@o.DocumentNo" class="text-decoration-none">@o.DocumentNo</a>@if (!string.IsNullOrEmpty(o.ExternalDocumentNo)) { <div class="text-muted small">@o.ExternalDocumentNo</div> }</td>
             <td>@o.OrderDate.ToString("d MMM yyyy")</td>
             <td>@o.WebStoreId @if (!string.IsNullOrEmpty(o.Portal)) { <span class="badge text-bg-light border">@o.Portal</span> }</td>
             <td>@o.CustomerName</td>
