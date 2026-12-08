@@ -20,6 +20,7 @@
             ("Ship-To", "/ShipTo", hasCo && Cu.HasModule(Modules.ShipTo), NavIcons.ForPage("/ShipTo")!),
             ("Stores", "/Stores", hasCo && Cu.HasModule(Modules.Stores), NavIcons.ForPage("/Stores")!),
             ("Web Stores", "/WebStores", hasCo && Cu.HasModule(Modules.WebStores), NavIcons.ForPage("/WebStores")!),
+            ("Web Store Config", "/WebStoreConfig", hasCo && Cu.HasModule(Modules.WebStoreConfig), NavIcons.ForPage("/WebStoreConfig")!),
             ("Suppliers", "/Suppliers", hasCo && Cu.HasModule(Modules.Suppliers), NavIcons.ForPage("/Suppliers")!) }),
         ("Admin", "shield", new() {
             ("Users", "/Admin/Users", Cu.CanManageUsers || Cu.IsSuperAdmin, NavIcons.ForPage("/Admin/Users")!), ("Roles", "/Admin/Roles", Cu.HasModule(Modules.Roles), NavIcons.ForPage("/Admin/Roles")!),

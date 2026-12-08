@@ -90,7 +90,7 @@ public static class Modules
     public const string Dashboard = "DSH001", Orders = "ORD001", OrdersView = "ORD002", DraftOrders = "DSO001",
         ItemLedgerReport = "RPT001", ItemLedgerInventoryReport = "RPT002",
         SOOverview = "SOV001", SOOverviewRelease = "SOV002", SOOverviewReopen = "SOV003", SOOverviewScan = "SOV004", Picklists = "PCK001",
-        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
+        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", WebStoreConfig = "WSC001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
         PurchaseOrders = "PUR001", DraftPurchaseOrders = "DPO001", Suppliers = "SUP001";
 }
 
@@ -235,6 +235,55 @@ public class CompanyWebStore
     [MaxLength(50)] public string? UpdatedBy { get; set; }
 }
 
+/// <summary>Connection settings of one web store (tblCompanyWebStoreConfig, a table the user created by hand). Key = WebStoreId, at most one row per web store;
+/// no foreign key, as created in the database. Company scope comes from the web store. Expiry dates 1900-01-01 = none.</summary>
+public class CompanyWebStoreConfig
+{
+    [MaxLength(50), Display(Name = "Web Store ID")] public string WebStoreId { get; set; } = "";
+    [MaxLength(3000), Display(Name = "API info")] public string? APIInfo { get; set; }
+    [MaxLength(500), Display(Name = "Access token")] public string? AccessToken { get; set; }
+    [Display(Name = "Access token expiry")] public DateTime AccessTokenExpiry { get; set; } = new(1900, 1, 1);
+    [MaxLength(500), Display(Name = "Refresh token")] public string? RefreshToken { get; set; }
+    [Display(Name = "Refresh token expiry")] public DateTime RefreshTokenExpiry { get; set; } = new(1900, 1, 1);
+    [MaxLength(50)] public string? Warehouse { get; set; }
+    /// <summary>nchar(10) in the database (fixed length, padded with spaces): trim when reading.</summary>
+    [MaxLength(10), Display(Name = "Host URL")] public string? HostURL { get; set; }
+    [MaxLength(50)] public string? Field01 { get; set; }
+    [MaxLength(300)] public string? Value01 { get; set; }
+    [MaxLength(50)] public string? Field02 { get; set; }
+    [MaxLength(300)] public string? Value02 { get; set; }
+    [MaxLength(50)] public string? Field03 { get; set; }
+    [MaxLength(300)] public string? Value03 { get; set; }
+    [MaxLength(50)] public string? Field04 { get; set; }
+    [MaxLength(300)] public string? Value04 { get; set; }
+    [MaxLength(50)] public string? Field05 { get; set; }
+    [MaxLength(300)] public string? Value05 { get; set; }
+    [MaxLength(50)] public string? Field06 { get; set; }
+    [MaxLength(300)] public string? Value06 { get; set; }
+    [MaxLength(50)] public string? Field07 { get; set; }
+    [MaxLength(300)] public string? Value07 { get; set; }
+    [MaxLength(50)] public string? Field08 { get; set; }
+    [MaxLength(300)] public string? Value08 { get; set; }
+    [MaxLength(50)] public string? Field09 { get; set; }
+    [MaxLength(300)] public string? Value09 { get; set; }
+    [MaxLength(50)] public string? Field10 { get; set; }
+    [MaxLength(300)] public string? Value10 { get; set; }
+
+    /// <summary>The ten custom Field/Value pairs, in order (the screen edits them as a list).</summary>
+    public (string? Field, string? Value)[] GetPairs() =>
+    [
+        (Field01, Value01), (Field02, Value02), (Field03, Value03), (Field04, Value04), (Field05, Value05),
+        (Field06, Value06), (Field07, Value07), (Field08, Value08), (Field09, Value09), (Field10, Value10)
+    ];
+
+    public void SetPairs(IReadOnlyList<(string Field, string Value)> p)
+    {
+        (string, string) At(int i) => i < p.Count ? p[i] : ("", "");
+        (Field01, Value01) = At(0); (Field02, Value02) = At(1); (Field03, Value03) = At(2); (Field04, Value04) = At(3); (Field05, Value05) = At(4);
+        (Field06, Value06) = At(5); (Field07, Value07) = At(6); (Field08, Value08) = At(7); (Field09, Value09) = At(8); (Field10, Value10) = At(9);
+    }
+}
+
 public static class WebStorePortals
 {
     public const string Offline = "OFFLINE";
@@ -340,7 +389,7 @@ public class SalesHeader : SalesHeaderBase
     [MaxLength(50), Display(Name = "Ship-To")] public string? ShipToId { get; set; }
     [Display(Name = "Ad hoc")] public bool IsAdHoc { get; set; }
     [MaxLength(50)] public string MarketPlace { get; set; } = "";
-    [MaxLength(50)] public string MarketPlaceOrderNo { get; set; } = "";
+    [MaxLength(50)] public string MarketPlaceOrderId { get; set; } = "";
     [MaxLength(50)] public string MarketPlaceStatus { get; set; } = "";
     [MaxLength(50)] public string ShipmentMethodCode { get; set; } = "";
     [MaxLength(10)] public string LocalExport { get; set; } = "";

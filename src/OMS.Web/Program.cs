@@ -57,6 +57,7 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy("ShipTo", p => p.AddRequirements(new AccessRequirement("Module", Modules.ShipTo)))
     .AddPolicy("Stores", p => p.AddRequirements(new AccessRequirement("Module", Modules.Stores)))
     .AddPolicy("WebStores", p => p.AddRequirements(new AccessRequirement("Module", Modules.WebStores)))
+    .AddPolicy("WebStoreConfig", p => p.AddRequirements(new AccessRequirement("Module", Modules.WebStoreConfig)))
     .AddPolicy("Orders", p => p.AddRequirements(new AccessRequirement("Module", Modules.Orders)))
     .AddPolicy("OrdersView", p => p.AddRequirements(new AccessRequirement("Module", Modules.Orders, Modules.OrdersView)))
     // A sales order's View page also opens from SO Overview.

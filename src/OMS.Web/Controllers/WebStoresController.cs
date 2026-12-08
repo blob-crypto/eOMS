@@ -44,6 +44,7 @@ public class WebStoresController(AppDbContext db, CurrentUserContext cu) : OmsCo
         if (w == null) Flash("Web store not found.", true);
         else if (await db.SalesHeaders.AnyAsync(h => h.WebStoreId == id)) Flash($"Web store '{id}' has sales orders and cannot be deleted.", true);
         else if (await db.SalesHeaderDrafts.AnyAsync(h => h.WebStoreId == id)) Flash($"Web store '{id}' has draft sales orders and cannot be deleted.", true);
+        else if (await db.CompanyWebStoreConfigs.AnyAsync(c => c.WebStoreId == id)) Flash($"Web store '{id}' has a configuration and cannot be deleted. Delete it under Setup → Web Store Config first.", true);
         else { db.CompanyWebStores.Remove(w); await db.SaveChangesAsync(); Flash($"Web store '{id}' deleted."); }
         return RedirectToAction(nameof(Index));
     }

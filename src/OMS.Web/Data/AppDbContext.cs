@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<ShipTo> ShipTos => Set<ShipTo>();
     public DbSet<CompanyStore> CompanyStores => Set<CompanyStore>();
     public DbSet<CompanyWebStore> CompanyWebStores => Set<CompanyWebStore>();
+    public DbSet<CompanyWebStoreConfig> CompanyWebStoreConfigs => Set<CompanyWebStoreConfig>();
     public DbSet<RemainingQuantity> RemainingQuantities => Set<RemainingQuantity>();
     public DbSet<ReservedQuantity> ReservedQuantities => Set<ReservedQuantity>();
     public DbSet<IssuedQuantity> IssuedQuantities => Set<IssuedQuantity>();
@@ -52,6 +53,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<ShipTo>().ToTable("tblCompanyShipTo");
         b.Entity<CompanyStore>().ToTable("tblCompanyStore").HasKey(s => s.StoreId);
         b.Entity<CompanyWebStore>().ToTable("tblCompanyWebStore").HasKey(s => s.WebStoreId);
+        // The user's own table; HostURL is nchar(10) there.
+        b.Entity<CompanyWebStoreConfig>().ToTable("tblCompanyWebStoreConfig").HasKey(s => s.WebStoreId);
+        b.Entity<CompanyWebStoreConfig>().Property(x => x.HostURL).HasColumnType("nchar(10)").IsFixedLength();
         b.Entity<RemainingQuantity>().ToTable("tblQuantityRemaining").HasKey(x => new { x.CompanyId, x.ItemId, x.LocationId, x.BinCode, x.LotNo });
         b.Entity<ReservedQuantity>().ToTable("tblQuantityReserved").HasKey(x => x.ReservedId);
         b.Entity<ReservedQuantity>().HasIndex(x => new { x.CompanyId, x.DocumentNo });
@@ -178,7 +182,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             new Module { ModuleId = "PUR001", ModuleGroup = "Incoming", Name = "Purchase Orders", IsAvailable = true },
             new Module { ModuleId = "SUP001", ModuleGroup = "Setup", Name = "Suppliers", IsAvailable = true },
             new Module { ModuleId = "RPT001", ModuleGroup = "Reports", Name = "Item Ledger", IsAvailable = true },
-            new Module { ModuleId = "RPT002", ModuleGroup = "Reports", Name = "Item Ledger Inventory", IsAvailable = true });
+            new Module { ModuleId = "RPT002", ModuleGroup = "Reports", Name = "Item Ledger Inventory", IsAvailable = true },
+            new Module { ModuleId = "WSC001", ModuleGroup = "Setup", Name = "Web Store Config", IsAvailable = true });
 
         ApplyColumnDefaults(b);
         // No column in the database allows NULL, including the Identity ones and the optional text fields (stored as '').
@@ -195,6 +200,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         var awb = b.Entity<SalesHeader>().Property(x => x.IsAWBCreated).Metadata;   // false, not the default-true of other bits
         awb.SetDefaultValue(false); awb.ValueGenerated = ValueGenerated.Never;
         b.Entity<SalesHeaderDraft>().Property(x => x.PostingDate).HasDefaultValueSql("'01-Jan-1900'");
+        b.Entity<CompanyWebStoreConfig>().Property(x => x.AccessTokenExpiry).HasDefaultValueSql("'19000101'");
+        b.Entity<CompanyWebStoreConfig>().Property(x => x.RefreshTokenExpiry).HasDefaultValueSql("'19000101'");
         foreach (var date in new[] { nameof(PurchaseHeaderBase.PostingDate), nameof(PurchaseHeaderBase.ExpectedDate) })
         {
             b.Entity<PurchaseHeader>().Property<DateTime>(date).HasDefaultValueSql("'01-Jan-1900'");

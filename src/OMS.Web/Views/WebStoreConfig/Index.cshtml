@@ -1,0 +1,65 @@
+@model WebStoreConfigIndexViewModel
+@{ ViewData["Title"] = "Web Store Config";
+   static string Expiry(DateTime d) => d.Year > 1900 ? d.ToString("d MMM yyyy HH:mm") : "-"; }
+<div class="mb-3"><h1 class="h4 mb-0">Web Store Config</h1><div class="text-muted small">@Model.Company.Name · connection settings for each web store</div></div>
+@if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search web store ID, warehouse or host URL" /></div>
+    <div class="col-md-2">
+        <select name="portal" class="form-select form-select-sm">
+            <option value="">All portals</option>
+            @foreach (var p in WebStorePortals.All.Where(p => p != WebStorePortals.Offline)) { <option value="@p" selected="@(Model.Portal == p)">@p</option> }
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="configured" class="form-select form-select-sm">
+            <option value="">Configured or not</option>
+            <option value="yes" selected="@(Model.Configured == "yes")">Configured</option>
+            <option value="no" selected="@(Model.Configured == "no")">Not configured</option>
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Filter</button></div>
+    <partial name="_SortKeep" />
+</form>
+<div class="oms-card table-responsive">
+<table class="table table-hover mb-0 align-middle">
+    @{ var sortBy = Model.Sort; }
+    <thead><tr>
+        <partial name="_SortHeader" model='new SortHeader("webstoreid", "Web Store ID", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("store", "Store", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("portal", "Portal", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("configured", "Configured", sortBy, null, true)' />
+        <partial name="_SortHeader" model='new SortHeader("host", "Host URL", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("warehouse", "Warehouse", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("accessexpiry", "Access token expiry", sortBy, null, true)' />
+        <partial name="_SortHeader" model='new SortHeader("refreshexpiry", "Refresh token expiry", sortBy, null, true)' />
+        <th></th>
+    </tr></thead>
+    <tbody>
+    @foreach (var r in Model.Items)
+    {
+        <tr>
+            <td class="fw-semibold">@r.WebStoreId</td>
+            <td>@r.StoreId</td>
+            <td>@if (r.Portal == "OFFLINE" || string.IsNullOrEmpty(r.Portal)) { <span class="badge text-bg-light border">@r.Portal</span> } else { <span class="badge badge-portal-@r.Portal!.ToLowerInvariant()">@r.Portal</span> }</td>
+            <td>@if (r.Configured) { <span class="badge text-bg-success">Yes</span> } else { <span class="badge text-bg-secondary">No</span> }</td>
+            <td>@r.HostURL</td>
+            <td>@r.Warehouse</td>
+            <td class="text-nowrap">@(r.HasAccessToken ? Expiry(r.AccessTokenExpiry) : r.Configured ? "No token" : "")</td>
+            <td class="text-nowrap">@(r.HasRefreshToken ? Expiry(r.RefreshTokenExpiry) : r.Configured ? "No token" : "")</td>
+            <td class="text-end text-nowrap">
+                <a asp-action="Edit" asp-route-id="@r.WebStoreId" class="btn btn-sm btn-outline-primary">@(r.Configured ? "Edit" : "Configure")</a>
+                @if (r.Configured)
+                {
+                    <form method="post" asp-action="Delete" asp-route-id="@r.WebStoreId" class="d-inline" data-confirm="Permanently delete the configuration of web store '@r.WebStoreId', including its stored tokens? The web store itself stays. This cannot be undone.">
+                        <button class="btn btn-sm btn-outline-danger">Delete</button>
+                    </form>
+                }
+            </td>
+        </tr>
+    }
+    @if (!Model.Items.Any()) { <tr><td colspan="9" class="text-center text-muted py-4">No web stores found. OFFLINE web stores are not listed (they have no marketplace connection); create others under Setup &rarr; Web Stores.</td></tr> }
+    </tbody>
+</table>
+</div>
+<partial name="_Pager" model="Model.Pager" />

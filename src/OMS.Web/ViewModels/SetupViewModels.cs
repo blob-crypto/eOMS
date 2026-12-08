@@ -157,3 +157,69 @@ public class WebStoreEditViewModel
         public string? Portal { get; set; }
     }
 }
+
+/// <summary>Setup → Web Store Config: every web store of the current company, with its tblCompanyWebStoreConfig row if it has one.</summary>
+public class WebStoreConfigIndexViewModel
+{
+    /// <summary>A class (not a record) so the grid can sort on it in the database after the projection.</summary>
+    public class Row
+    {
+        public string WebStoreId { get; set; } = "";
+        public string? StoreId { get; set; }
+        public string? Portal { get; set; }
+        public bool Configured { get; set; }
+        public string? HostURL { get; set; }
+        public string? Warehouse { get; set; }
+        public bool HasAccessToken { get; set; }
+        public DateTime AccessTokenExpiry { get; set; }
+        public bool HasRefreshToken { get; set; }
+        public DateTime RefreshTokenExpiry { get; set; }
+    }
+
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
+    public Company Company { get; set; } = null!;
+    public List<Row> Items { get; set; } = new();
+    public string? Q { get; set; }
+    public string? Portal { get; set; }
+    /// <summary>"yes", "no" or empty (all).</summary>
+    public string? Configured { get; set; }
+    public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
+    public string? Message { get; set; }
+    public bool IsError { get; set; }
+}
+
+public class WebStoreConfigEditViewModel
+{
+    public const int PairCount = 10;
+
+    [BindNever, ValidateNever] public Company Company { get; set; } = null!;
+    [BindNever, ValidateNever] public CompanyWebStore WebStore { get; set; } = null!;
+    /// <summary>False until the web store has a config row (Save then creates it).</summary>
+    [BindNever, ValidateNever] public bool Exists { get; set; }
+    /// <summary>Tokens are never sent back to the browser: the form only says whether one is stored.</summary>
+    [BindNever, ValidateNever] public bool HasAccessToken { get; set; }
+    [BindNever, ValidateNever] public bool HasRefreshToken { get; set; }
+    public InputModel Input { get; set; } = new();
+    public List<Pair> Pairs { get; set; } = new();
+
+    public class InputModel
+    {
+        [MaxLength(10), Display(Name = "Host URL")] public string? HostURL { get; set; }
+        [MaxLength(50)] public string? Warehouse { get; set; }
+        [MaxLength(3000), Display(Name = "API info")] public string? APIInfo { get; set; }
+        /// <summary>Blank keeps the stored token; tick ClearAccessToken to remove it.</summary>
+        [MaxLength(500), Display(Name = "Access token")] public string? AccessToken { get; set; }
+        [Display(Name = "Remove the stored access token")] public bool ClearAccessToken { get; set; }
+        [Display(Name = "Access token expiry")] public DateTime? AccessTokenExpiry { get; set; }
+        [MaxLength(500), Display(Name = "Refresh token")] public string? RefreshToken { get; set; }
+        [Display(Name = "Remove the stored refresh token")] public bool ClearRefreshToken { get; set; }
+        [Display(Name = "Refresh token expiry")] public DateTime? RefreshTokenExpiry { get; set; }
+    }
+
+    public class Pair
+    {
+        [MaxLength(50)] public string? Field { get; set; }
+        [MaxLength(300)] public string? Value { get; set; }
+    }
+}

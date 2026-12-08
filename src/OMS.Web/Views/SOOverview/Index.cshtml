@@ -44,6 +44,7 @@
         <partial name="_SortHeader" model='new SortHeader("country", "Country", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("carrier", "Carrier Name", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("tracking", "Package Tracking No", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("mporderid", "MarketPlace Order ID", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("mpstatus", "MarketPlace Status", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("status", "Status", sortBy)' />
         <th></th>
@@ -64,6 +65,7 @@
             <td>@o.Country</td>
             <td>@o.CarrierName</td>
             <td>@o.PackageTrackingNo</td>
+            <td>@o.MarketPlaceOrderId</td>
             <td>@o.MarketPlaceStatus</td>
             <td><span class="badge text-bg-@tone">@o.Status</span></td>
             <td class="text-end text-nowrap">
@@ -73,7 +75,7 @@
             </td>
         </tr>
     }
-    @if (!Model.Items.Any()) { <tr><td colspan="13" class="text-center text-muted py-4">No sales orders found.</td></tr> }
+    @if (!Model.Items.Any()) { <tr><td colspan="14" class="text-center text-muted py-4">No sales orders found.</td></tr> }
     </tbody>
 </table>
 </div>

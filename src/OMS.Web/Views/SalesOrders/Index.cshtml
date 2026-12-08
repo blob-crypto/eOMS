@@ -28,6 +28,7 @@
         <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortCustomer, "Customer", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortCarrier, "Carrier Name", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortTracking, "Package Tracking No", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortMarketPlaceOrderId, "MarketPlace Order ID", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortAmount, $"Amount ({cur})", sortBy, "text-end", true)' />
         <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortStatus, "Status", sortBy)' />
         <th></th>
@@ -43,6 +44,7 @@
             <td>@o.CustomerName1</td>
             <td>@o.CarrierName</td>
             <td>@o.PackageTrackingNo</td>
+            <td>@o.MarketPlaceOrderId</td>
             <td class="text-end">@o.Amount.ToString("N2")</td>
             <td><span class="badge text-bg-@StatusTone.For(o.Status)">@o.Status</span></td>
             <td class="text-end text-nowrap">
@@ -56,7 +58,7 @@
             </td>
         </tr>
     }
-    @if (!Model.Items.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">No sales orders found.</td></tr> }
+    @if (!Model.Items.Any()) { <tr><td colspan="11" class="text-center text-muted py-4">No sales orders found.</td></tr> }
     </tbody>
 </table>
 </div>

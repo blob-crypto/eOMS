@@ -1,0 +1,55 @@
+@model WebStoreConfigEditViewModel
+@{ ViewData["Title"] = "Web store config"; var w = Model.WebStore; }
+<h1 class="h4 mb-1">Web store config · @w.WebStoreId</h1>
+<div class="text-muted small mb-3">@Model.Company.Name · store @w.StoreId · portal @w.Portal@(Model.Exists ? "" : " · not configured yet: Save creates the configuration")</div>
+<form method="post" autocomplete="off">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <div class="oms-card p-4 mb-3" style="max-width:900px">
+        <h2 class="h6 mb-3">Connection</h2>
+        <div class="row g-3">
+            <div class="col-md-4"><label asp-for="Input.HostURL" class="form-label"></label><input asp-for="Input.HostURL" class="form-control" maxlength="10" /><div class="form-text">Up to 10 characters (the column is nchar(10)).</div><span asp-validation-for="Input.HostURL" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="Input.Warehouse" class="form-label"></label><input asp-for="Input.Warehouse" class="form-control" /><span asp-validation-for="Input.Warehouse" class="text-danger small"></span></div>
+            <div class="col-12"><label asp-for="Input.APIInfo" class="form-label"></label><textarea asp-for="Input.APIInfo" class="form-control font-monospace" rows="5"></textarea><span asp-validation-for="Input.APIInfo" class="text-danger small"></span></div>
+        </div>
+    </div>
+    <div class="oms-card p-4 mb-3" style="max-width:900px">
+        <h2 class="h6 mb-1">Tokens</h2>
+        <div class="text-muted small mb-3">Stored tokens are never shown. Leave a token box blank to keep the stored token, type a new one to replace it, or tick Remove to clear it.</div>
+        <div class="row g-3">
+            @foreach (var (tok, clear, expiry, has) in new[] { ("AccessToken", "ClearAccessToken", "AccessTokenExpiry", Model.HasAccessToken), ("RefreshToken", "ClearRefreshToken", "RefreshTokenExpiry", Model.HasRefreshToken) })
+            {
+                <div class="col-md-6">
+                    @Html.Label("Input." + tok, null, new { @class = "form-label" })
+                    <span class="badge @(has ? "text-bg-success" : "text-bg-secondary") ms-1">@(has ? "Stored" : "Not set")</span>
+                    @Html.Password("Input." + tok, null, new { @class = "form-control", autocomplete = "new-password", maxlength = 500, placeholder = has ? "Leave blank to keep the stored token" : "" })
+                    @Html.ValidationMessage("Input." + tok, null, new { @class = "text-danger small" })
+                    @if (has) { <div class="form-check mt-1">@Html.CheckBox("Input." + clear, new { @class = "form-check-input" })@Html.Label("Input." + clear, null, new { @class = "form-check-label small" })</div> }
+                </div>
+                <div class="col-md-6">
+                    @Html.Label("Input." + expiry, null, new { @class = "form-label" })
+                    @Html.TextBox("Input." + expiry, (expiry == "AccessTokenExpiry" ? Model.Input.AccessTokenExpiry : Model.Input.RefreshTokenExpiry)?.ToString("yyyy-MM-ddTHH:mm"), new { @class = "form-control", type = "datetime-local" })
+                    <div class="form-text">Blank = no expiry.</div>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="oms-card p-4 mb-3" style="max-width:900px">
+        <h2 class="h6 mb-1">Custom fields</h2>
+        <div class="text-muted small mb-3">Up to ten name/value pairs (Field01–Field10). Each row keeps its position.</div>
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th style="width:3rem">#</th><th style="width:35%">Field</th><th>Value</th></tr></thead>
+            <tbody>
+            @for (var i = 0; i < Model.Pairs.Count; i++)
+            {
+                <tr>
+                    <td class="text-muted">@((i + 1).ToString("00"))</td>
+                    <td><input asp-for="Pairs[i].Field" class="form-control form-control-sm" maxlength="50" /><span asp-validation-for="Pairs[i].Field" class="text-danger small"></span></td>
+                    <td><input asp-for="Pairs[i].Value" class="form-control form-control-sm" maxlength="300" /><span asp-validation-for="Pairs[i].Value" class="text-danger small"></span></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">Save</button><a asp-action="Index" class="btn btn-outline-secondary">Cancel</a></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

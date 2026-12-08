@@ -9,19 +9,19 @@ public static class SalesOrderList
 {
     public record Row(string DocumentNo, DateTime OrderDate, string WebStoreId, string? Portal, string? ExternalDocumentNo, string? CustomerName1,
         string Status, decimal Amount,
-        string? Country, string CarrierName, string PackageTrackingNo, string MarketPlaceStatus, DateTime DocumentDate);
+        string? Country, string CarrierName, string PackageTrackingNo, string MarketPlaceStatus, DateTime DocumentDate, string MarketPlaceOrderId);
 
     /// <summary>Sort keys the grids accept (?sort=): the Sales Orders list and SO Overview each show a subset as headings.
     /// The default is the newest order date first; the document number breaks ties in the same direction.</summary>
     public const string SortDocumentNo = "documentno", SortDate = "date", SortDocumentDate = "documentdate", SortExternal = "external",
         SortWebStore = "webstore", SortCustomer = "customer", SortCountry = "country", SortCarrier = "carrier", SortTracking = "tracking",
-        SortMarketPlaceStatus = "mpstatus", SortAmount = "amount", SortStatus = "status";
+        SortMarketPlaceStatus = "mpstatus", SortMarketPlaceOrderId = "mporderid", SortAmount = "amount", SortStatus = "status";
 
     private static readonly SortMap<SalesHeader> Sorts = new SortMap<SalesHeader>(SortDate, true)
         .Add(SortDocumentNo, h => h.DocumentNo).Add(SortDate, h => h.OrderDate).Add(SortDocumentDate, h => h.DocumentDate)
         .Add(SortExternal, h => h.ExternalDocumentNo).Add(SortWebStore, h => h.WebStoreId).Add(SortCustomer, h => h.CustomerName1)
         .Add(SortCountry, h => h.Country).Add(SortCarrier, h => h.CarrierName).Add(SortTracking, h => h.PackageTrackingNo)
-        .Add(SortMarketPlaceStatus, h => h.MarketPlaceStatus)
+        .Add(SortMarketPlaceStatus, h => h.MarketPlaceStatus).Add(SortMarketPlaceOrderId, h => h.MarketPlaceOrderId)
         .Add(SortAmount, h => h.Lines.Sum(l => (decimal?)l.TotalPrice) ?? 0m)
         .Add(SortStatus, h => h.Status)
         .TieBreak(h => h.DocumentNo);
@@ -42,11 +42,11 @@ public static class SalesOrderList
             .Select(h => new
             {
                 h.DocumentNo, h.OrderDate, h.WebStoreId, h.ExternalDocumentNo, h.CustomerName1, h.Status,
-                h.Country, h.CarrierName, h.PackageTrackingNo, h.MarketPlaceStatus, h.DocumentDate,
+                h.Country, h.CarrierName, h.PackageTrackingNo, h.MarketPlaceStatus, h.DocumentDate, h.MarketPlaceOrderId,
                 Amount = h.Lines.Sum(l => (decimal?)l.TotalPrice) ?? 0m
             }).ToPagedAsync(pageNo, pageSize);
         var portals = webStores.ToDictionary(w => w.WebStoreId, w => w.Portal);
         return (rows.Select(r => new Row(r.DocumentNo, r.OrderDate, r.WebStoreId, portals.GetValueOrDefault(r.WebStoreId), r.ExternalDocumentNo, r.CustomerName1,
-            r.Status, r.Amount, r.Country, r.CarrierName, r.PackageTrackingNo, r.MarketPlaceStatus, r.DocumentDate)).ToList(), pager, webStores);
+            r.Status, r.Amount, r.Country, r.CarrierName, r.PackageTrackingNo, r.MarketPlaceStatus, r.DocumentDate, r.MarketPlaceOrderId)).ToList(), pager, webStores);
     }
 }
