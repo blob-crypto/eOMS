@@ -1,4 +1,5 @@
 @model SOOverviewViewModel
+@inject CurrentUserContext Cu
 @{ ViewData["Title"] = "SO Overview";
    // The current filter and page, so Run comes back to the same list.
    var keep = Context.Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString()); }
@@ -22,7 +23,9 @@
     <label for="soAction" class="small text-muted mb-0">Action</label>
     <select id="soAction" name="bulkAction" class="form-select form-select-sm w-auto" autocomplete="off" required>
         <option value="">Select an action</option>
-        @foreach (var a in SOOverviewViewModel.Actions) { <option value="@a">@a</option> }
+        @* Release and Re-Open are offered only to users holding that right (the server checks it again). *@
+        @foreach (var a in SOOverviewViewModel.Actions.Where(a => a switch { SOOverviewViewModel.Release => Cu.HasModule(Modules.SOOverviewRelease), SOOverviewViewModel.ReOpen => Cu.HasModule(Modules.SOOverviewReopen), _ => true }))
+        { <option value="@a">@a</option> }
     </select>
     <button type="submit" class="btn btn-sm btn-primary">Run</button>
     <span class="small text-muted" data-check-count="selected">0 selected</span>
@@ -49,7 +52,7 @@
     @foreach (var o in Model.Items)
     {
         // Light row colour per status; the badge uses the stronger shade of the same colour.
-        var tone = o.Status == "OPEN" ? "success" : "warning";
+        var tone = StatusTone.For(o.Status);
         <tr class="table-@tone">
             <td><input type="checkbox" class="form-check-input" name="selected" value="@o.DocumentNo" aria-label="Select @o.DocumentNo" autocomplete="off" /></td>
             <td class="fw-semibold"><a asp-controller="SalesOrders" asp-action="View" asp-route-id="@o.DocumentNo" asp-route-from="overview" class="text-decoration-none">@o.DocumentNo</a></td>
@@ -65,8 +68,8 @@
             <td><span class="badge text-bg-@tone">@o.Status</span></td>
             <td class="text-end text-nowrap">
                 <a asp-controller="SalesOrders" asp-action="View" asp-route-id="@o.DocumentNo" asp-route-from="overview" class="btn btn-sm btn-outline-primary">View</a>
-                @if (o.Status == "RELEASED") { <a asp-action="Scan" asp-route-id="@o.DocumentNo" class="btn btn-sm btn-outline-dark">Scan</a> }
-                else { <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true" title="Only RELEASED orders can be scanned">Scan</span> }
+                @if (o.Status == "RELEASED" && Cu.HasModule(Modules.SOOverviewScan)) { <a asp-action="Scan" asp-route-id="@o.DocumentNo" class="btn btn-sm btn-outline-dark">Scan</a> }
+                else { <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true" title="@(Cu.HasModule(Modules.SOOverviewScan) ? "Only RELEASED orders can be scanned" : "You do not have the right to scan orders")">Scan</span> }
             </td>
         </tr>
     }

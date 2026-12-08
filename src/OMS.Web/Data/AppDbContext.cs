@@ -153,6 +153,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<Module>().HasData(
             new Module { ModuleId = "DSH001", ModuleGroup = "Dashboard", Name = "Dashboard", IsAvailable = true },
             new Module { ModuleId = "ORD001", ModuleGroup = "Outgoing", Name = "Sales Orders", IsAvailable = true },
+            new Module { ModuleId = "ORD002", ModuleGroup = "Outgoing", Name = "Sales Orders (view only)", IsAvailable = true },
+            new Module { ModuleId = "SOV001", ModuleGroup = "Outgoing", Name = "SO Overview", IsAvailable = true },
+            new Module { ModuleId = "SOV002", ModuleGroup = "Outgoing", Name = "SO Overview - Release", IsAvailable = true },
+            new Module { ModuleId = "SOV003", ModuleGroup = "Outgoing", Name = "SO Overview - Re-Open", IsAvailable = true },
+            new Module { ModuleId = "SOV004", ModuleGroup = "Outgoing", Name = "SO Overview - Scan", IsAvailable = true },
             new Module { ModuleId = "DSO001", ModuleGroup = "Outgoing", Name = "Draft Sales Orders", IsAvailable = true },
             new Module { ModuleId = "PCK001", ModuleGroup = "Outgoing", Name = "Picklists" },
             new Module { ModuleId = "SHP001", ModuleGroup = "Outgoing", Name = "Shipping (AWB)" },

@@ -10,7 +10,7 @@
     <div class="col-md-3">
         <select name="status" class="form-select form-select-sm">
             <option value="">All statuses</option>
-            @foreach (var s in new[] { "OPEN", "FINALIZE" }) { <option value="@s" selected="@(Model.Status == s)">@s</option> }
+            @foreach (var s in new[] { "OPEN", DraftOrderService.Finalized }) { <option value="@s" selected="@(Model.Status == s)">@s</option> }
         </select>
     </div>
     <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Filter</button></div>
@@ -41,7 +41,7 @@
             <td>@o.LocationId</td>
             <td class="text-end">@o.Lines</td>
             <td class="text-end">@o.Qty.ToString("N0")</td>
-            <td><span class="badge @(o.Status == "OPEN" ? "text-bg-success" : "text-bg-secondary")">@o.Status</span></td>
+            <td><span class="badge text-bg-@StatusTone.For(o.Status)">@o.Status</span></td>
             <td class="text-end text-nowrap">
                 <a asp-action="View" asp-route-id="@o.DocumentNo" class="btn btn-sm btn-outline-primary">View</a>
                 @if (o.Status == "OPEN")

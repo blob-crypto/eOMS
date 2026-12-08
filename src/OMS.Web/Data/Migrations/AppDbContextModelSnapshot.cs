@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208102456_SalesExternalDocumentNo";
+    public override string LastMigrationId => "20261208123452_DraftPurchaseFinalized";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -819,6 +819,46 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsAvailable = true,
                         ModuleGroup = "Outgoing",
                         Name = "Sales Orders"
+                    },
+                    new
+                    {
+                        ModuleId = "ORD002",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Outgoing",
+                        Name = "Sales Orders (view only)"
+                    },
+                    new
+                    {
+                        ModuleId = "SOV001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Outgoing",
+                        Name = "SO Overview"
+                    },
+                    new
+                    {
+                        ModuleId = "SOV002",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Outgoing",
+                        Name = "SO Overview - Release"
+                    },
+                    new
+                    {
+                        ModuleId = "SOV003",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Outgoing",
+                        Name = "SO Overview - Re-Open"
+                    },
+                    new
+                    {
+                        ModuleId = "SOV004",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Outgoing",
+                        Name = "SO Overview - Scan"
                     },
                     new
                     {

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 using OMS.Web.Data;
 using OMS.Web.Models;
@@ -8,10 +9,23 @@ using OMS.Web.ViewModels;
 
 namespace OMS.Web.Controllers;
 
-/// <summary>Sales orders: list, view and delete here; create/edit in <see cref="OrderControllerBase"/>.</summary>
-[Route("SalesOrders"), Authorize(Policy = "Orders")]
+/// <summary>Sales orders: list, view and delete here; create/edit in <see cref="OrderControllerBase"/>.
+/// List needs ORD001 or the view-only ORD002 (policy OrdersView); View also opens with SO Overview (SOV001, policy SalesOrderView);
+/// New, Edit and Delete need ORD001.</summary>
+[Route("SalesOrders"), Authorize(Policy = "SalesOrderView")]
 public class SalesOrdersController(AppDbContext db, CurrentUserContext cu, InventoryService inventory) : OrderControllerBase(db, cu, inventory)
 {
+    /// <summary>Edit (GET and POST, from the shared base class) and Delete change orders: view-only users are refused.</summary>
+    public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        if (context.RouteData.Values["action"] is "Edit" or "Delete")
+        {
+            await Cu.LoadAsync();
+            if (!Cu.HasModule(Modules.Orders)) { context.Result = Forbid(); return; }
+        }
+        await next();
+    }
+
     protected override string ListUrl(string? from) => from == "overview" ? "/SOOverview" : "/SalesOrders";
     protected override string Noun => "sales order";
     protected override string NumberCode => "SO";
@@ -35,7 +49,7 @@ public class SalesOrdersController(AppDbContext db, CurrentUserContext cu, Inven
 
     protected override Task<string?> LastDocumentNoAsync(string companyId, string prefix) => DocumentNumbers.LastSalesOrderAsync(Db, companyId, prefix);
 
-    [HttpGet(""), HttpGet("Index", Order = 1)]
+    [HttpGet(""), HttpGet("Index", Order = 1), Authorize(Policy = "OrdersView")]
     public async Task<IActionResult> Index(string? q, string? webStore, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         await Cu.LoadAsync();

@@ -43,7 +43,7 @@
             <td class="text-end">@o.Lines</td>
             <td class="text-end">@o.Qty.ToString("N0")</td>
             <td class="text-end">@o.Amount.ToString("N2")</td>
-            <td><span class="badge @(o.Status == "OPEN" ? "text-bg-success" : "text-bg-secondary")">@o.Status</span></td>
+            <td><span class="badge text-bg-@StatusTone.For(o.Status)">@o.Status</span></td>
             <td class="text-end text-nowrap">
                 <a asp-action="View" asp-route-id="@o.DocumentNo" class="btn btn-sm btn-outline-primary">View</a>
                 @if (o.Status == "OPEN")

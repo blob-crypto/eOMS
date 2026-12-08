@@ -87,7 +87,8 @@ public class RoleModule
 
 public static class Modules
 {
-    public const string Dashboard = "DSH001", Orders = "ORD001", DraftOrders = "DSO001", Picklists = "PCK001",
+    public const string Dashboard = "DSH001", Orders = "ORD001", OrdersView = "ORD002", DraftOrders = "DSO001",
+        SOOverview = "SOV001", SOOverviewRelease = "SOV002", SOOverviewReopen = "SOV003", SOOverviewScan = "SOV004", Picklists = "PCK001",
         Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
         PurchaseOrders = "PUR001", DraftPurchaseOrders = "DPO001", Suppliers = "SUP001";
 }
@@ -353,7 +354,7 @@ public class SalesHeader : SalesHeaderBase
     public List<SalesLine> Lines { get; set; } = new();
 }
 
-/// <summary>A draft sales order (tblSalesHeaderDraft, DSO-yy-000001). Status OPEN until finalized, then FINALIZE and read-only.</summary>
+/// <summary>A draft sales order (tblSalesHeaderDraft, DSO-yy-000001). Status OPEN until finalized, then FINALIZED and read-only.</summary>
 public class SalesHeaderDraft : SalesHeaderBase
 {
     /// <summary>The sales order this draft became when it was finalized (empty until then).</summary>
@@ -461,7 +462,7 @@ public class PurchaseHeader : PurchaseHeaderBase
     public List<PurchaseLine> Lines { get; set; } = new();
 }
 
-/// <summary>A draft purchase order (tblPurchaseHeaderDraft, DPO-yy-000001). OPEN until finalized, then FINALIZE and read-only.</summary>
+/// <summary>A draft purchase order (tblPurchaseHeaderDraft, DPO-yy-000001). OPEN until finalized, then FINALIZED and read-only.</summary>
 public class PurchaseHeaderDraft : PurchaseHeaderBase
 {
     /// <summary>The purchase order this draft became (empty until finalized).</summary>

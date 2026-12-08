@@ -4,10 +4,11 @@ using OMS.Web.Models;
 
 namespace OMS.Web.Services;
 
-/// <summary>Finalizing a draft sales order: it is copied to tblSalesHeader/tblSalesLine as an OPEN sales order and the draft becomes FINALIZE.</summary>
+/// <summary>Finalizing a draft sales order: it is copied to tblSalesHeader/tblSalesLine as an OPEN sales order and the draft becomes FINALIZED.</summary>
 public class DraftOrderService(AppDbContext db, InventoryService inventory)
 {
-    public const string Finalized = "FINALIZE";
+    /// <summary>Status of a finalized draft, sales and purchase alike.</summary>
+    public const string Finalized = "FINALIZED";
 
     /// <summary>Returns the new sales order number, or the reasons nothing was changed.</summary>
     public async Task<(string? DocumentNo, List<string> Errors)> FinalizeAsync(string companyId, string userId, string draftNo)

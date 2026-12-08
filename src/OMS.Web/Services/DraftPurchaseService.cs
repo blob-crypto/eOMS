@@ -4,10 +4,11 @@ using OMS.Web.Models;
 
 namespace OMS.Web.Services;
 
-/// <summary>Finalizing a draft purchase order: it is copied to tblPurchaseHeader/tblPurchaseLine as an OPEN purchase order and the draft becomes FINALIZE.
+/// <summary>Finalizing a draft purchase order: it is copied to tblPurchaseHeader/tblPurchaseLine as an OPEN purchase order and the draft becomes FINALIZED.
 /// Stock does not change until the purchase order is received.</summary>
 public class DraftPurchaseService(AppDbContext db, InventoryService inventory)
 {
+
     /// <summary>Returns the new purchase order number, or the reasons nothing was changed.</summary>
     public async Task<(string? DocumentNo, List<string> Errors)> FinalizeAsync(string companyId, string userId, string draftNo)
     {

@@ -10,7 +10,8 @@ using static OMS.Web.ViewModels.SOOverviewViewModel;
 namespace OMS.Web.Controllers;
 
 /// <summary>Open and released sales orders with bulk actions (Release, Re-Open) and the Scan page of a released order. Uses the Sales Orders module.</summary>
-[Route("SOOverview"), Authorize(Policy = "Orders")]
+// Own rights: SOV001 opens the screen (and order View pages); Release, Re-Open and Scan each need their own module.
+[Route("SOOverview"), Authorize(Policy = "SOOverview")]
 public class SOOverviewController(AppDbContext db, CurrentUserContext cu, InventoryService inventory, ILogger<SOOverviewController> log) : OmsController
 {
     private const int MaxMessages = 30;
@@ -39,6 +40,8 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
         else if (!Actions.Contains(bulkAction)) errorList = ["Choose an action."];
         else if (orders.Count == 0) errorList = ["Tick at least one order."];
         else if (bulkAction is not (Release or ReOpen)) errorList = [$"{bulkAction} is not available yet."];
+        else if (!cu.HasModule(bulkAction == Release ? Modules.SOOverviewRelease : Modules.SOOverviewReopen))
+            errorList = [$"You do not have the right to {bulkAction} orders."];
         else
         {
             var (done, verb) = bulkAction == Release ? ("Released", "released") : ("Re-opened", "re-opened");
@@ -103,7 +106,7 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpGet("Scan/{id}")]
+    [HttpGet("Scan/{id}"), Authorize(Policy = "SOOverviewScan")]
     public async Task<IActionResult> Scan(string id)
     {
         var vm = await LoadScanAsync(id);
@@ -111,7 +114,7 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
         return vm.Order.Status != "RELEASED" ? NotReleased(vm.Order) : View(vm);
     }
 
-    [HttpPost("Scan/{id}")]
+    [HttpPost("Scan/{id}"), Authorize(Policy = "SOOverviewScan")]
     public async Task<IActionResult> Scan(string id, string? companyId, long version, Dictionary<string, int>? scanned)
     {
         var vm = await LoadScanAsync(id);

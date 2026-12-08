@@ -3,10 +3,12 @@ using OMS.Web.Services;
 
 namespace OMS.Web.Security;
 
-public class AccessRequirement(string kind, string? module = null) : IAuthorizationRequirement
+public class AccessRequirement(string kind, string? module = null, params string[] orModules) : IAuthorizationRequirement
 {
     public string Kind { get; } = kind;       // "SuperAdmin" | "UserAdmin" | "Module" | "GlobalModule"
     public string? Module { get; } = module;
+    /// <summary>Other modules that also pass a "Module" requirement (e.g. view-only access next to full access).</summary>
+    public string[] OrModules { get; } = orModules;
 }
 
 public class AccessHandler(CurrentUserContext ctx) : AuthorizationHandler<AccessRequirement>
@@ -19,7 +21,7 @@ public class AccessHandler(CurrentUserContext ctx) : AuthorizationHandler<Access
         {
             "SuperAdmin" => ctx.IsSuperAdmin,
             "UserAdmin" => ctx.CanManageUsers,
-            "Module" => ctx.CurrentCompany != null && ctx.HasModule(r.Module!),
+            "Module" => ctx.CurrentCompany != null && (ctx.HasModule(r.Module!) || r.OrModules.Any(ctx.HasModule)),
             "GlobalModule" => ctx.HasModule(r.Module!),   // company-independent screens
             _ => false
         };
