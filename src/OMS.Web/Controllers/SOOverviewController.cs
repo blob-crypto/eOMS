@@ -17,13 +17,63 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
     private const int MaxMessages = 30;
 
     [HttpGet(""), HttpGet("Index", Order = 1)]
-    public async Task<IActionResult> Index(string? q, string? webStore, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
+    public async Task<IActionResult> Index(string? q, string? webStore, string? tab, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)
     {
         await cu.LoadAsync();
         var vm = new SOOverviewViewModel { Company = cu.CurrentCompany!, Q = q, WebStore = webStore, Sort = SalesOrderList.Sort(sort, dir),
             Message = TempData["Message"] as string, Errors = TempData["Errors"] as string[] };
         (vm.Items, vm.Pager, vm.WebStoreOptions) = await SalesOrderList.LoadAsync(db, vm.Company.CompanyId, q, webStore, pageNo, pageSize, ["OPEN", "RELEASED"], vm.Sort);
+        if (cu.HasModule(Modules.SOOverviewMarketplaces))   // the Marketplaces section is shown only with SOV005
+        {
+            var stores = await db.CompanyWebStores.AsNoTracking().Where(w => w.CompanyId == vm.Company.CompanyId).OrderBy(w => w.WebStoreId).ToListAsync();
+            vm.PortalTabs = WebStorePortals.All.Where(p => p != WebStorePortals.Offline)
+                .Select(p => (p, stores.Where(w => string.Equals(w.Portal, p, StringComparison.OrdinalIgnoreCase)).ToList())).ToList();
+            vm.Tab = vm.PortalTabs.Any(t => t.Portal == tab) ? tab : vm.PortalTabs.FirstOrDefault().Portal;
+            var storeIds = stores.Select(w => w.StoreId).Distinct().ToList();
+            var links = await db.LocationStores.AsNoTracking().Where(ls => storeIds.Contains(ls.StoreId)).OrderBy(ls => ls.LocationId).ToListAsync();
+            vm.WebStoreLocations = stores.ToDictionary(w => w.WebStoreId, w => links.Where(l => l.StoreId == w.StoreId).Select(l => l.LocationId).ToList(), StringComparer.OrdinalIgnoreCase);
+        }
         return View(vm);
+    }
+
+    /// <summary>Import button of a marketplace tab. LAZADA imports the web store's pending Lazada orders as sales orders into the chosen location
+    /// (<see cref="OMS.Web.Services.Lazada.LazadaOrderImport"/>); the other portals are not available yet.</summary>
+    [HttpPost("Import"), Authorize(Policy = "SOOverviewMarketplaces")]
+    public async Task<IActionResult> Import(string? webStoreId, string? locationId, string? companyId,
+        [FromServices] OMS.Web.Services.Lazada.LazadaOrderImport lazadaImport)
+    {
+        await cu.LoadAsync();
+        var cid = cu.CurrentCompany!.CompanyId;
+        var back = new RouteValueDictionary(Request.Query.ToDictionary(x => x.Key, x => (object?)x.Value.ToString()));
+        var w = companyId != cid ? null
+            : await db.CompanyWebStores.AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == cid && x.WebStoreId == webStoreId);
+        if (companyId != cid) { TempData["Errors"] = new[] { "The selected company changed. Choose the web store again." }; return RedirectToAction(nameof(Index), back); }
+        if (w == null || w.Portal == WebStorePortals.Offline) { TempData["Errors"] = new[] { "Choose a web store." }; return RedirectToAction(nameof(Index), back); }
+        back["tab"] = w.Portal;
+        if (w.Portal != WebStorePortals.Lazada) { TempData["Errors"] = new[] { $"Import from {w.Portal} ({w.WebStoreId}) is not available yet." }; return RedirectToAction(nameof(Index), back); }
+
+        // The location must be one of the web store's own store's locations.
+        var location = await db.LocationStores.AsNoTracking().Where(ls => ls.StoreId == w.StoreId && ls.LocationId == locationId).Select(ls => ls.LocationId).FirstOrDefaultAsync();
+        if (location == null) { TempData["Errors"] = new[] { $"Choose a location of web store {w.WebStoreId}'s store." }; return RedirectToAction(nameof(Index), back); }
+
+        try
+        {
+            var r = await lazadaImport.ImportAsync(cid, cu.User!.Id, w, location);
+            var parts = new List<string> { $"Lazada {w.WebStoreId}: {r.Found} pending order{(r.Found == 1 ? "" : "s")} in the last {OMS.Web.Services.Lazada.LazadaOrderImport.LookBackDays} days" };
+            if (r.AlreadyImported > 0) parts.Add($"{r.AlreadyImported} already imported");
+            parts.Add(r.Created.Count == 0 ? "no new sales orders"
+                : $"{r.Created.Count} sales order{(r.Created.Count == 1 ? "" : "s")} created: {string.Join(", ", r.Created.Take(MaxMessages))}{(r.Created.Count > MaxMessages ? ", ..." : "")}");
+            TempData["Message"] = string.Join("; ", parts) + ".";
+            if (r.Skipped.Count > 0)
+                TempData["Errors"] = r.Skipped.Count > MaxMessages ? [.. r.Skipped.Take(MaxMessages), $"... and {r.Skipped.Count - MaxMessages} more."] : r.Skipped.ToArray();
+        }
+        catch (OMS.Web.Services.Lazada.LazadaException ex) { TempData["Errors"] = new[] { ex.Message + " Nothing was imported." }; }
+        catch (Exception ex)
+        {
+            log.LogError(ex, "Lazada import of {Company} {WebStore} failed", cid, w.WebStoreId);
+            TempData["Errors"] = new[] { "The Lazada import failed: something went wrong. Nothing was imported. Try again." };
+        }
+        return RedirectToAction(nameof(Index), back);
     }
 
     [HttpPost("Run")]

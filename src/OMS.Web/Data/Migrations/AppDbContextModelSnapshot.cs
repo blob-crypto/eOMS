@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208154724_WebStoreConfig";
+    public override string LastMigrationId => "20261209034556_SOOverviewMarketplaces";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -322,176 +322,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("WebStoreId");
 
                 b.ToTable("tblCompanyWebStore");
-            });
-
-        modelBuilder.Entity("OMS.Web.Models.CompanyWebStoreConfig", b =>
-            {
-                b.Property<string>("WebStoreId")
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
-
-                b.Property<string>("APIInfo")
-                    .IsRequired()
-                    .HasMaxLength(3000)
-                    .HasColumnType("nvarchar(3000)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("AccessToken")
-                    .IsRequired()
-                    .HasMaxLength(500)
-                    .HasColumnType("nvarchar(500)")
-                    .HasDefaultValue("");
-
-                b.Property<DateTime>("AccessTokenExpiry")
-                    .HasColumnType("datetime2")
-                    .HasDefaultValueSql("'19000101'");
-
-                b.Property<string>("Field01")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Field02")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Field03")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Field04")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Field05")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Field06")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Field07")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Field08")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Field09")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Field10")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("HostURL")
-                    .IsRequired()
-                    .HasMaxLength(10)
-                    .HasColumnType("nchar(10)")
-                    .HasDefaultValue("")
-                    .IsFixedLength();
-
-                b.Property<string>("RefreshToken")
-                    .IsRequired()
-                    .HasMaxLength(500)
-                    .HasColumnType("nvarchar(500)")
-                    .HasDefaultValue("");
-
-                b.Property<DateTime>("RefreshTokenExpiry")
-                    .HasColumnType("datetime2")
-                    .HasDefaultValueSql("'19000101'");
-
-                b.Property<string>("Value01")
-                    .IsRequired()
-                    .HasMaxLength(300)
-                    .HasColumnType("nvarchar(300)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Value02")
-                    .IsRequired()
-                    .HasMaxLength(300)
-                    .HasColumnType("nvarchar(300)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Value03")
-                    .IsRequired()
-                    .HasMaxLength(300)
-                    .HasColumnType("nvarchar(300)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Value04")
-                    .IsRequired()
-                    .HasMaxLength(300)
-                    .HasColumnType("nvarchar(300)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Value05")
-                    .IsRequired()
-                    .HasMaxLength(300)
-                    .HasColumnType("nvarchar(300)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Value06")
-                    .IsRequired()
-                    .HasMaxLength(300)
-                    .HasColumnType("nvarchar(300)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Value07")
-                    .IsRequired()
-                    .HasMaxLength(300)
-                    .HasColumnType("nvarchar(300)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Value08")
-                    .IsRequired()
-                    .HasMaxLength(300)
-                    .HasColumnType("nvarchar(300)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Value09")
-                    .IsRequired()
-                    .HasMaxLength(300)
-                    .HasColumnType("nvarchar(300)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Value10")
-                    .IsRequired()
-                    .HasMaxLength(300)
-                    .HasColumnType("nvarchar(300)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Warehouse")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .HasDefaultValue("");
-
-                b.HasKey("WebStoreId");
-
-                b.ToTable("tblCompanyWebStoreConfig");
             });
 
         modelBuilder.Entity("OMS.Web.Models.CountryInfo", b =>
@@ -1032,6 +862,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     },
                     new
                     {
+                        ModuleId = "SOV005",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Outgoing",
+                        Name = "SO Overview - Marketplaces"
+                    },
+                    new
+                    {
                         ModuleId = "DSO001",
                         IsAdmin = false,
                         IsAvailable = true,
@@ -1197,14 +1035,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsAvailable = true,
                         ModuleGroup = "Reports",
                         Name = "Item Ledger Inventory"
-                    },
-                    new
-                    {
-                        ModuleId = "WSC001",
-                        IsAdmin = false,
-                        IsAvailable = true,
-                        ModuleGroup = "Setup",
-                        Name = "Web Store Config"
                     });
             });
 

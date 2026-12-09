@@ -4,3 +4,6 @@ obj/
 *.user
 Images/
 Drafts/
+
+# macOS folder metadata
+.DS_Store

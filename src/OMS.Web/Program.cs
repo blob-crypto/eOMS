@@ -46,6 +46,8 @@ builder.Services.AddScoped<OMS.Web.Services.Import.ImportRunner>();   // shared 
 builder.Services.AddScoped<CompanyMasterStore>();   // tblCompanyMaster: master company and the app-wide currency
 builder.Services.AddScoped<DraftOrderService>();
 builder.Services.AddScoped<DraftPurchaseService>();
+builder.Services.AddScoped<OMS.Web.Services.Lazada.LazadaClient>();   // Lazada Open Platform through the official LazopSdk; credentials from tblConfigLazada
+builder.Services.AddScoped<OMS.Web.Services.Lazada.LazadaOrderImport>();
 builder.Services.AddScoped<IAuthorizationHandler, AccessHandler>();
 builder.Services.AddScoped<IDashboardService, SalesDashboardService>();
 
@@ -57,13 +59,13 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy("ShipTo", p => p.AddRequirements(new AccessRequirement("Module", Modules.ShipTo)))
     .AddPolicy("Stores", p => p.AddRequirements(new AccessRequirement("Module", Modules.Stores)))
     .AddPolicy("WebStores", p => p.AddRequirements(new AccessRequirement("Module", Modules.WebStores)))
-    .AddPolicy("WebStoreConfig", p => p.AddRequirements(new AccessRequirement("Module", Modules.WebStoreConfig)))
     .AddPolicy("Orders", p => p.AddRequirements(new AccessRequirement("Module", Modules.Orders)))
     .AddPolicy("OrdersView", p => p.AddRequirements(new AccessRequirement("Module", Modules.Orders, Modules.OrdersView)))
     // A sales order's View page also opens from SO Overview.
     .AddPolicy("SalesOrderView", p => p.AddRequirements(new AccessRequirement("Module", Modules.Orders, Modules.OrdersView, Modules.SOOverview)))
     .AddPolicy("SOOverview", p => p.AddRequirements(new AccessRequirement("Module", Modules.SOOverview)))
     .AddPolicy("SOOverviewScan", p => p.AddRequirements(new AccessRequirement("Module", Modules.SOOverviewScan)))
+    .AddPolicy("SOOverviewMarketplaces", p => p.AddRequirements(new AccessRequirement("Module", Modules.SOOverviewMarketplaces)))
     .AddPolicy("DraftOrders", p => p.AddRequirements(new AccessRequirement("Module", Modules.DraftOrders)))
     .AddPolicy("PurchaseOrders", p => p.AddRequirements(new AccessRequirement("Module", Modules.PurchaseOrders)))
     .AddPolicy("DraftPurchaseOrders", p => p.AddRequirements(new AccessRequirement("Module", Modules.DraftPurchaseOrders)))
@@ -132,3 +134,5 @@ app.Use(async (ctx, next) =>
 app.UseAuthorization();
 app.MapControllers();   // every controller uses attribute routes that keep the old page URLs
 app.Run();
+// LazopSdk (Lazada) starts a logger thread that never ends, which would keep the process alive after shutdown: exit explicitly.
+Environment.Exit(0);

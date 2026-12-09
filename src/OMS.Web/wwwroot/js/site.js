@@ -613,3 +613,22 @@ function omsDraftForm(form, discardForm, status, allLines) {
 
     render();
 })();
+
+// A select whose options depend on another select (data-options-for="<id of that select>"): only options whose data-for equals the
+// other select's value are shown, and the first of them is chosen when the current one is hidden (SO Overview: Lazada Import location).
+document.querySelectorAll('select[data-options-for]').forEach(sel => {
+    const source = document.getElementById(sel.dataset.optionsFor);
+    if (!source) return;
+    const sync = () => {
+        let firstShown = null;
+        sel.querySelectorAll('option[data-for]').forEach(o => {
+            const show = o.dataset.for === source.value;
+            o.hidden = !show; o.disabled = !show;
+            if (show && !firstShown) firstShown = o;
+        });
+        const current = sel.selectedOptions[0];
+        if (!current || current.disabled) sel.value = firstShown ? firstShown.value : '';
+    };
+    source.addEventListener('change', sync);
+    sync();
+});

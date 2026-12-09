@@ -17,4 +17,11 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Lazada's official .NET SDK (Lazop, built for .NET Framework 2.0), downloaded from the Lazada Open Platform console. -->
+    <Reference Include="LazopSdk">
+      <HintPath>..\..\lib\LazopSdk\LazopSdk.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
 </Project>

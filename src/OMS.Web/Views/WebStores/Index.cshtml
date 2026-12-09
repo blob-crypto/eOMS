@@ -29,6 +29,7 @@
         <partial name="_SortHeader" model='new SortHeader("webstoreid", "Web Store ID", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("store", "Store", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("portal", "Portal", sortBy)' />
+        <th>Status</th>
         <partial name="_SortHeader" model='new SortHeader("updated", "Last updated", sortBy, null, true)' />
         <th></th>
     </tr></thead>
@@ -39,6 +40,7 @@
             <td class="fw-semibold">@w.WebStoreId</td>
             <td>@w.StoreId</td>
             <td>@if (w.Portal == "OFFLINE" || string.IsNullOrEmpty(w.Portal)) { <span class="badge text-bg-light border">@w.Portal</span> } else { <span class="badge badge-portal-@w.Portal!.ToLowerInvariant()">@w.Portal</span> }</td>
+            <td>@{ var st = Model.StatusOf(w); }@if (st != "") { <span class="badge @(st.Equals("ONLINE", StringComparison.OrdinalIgnoreCase) ? "text-bg-success" : "text-bg-secondary")">@st</span> }</td>
             <td class="text-muted small">@w.UpdatedOn.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(w.UpdatedBy) ? " by " + w.UpdatedBy : "")</td>
             <td class="text-end text-nowrap">
                 <a asp-action="Edit" asp-route-id="@w.WebStoreId" class="btn btn-sm btn-outline-primary">Edit</a>
@@ -48,7 +50,7 @@
             </td>
         </tr>
     }
-    @if (!Model.Items.Any()) { <tr><td colspan="5" class="text-center text-muted py-4">No web stores found.</td></tr> }
+    @if (!Model.Items.Any()) { <tr><td colspan="6" class="text-center text-muted py-4">No web stores found.</td></tr> }
     </tbody>
 </table>
 </div>

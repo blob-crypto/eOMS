@@ -38,6 +38,12 @@ public class SOOverviewViewModel
     public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
     public string? Message { get; set; }
     public string[]? Errors { get; set; }
+    /// <summary>Marketplace section under the grid: one tab per portal except OFFLINE, each listing the current company's web stores of that portal.</summary>
+    public List<(string Portal, List<CompanyWebStore> WebStores)> PortalTabs { get; set; } = new();
+    /// <summary>The tab to open (?tab=, set after an Import), else the first.</summary>
+    public string? Tab { get; set; }
+    /// <summary>The locations of each web store's store (LAZADA Import asks for one).</summary>
+    public Dictionary<string, List<string>> WebStoreLocations { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>Scanning a RELEASED sales order (SO Overview → Scan): every item barcode is counted in the item's base unit until each item's

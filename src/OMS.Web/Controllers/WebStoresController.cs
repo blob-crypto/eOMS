@@ -32,6 +32,12 @@ public class WebStoresController(AppDbContext db, CurrentUserContext cu) : OmsCo
         if (!string.IsNullOrEmpty(store)) query = query.Where(w => w.StoreId == store);
         if (!string.IsNullOrEmpty(portal)) query = query.Where(w => w.Portal == portal);
         (vm.Items, vm.Pager) = await sorts.Apply(query, vm.Sort).ToPagedAsync(pageNo, pageSize);
+        // Lazada web stores show tblConfigLazada.Status (a table the user created by hand, not in the EF model; only these two columns are read, never the secrets), or OFFLINE without a row.
+        if (vm.Items.Any(w => w.Portal == WebStorePortals.Lazada))
+            vm.LazadaStatus = (await db.Database.SqlQuery<LazadaStatusRow>($"""
+                SELECT l.WebStoreId, l.Status FROM dbo.tblConfigLazada l
+                JOIN dbo.tblCompanyWebStore w ON w.WebStoreId = l.WebStoreId WHERE w.CompanyId = {cid}
+                """).ToListAsync()).ToDictionary(r => r.WebStoreId, r => r.Status, StringComparer.OrdinalIgnoreCase);
         return View(vm);
     }
 
@@ -44,8 +50,17 @@ public class WebStoresController(AppDbContext db, CurrentUserContext cu) : OmsCo
         if (w == null) Flash("Web store not found.", true);
         else if (await db.SalesHeaders.AnyAsync(h => h.WebStoreId == id)) Flash($"Web store '{id}' has sales orders and cannot be deleted.", true);
         else if (await db.SalesHeaderDrafts.AnyAsync(h => h.WebStoreId == id)) Flash($"Web store '{id}' has draft sales orders and cannot be deleted.", true);
-        else if (await db.CompanyWebStoreConfigs.AnyAsync(c => c.WebStoreId == id)) Flash($"Web store '{id}' has a configuration and cannot be deleted. Delete it under Setup → Web Store Config first.", true);
-        else { db.CompanyWebStores.Remove(w); await db.SaveChangesAsync(); Flash($"Web store '{id}' deleted."); }
+        else
+        {
+            // A Lazada web store takes its tblConfigLazada row (the user's own table, not in the EF model) with it, in the same transaction.
+            await using var tx = await db.Database.BeginTransactionAsync();
+            var lazada = w.Portal == WebStorePortals.Lazada
+                ? await db.Database.ExecuteSqlAsync($"DELETE FROM dbo.tblConfigLazada WHERE WebStoreId = {w.WebStoreId}") : 0;
+            db.CompanyWebStores.Remove(w);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            Flash($"Web store '{id}' deleted." + (lazada > 0 ? " Its Lazada configuration was deleted too." : ""));
+        }
         return RedirectToAction(nameof(Index));
     }
 
@@ -101,4 +116,11 @@ public class WebStoresController(AppDbContext db, CurrentUserContext cu) : OmsCo
         await db.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
     }
+}
+
+/// <summary>One row of tblConfigLazada as the Web Stores grid reads it.</summary>
+public class LazadaStatusRow
+{
+    public string WebStoreId { get; set; } = "";
+    public string Status { get; set; } = "";
 }
