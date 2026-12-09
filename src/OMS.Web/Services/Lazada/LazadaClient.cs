@@ -16,6 +16,7 @@ public class LazadaException(string message) : Exception(message);
 public sealed class LazadaConfig
 {
     public string WebStoreId { get; set; } = "";
+    public string HostURL { get; set; } = "";
     public string APIInfo { get; set; } = "";
     public string AppKey { get; set; } = "";
     public string AppSecret { get; set; } = "";
@@ -26,19 +27,14 @@ public sealed class LazadaConfig
     public string Status { get; set; } = "";
 }
 
-/// <summary>Calls the Lazada Open Platform for one web store through Lazada's official .NET SDK (LazopSdk, which signs every request). The seller's country, from the token response stored in APIInfo,
-/// picks the API host. An access token that has expired (or is about to) is refreshed first, and one Lazada rejects is refreshed once and
+/// <summary>Calls the Lazada Open Platform for one web store through Lazada's official .NET SDK (LazopSdk, which signs every request). tblConfigLazada.HostURL is the API host
+/// (compulsory; the seller's country in APIInfo is only used as the customers' default country). An access token that has expired (or is about to) is refreshed first, and one Lazada rejects is refreshed once and
 /// the call retried; refreshed tokens and their expiry dates are written back to tblConfigLazada.</summary>
 public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log)
 {
     private const int TimeoutMs = 60_000;
     private const string AuthUrl = UrlConstants.API_AUTHORIZATION_URL;
     private static readonly DateTime None = new(1900, 1, 1);
-    private static readonly Dictionary<string, string> Hosts = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["sg"] = UrlConstants.API_GATEWAY_URL_SG, ["my"] = UrlConstants.API_GATEWAY_URL_MY, ["th"] = UrlConstants.API_GATEWAY_URL_TH,
-        ["ph"] = UrlConstants.API_GATEWAY_URL_PH, ["id"] = UrlConstants.API_GATEWAY_URL_ID, ["vn"] = UrlConstants.API_GATEWAY_URL_VN
-    };
 
     private LazadaConfig config = null!;
     private string baseUrl = "";
@@ -56,15 +52,26 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log)
     {
         if (userId != "") UserId = userId;
         config = (await db.Database.SqlQuery<LazadaConfig>($"""
-            SELECT WebStoreId, APIInfo, AppKey, AppSecret, AccessToken, AccessTokenExpiry, RefreshToken, RefreshTokenExpiry, Status
+            SELECT WebStoreId, HostURL, APIInfo, AppKey, AppSecret, AccessToken, AccessTokenExpiry, RefreshToken, RefreshTokenExpiry, Status
             FROM dbo.tblConfigLazada WHERE WebStoreId = {webStoreId}
             """).ToListAsync()).FirstOrDefault()
             ?? throw new LazadaException($"Web store {webStoreId} has no Lazada configuration (tblConfigLazada).");
         if (config.AppKey.Trim() == "" || config.AppSecret.Trim() == "") throw new LazadaException($"The Lazada configuration of {webStoreId} has no app key or app secret.");
         if (config.AccessToken.Trim() == "") throw new LazadaException($"The Lazada configuration of {webStoreId} has no access token. Authorize the shop again.");
+        baseUrl = HostOf(config.HostURL, webStoreId);
         Country = CountryOf(config.APIInfo);
-        baseUrl = Hosts.GetValueOrDefault(Country) ?? throw new LazadaException($"The Lazada configuration of {webStoreId} does not say which country the shop is in (APIInfo).");
         if (Expiring(config.AccessTokenExpiry)) await RefreshAsync();
+    }
+
+    /// <summary>The API host from tblConfigLazada.HostURL (e.g. https://api.lazada.sg/rest, trailing slash dropped). It is compulsory: a blank
+    /// one means the store's configuration is incomplete, and anything that is not an absolute https URL is refused.</summary>
+    private static string HostOf(string hostUrl, string webStoreId)
+    {
+        var h = (hostUrl ?? "").Trim().TrimEnd('/');
+        if (h == "") throw new LazadaException($"The Lazada configuration of web store {webStoreId} is incomplete: it has no Host URL (tblConfigLazada.HostURL).");
+        if (!Uri.TryCreate(h, UriKind.Absolute, out var u) || u.Scheme != Uri.UriSchemeHttps || u.Query != "")
+            throw new LazadaException($"The HostURL of {webStoreId} in tblConfigLazada is not a valid https address.");
+        return h;
     }
 
     /// <summary>The country of the token response ("country", else the first country_user_info entry).</summary>

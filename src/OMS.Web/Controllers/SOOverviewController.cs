@@ -30,13 +30,18 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
                 .Select(p => (p, stores.Where(w => string.Equals(w.Portal, p, StringComparison.OrdinalIgnoreCase)).ToList())).ToList();
             vm.Tab = vm.PortalTabs.Any(t => t.Portal == tab) ? tab : vm.PortalTabs.FirstOrDefault().Portal;
             var storeIds = stores.Select(w => w.StoreId).Distinct().ToList();
-            var links = await db.LocationStores.AsNoTracking().Where(ls => storeIds.Contains(ls.StoreId)).OrderBy(ls => ls.LocationId).ToListAsync();
+            var links = await db.LocationStores.AsNoTracking()
+                .Where(ls => storeIds.Contains(ls.StoreId) && !ls.LocationId.StartsWith(NoImportLocationPrefix))
+                .OrderBy(ls => ls.LocationId).ToListAsync();
             vm.WebStoreLocations = stores.ToDictionary(w => w.WebStoreId, w => links.Where(l => l.StoreId == w.StoreId).Select(l => l.LocationId).ToList(), StringComparer.OrdinalIgnoreCase);
         }
         return View(vm);
     }
 
-    /// <summary>Import button of a marketplace tab. LAZADA imports the web store's pending Lazada orders as sales orders into the chosen location
+    /// <summary>Locations whose ID starts with this are never offered or accepted for a marketplace import (user rule).</summary>
+    public const string NoImportLocationPrefix = "MRB";
+
+    /// <summary>Import button of a marketplace tab. LAZADA imports the web store's pending, packed and repacked Lazada orders as sales orders into the chosen location
     /// (<see cref="OMS.Web.Services.Lazada.LazadaOrderImport"/>); the other portals are not available yet.</summary>
     [HttpPost("Import"), Authorize(Policy = "SOOverviewMarketplaces")]
     public async Task<IActionResult> Import(string? webStoreId, string? locationId, string? companyId,
@@ -52,14 +57,16 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
         back["tab"] = w.Portal;
         if (w.Portal != WebStorePortals.Lazada) { TempData["Errors"] = new[] { $"Import from {w.Portal} ({w.WebStoreId}) is not available yet." }; return RedirectToAction(nameof(Index), back); }
 
-        // The location must be one of the web store's own store's locations.
-        var location = await db.LocationStores.AsNoTracking().Where(ls => ls.StoreId == w.StoreId && ls.LocationId == locationId).Select(ls => ls.LocationId).FirstOrDefaultAsync();
+        // The location must be one of the web store's own store's locations, and not an MRB one.
+        var location = await db.LocationStores.AsNoTracking()
+            .Where(ls => ls.StoreId == w.StoreId && ls.LocationId == locationId && !ls.LocationId.StartsWith(NoImportLocationPrefix))
+            .Select(ls => ls.LocationId).FirstOrDefaultAsync();
         if (location == null) { TempData["Errors"] = new[] { $"Choose a location of web store {w.WebStoreId}'s store." }; return RedirectToAction(nameof(Index), back); }
 
         try
         {
             var r = await lazadaImport.ImportAsync(cid, cu.User!.Id, w, location);
-            var parts = new List<string> { $"Lazada {w.WebStoreId}: {r.Found} pending order{(r.Found == 1 ? "" : "s")} in the last {OMS.Web.Services.Lazada.LazadaOrderImport.LookBackDays} days" };
+            var parts = new List<string> { $"Lazada {w.WebStoreId}: {r.Found} pending/packed/repacked order{(r.Found == 1 ? "" : "s")} in the last {OMS.Web.Services.Lazada.LazadaOrderImport.LookBackDays} days" };
             if (r.AlreadyImported > 0) parts.Add($"{r.AlreadyImported} already imported");
             parts.Add(r.Created.Count == 0 ? "no new sales orders"
                 : $"{r.Created.Count} sales order{(r.Created.Count == 1 ? "" : "s")} created: {string.Join(", ", r.Created.Take(MaxMessages))}{(r.Created.Count > MaxMessages ? ", ..." : "")}");

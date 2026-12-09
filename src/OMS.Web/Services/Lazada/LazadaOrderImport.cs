@@ -10,7 +10,7 @@ namespace OMS.Web.Services.Lazada;
 /// <summary>What one Lazada import did. Messages never contain credentials.</summary>
 public sealed class LazadaImportResult
 {
-    /// <summary>Lazada orders found (status pending, created in the look-back window).</summary>
+    /// <summary>Lazada orders found (status pending, packed or repacked, created in the look-back window).</summary>
     public int Found { get; set; }
     /// <summary>Of those, already imported earlier (same Lazada order ID or order number on a sales order of the company).</summary>
     public int AlreadyImported { get; set; }
@@ -21,7 +21,7 @@ public sealed class LazadaImportResult
 }
 
 /// <summary>SO Overview → Marketplaces → LAZADA → Import (user rules, 2026-12-09): fetches the web store's Lazada orders with status
-/// <c>pending</c> created in the last <see cref="LookBackDays"/> days and creates one OPEN sales order per order not imported yet,
+/// <c>pending</c>, <c>packed</c> or <c>repacked</c> (<see cref="Statuses"/>) created in the last <see cref="LookBackDays"/> days and creates one OPEN sales order per order not imported yet,
 /// in the location chosen at Import. A line's Lazada seller SKU must be the OMS Item ID of an active item; an order with any other SKU, or
 /// without the address fields a sales order needs, is skipped and reported (the others still go in, and a later Import picks it up).
 /// Lazada sends one order item per unit, so items of the same SKU become one line with that many base units; the unit price is
@@ -29,18 +29,21 @@ public sealed class LazadaImportResult
 public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<LazadaOrderImport> log)
 {
     public const int LookBackDays = 14;
+    /// <summary>The Lazada order statuses imported (user rules: pending, then packed and repacked, added 2026-12-09).</summary>
+    public static readonly string[] Statuses = ["pending", "packed", "repacked"];
     private const int PageSize = 100, ItemBatch = 50, MaxOrders = 5000;
     private static readonly string[] SkippedItemStatuses = ["canceled", "cancelled", "returned", "shipped_back", "failed", "lost_by_3pl", "damaged_by_3pl"];
 
     /// <summary>The fetched data of one Lazada order: the /orders/get entry and its /orders/items/get items.</summary>
     public sealed record LzOrder(string OrderId, string OrderNumber, DateTime OrderDate, string Status, JsonElement Order, List<JsonElement> Items)
     {
-        public static LzOrder From(JsonElement order, List<JsonElement> items)
+        /// <param name="fetchedAs">The status the order was fetched under, used when Lazada sends no "statuses" list.</param>
+        public static LzOrder From(JsonElement order, List<JsonElement> items, string fetchedAs = "pending")
         {
             var id = LazadaClient.Str(order, "order_id");
             var number = LazadaClient.Str(order, "order_number");
             var status = order.TryGetProperty("statuses", out var st) && st.ValueKind == JsonValueKind.Array
-                ? string.Join(",", st.EnumerateArray().Select(s => s.ToString())) : "pending";
+                ? string.Join(",", st.EnumerateArray().Select(s => s.ToString())) : fetchedAs;
             return new LzOrder(id, number == "" ? id : number, DateOf(LazadaClient.Str(order, "created_at")), status, order, items);
         }
     }
@@ -106,28 +109,34 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
         return result;
     }
 
-    /// <summary>Pending orders of the look-back window, oldest first, each with its order items.</summary>
+    /// <summary>Orders of the look-back window in any of the <see cref="Statuses"/>, oldest first, each with its order items. /orders/get
+    /// takes one status per call, so each status is fetched (and paged) on its own; an order found under two statuses is kept once.</summary>
     private async Task<List<LzOrder>> FetchAsync()
     {
         var after = DateTimeOffset.Now.AddDays(-LookBackDays).ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture);
         var list = new List<LzOrder>();
-        for (var offset = 0; offset < MaxOrders; offset += PageSize)
+        var seen = new HashSet<string>();
+        foreach (var status in Statuses)
         {
-            var data = await lazada.GetAsync("/orders/get", new Dictionary<string, string>
+            for (var offset = 0; offset < MaxOrders && list.Count < MaxOrders; offset += PageSize)
             {
-                ["created_after"] = after, ["status"] = "pending", ["sort_by"] = "created_at", ["sort_direction"] = "ASC",
-                ["offset"] = offset.ToString(CultureInfo.InvariantCulture), ["limit"] = PageSize.ToString(CultureInfo.InvariantCulture)
-            });
-            var page = data.ValueKind == JsonValueKind.Object && data.TryGetProperty("orders", out var os) && os.ValueKind == JsonValueKind.Array
-                ? os.EnumerateArray().ToList() : [];
-            foreach (var o in page)
-            {
-                var id = LazadaClient.Str(o, "order_id");
-                if (id == "" || list.Any(x => x.OrderId == id)) continue;
-                list.Add(LzOrder.From(o, new()));
+                var data = await lazada.GetAsync("/orders/get", new Dictionary<string, string>
+                {
+                    ["created_after"] = after, ["status"] = status, ["sort_by"] = "created_at", ["sort_direction"] = "ASC",
+                    ["offset"] = offset.ToString(CultureInfo.InvariantCulture), ["limit"] = PageSize.ToString(CultureInfo.InvariantCulture)
+                });
+                var page = data.ValueKind == JsonValueKind.Object && data.TryGetProperty("orders", out var os) && os.ValueKind == JsonValueKind.Array
+                    ? os.EnumerateArray().ToList() : [];
+                foreach (var o in page)
+                {
+                    var id = LazadaClient.Str(o, "order_id");
+                    if (id != "" && seen.Add(id)) list.Add(LzOrder.From(o, new(), status));
+                }
+                if (page.Count < PageSize) break;
             }
-            if (page.Count < PageSize) break;
         }
+        // Oldest first across the statuses, so the sales order numbers follow the order dates.
+        list = list.OrderBy(o => o.OrderDate).ThenBy(o => LazadaClient.Str(o.Order, "created_at"), StringComparer.Ordinal).ThenBy(o => o.OrderId, StringComparer.Ordinal).ToList();
 
         foreach (var batch in list.Chunk(ItemBatch))
         {

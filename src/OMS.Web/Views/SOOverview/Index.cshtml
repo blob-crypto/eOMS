@@ -32,7 +32,7 @@
                 }
                 else
                 {
-                    <form method="post" asp-action="Import" asp-all-route-data="keep" class="d-flex align-items-center gap-2" data-confirm="Import the pending orders of the last 14 days from this web store as sales orders?">
+                    <form method="post" asp-action="Import" asp-all-route-data="keep" class="d-flex align-items-center gap-2" data-confirm="Import the pending, packed and repacked orders of the last 14 days from this web store as sales orders?">
                         <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
                         <label for="@id-store" class="small text-muted mb-0">Web store</label>
                         <select id="@id-store" name="webStoreId" class="form-select form-select-sm w-auto" autocomplete="off" required>
@@ -50,7 +50,7 @@
                             </select>
                         }
                         <button type="submit" class="btn btn-sm btn-primary">Import</button>
-                        @if (portal == WebStorePortals.Lazada) { <span class="small text-muted">Pending orders of the last 14 days; seller SKU = Item ID.</span> }
+                        @if (portal == WebStorePortals.Lazada) { <span class="small text-muted">Pending, packed and repacked orders of the last 14 days; seller SKU = Item ID.</span> }
                     </form>
                 }
             </div>
