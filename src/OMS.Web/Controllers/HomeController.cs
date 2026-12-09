@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OMS.Web.Data;
+using OMS.Web.Models;
 using OMS.Web.Services;
 using OMS.Web.ViewModels;
 
@@ -35,6 +36,17 @@ public class HomeController(CurrentUserContext cu, IDashboardService dashboard, 
             .GroupBy(i => i.IsActive).Select(g => new { Active = g.Key, N = g.Count() }).ToListAsync();
         vm.ActiveItems = counts.Where(c => c.Active).Sum(c => c.N);
         vm.InactiveItems = counts.Where(c => !c.Active).Sum(c => c.N);
+
+        // Open orders card: only for users who can open the sales order View page (its policy SalesOrderView).
+        vm.ShowOpenOrders = cu.HasModule(Modules.Orders) || cu.HasModule(Modules.OrdersView) || cu.HasModule(Modules.SOOverview);
+        if (vm.ShowOpenOrders)
+        {
+            var open = db.SalesHeaders.AsNoTracking().Where(h => h.CompanyId == vm.Company.CompanyId && h.Status == "OPEN");
+            vm.OpenOrderCount = await open.CountAsync();
+            vm.OpenOrders = await open.OrderByDescending(h => h.OrderDate).ThenByDescending(h => h.DocumentNo).Take(DashboardViewModel.OpenOrderLimit)
+                .Select(h => new OpenOrderRow(h.DocumentNo, h.OrderDate, h.ExternalDocumentNo ?? "", h.WebStoreId, h.CustomerName1 ?? ""))
+                .ToListAsync();
+        }
 
         vm.Data = await dashboard.GetAsync(vm.Company.CompanyId, vm.From, vm.To);
         vm.DataJson = JsonSerializer.Serialize(new

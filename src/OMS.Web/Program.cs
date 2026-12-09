@@ -48,6 +48,10 @@ builder.Services.AddScoped<DraftOrderService>();
 builder.Services.AddScoped<DraftPurchaseService>();
 builder.Services.AddScoped<OMS.Web.Services.Lazada.LazadaClient>();   // Lazada Open Platform through the official LazopSdk; credentials from tblConfigLazada
 builder.Services.AddScoped<OMS.Web.Services.Lazada.LazadaOrderImport>();
+builder.Services.AddScoped<OMS.Web.Services.Shopee.ShopeeClient>();   // Shopee Open Platform v2; credentials from tblConfigShopee
+builder.Services.AddScoped<OMS.Web.Services.Shopee.ShopeeOrderImport>();
+builder.Services.AddScoped<OMS.Web.Services.Shopify.ShopifyClient>();   // Shopify Admin GraphQL API; credentials from tblConfigShopify
+builder.Services.AddScoped<OMS.Web.Services.Shopify.ShopifyOrderImport>();
 builder.Services.AddScoped<IAuthorizationHandler, AccessHandler>();
 builder.Services.AddScoped<IDashboardService, SalesDashboardService>();
 
@@ -72,6 +76,7 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy("Suppliers", p => p.AddRequirements(new AccessRequirement("Module", Modules.Suppliers)))
     .AddPolicy("ItemLedger", p => p.AddRequirements(new AccessRequirement("Module", Modules.ItemLedgerReport)))
     .AddPolicy("ItemLedgerInventory", p => p.AddRequirements(new AccessRequirement("Module", Modules.ItemLedgerInventoryReport)))
+    .AddPolicy("SalesReport", p => p.AddRequirements(new AccessRequirement("Module", Modules.SalesReport)))
     .AddPolicy("Adjustments", p => p.AddRequirements(new AccessRequirement("Module", Modules.Adjustments)))
     .AddPolicy("Transfers", p => p.AddRequirements(new AccessRequirement("Module", Modules.Transfers)))
     .AddPolicy("Roles", p => p.AddRequirements(new AccessRequirement("GlobalModule", Modules.Roles)))

@@ -23,19 +23,21 @@ public sealed class SortMap<T>(string defaultKey, bool defaultDesc)
 {
     private sealed record Entry(Func<IQueryable<T>, bool, IOrderedQueryable<T>> First, Func<IOrderedQueryable<T>, bool, IOrderedQueryable<T>> Then);
     private readonly Dictionary<string, Entry> entries = new(StringComparer.OrdinalIgnoreCase);
-    private Entry? tie;
+    private readonly List<Entry> ties = new();
 
     private static Entry Make<TKey>(Expression<Func<T, TKey>> by) =>
         new((q, desc) => desc ? q.OrderByDescending(by) : q.OrderBy(by), (q, desc) => desc ? q.ThenByDescending(by) : q.ThenBy(by));
 
     public SortMap<T> Add<TKey>(string key, Expression<Func<T, TKey>> by) { entries[key] = Make(by); return this; }
-    public SortMap<T> TieBreak<TKey>(Expression<Func<T, TKey>> by) { tie = Make(by); return this; }
+    /// <summary>Adds a tie-breaker; several are applied in the order added (together they must be unique).</summary>
+    public SortMap<T> TieBreak<TKey>(Expression<Func<T, TKey>> by) { ties.Add(Make(by)); return this; }
 
     public SortState Resolve(string? sort, string? dir) => SortState.From(sort, dir, defaultKey, defaultDesc, entries.Keys);
 
     public IOrderedQueryable<T> Apply(IQueryable<T> query, SortState sort)
     {
         var ordered = entries[sort.Key].First(query, sort.Desc);
-        return tie == null ? ordered : tie.Then(ordered, sort.Desc);
+        foreach (var t in ties) ordered = t.Then(ordered, sort.Desc);
+        return ordered;
     }
 }

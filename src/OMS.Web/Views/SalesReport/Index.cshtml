@@ -1,0 +1,94 @@
+@model SalesReportViewModel
+@inject CurrentUserContext Cu
+@{ ViewData["Title"] = "Sales Report"; var cur = await MasterCompany.CurrencyAsync();
+   var canView = Cu.HasModule(Modules.Orders) || Cu.HasModule(Modules.OrdersView) || Cu.HasModule(Modules.SOOverview); }
+<div class="mb-3"><h1 class="h4 mb-0">Sales Report</h1><div class="text-muted small">@Model.Company.Name · sales order lines by order date (draft sales orders are not included)</div></div>
+<form method="get" class="oms-card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-auto"><label class="form-label small mb-1 oms-req" for="f-from">Order date from</label><input id="f-from" type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+        <div class="col-md-auto"><label class="form-label small mb-1 oms-req" for="f-to">to</label><input id="f-to" type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1" for="f-ws">Web store</label>
+            <select id="f-ws" name="webStore" class="form-select form-select-sm">
+                <option value="">All web stores</option>
+                @foreach (var w in Model.WebStoreOptions) { <option value="@w" selected="@(w == Model.WebStore)">@w</option> }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1" for="f-st">Status</label>
+            <select id="f-st" name="status" class="form-select form-select-sm">
+                <option value="">All statuses</option>
+                @foreach (var s in SalesReportViewModel.Statuses) { <option value="@s" selected="@(s == Model.Status)">@s</option> }
+            </select>
+        </div>
+        <div class="col-md-auto d-flex gap-2"><button class="btn btn-sm btn-primary">Run report</button><a asp-action="Index" class="btn btn-sm btn-outline-secondary">This month</a></div>
+    </div>
+    <partial name="_SortKeep" />
+</form>
+@if (Model.Error != null) { <div class="alert alert-danger py-2">@Model.Error</div> }
+@if (Model.Error == null || Model.LineCount > 0)
+{
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><div class="oms-card p-3"><div class="kpi-label">Orders</div><div class="kpi-value">@Model.OrderCount.ToString("N0")</div></div></div>
+    <div class="col-6 col-md-3"><div class="oms-card p-3"><div class="kpi-label">Lines</div><div class="kpi-value">@Model.LineCount.ToString("N0")</div></div></div>
+    <div class="col-6 col-md-3"><div class="oms-card p-3"><div class="kpi-label">Base quantity</div><div class="kpi-value">@Model.BaseQuantity.ToString("N0")</div></div></div>
+    <div class="col-6 col-md-3"><div class="oms-card p-3"><div class="kpi-label">Amount</div><div class="kpi-value">@cur @Model.Amount.ToString("N2")</div></div></div>
+</div>
+<div class="d-flex justify-content-end mb-2">
+    <a href="@Url.Action("Export", new { from = Model.From.ToString("yyyy-MM-dd"), to = Model.To.ToString("yyyy-MM-dd"), webStore = Model.WebStore, status = Model.Status, sort = Model.Sort.Key, dir = Model.Sort.Desc ? "desc" : "asc" })" class="btn btn-sm btn-outline-success">Export to Excel</a>
+</div>
+<div class="oms-card oms-grid-scroll">
+<table class="table table-hover table-sm mb-0 align-middle">
+    @{ var sortBy = Model.Sort; }
+    <thead><tr>
+        <partial name="_SortHeader" model='new SortHeader("date", "Order Date", sortBy, null, true)' />
+        <partial name="_SortHeader" model='new SortHeader("documentno", "Document No", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("status", "Status", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("webstore", "Web Store", sortBy)' />
+        <th>Portal</th>
+        <partial name="_SortHeader" model='new SortHeader("external", "External Document No", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("mporderid", "MarketPlace Order ID", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("customer", "Customer", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("country", "Country", sortBy)' />
+        <th>Local/Export</th>
+        <th>Line</th>
+        <partial name="_SortHeader" model='new SortHeader("item", "Item ID", sortBy)' />
+        <th>Item Name</th>
+        <partial name="_SortHeader" model='new SortHeader("quantity", "Qty", sortBy, "text-end", true)' />
+        <th>UOM</th>
+        <partial name="_SortHeader" model='new SortHeader("basequantity", "Base Qty", sortBy, "text-end", true)' />
+        <th>Base UOM</th>
+        <partial name="_SortHeader" model='new SortHeader("unitprice", $"Unit Price ({cur})", sortBy, "text-end", true)' />
+        <partial name="_SortHeader" model='new SortHeader("amount", $"Amount ({cur})", sortBy, "text-end", true)' />
+    </tr></thead>
+    <tbody>
+    @foreach (var r in Model.Items)
+    {
+        <tr>
+            <td>@r.OrderDate.ToString("d MMM yyyy")</td>
+            <td class="fw-semibold">@if (canView) { <a asp-controller="SalesOrders" asp-action="View" asp-route-id="@r.DocumentNo">@r.DocumentNo</a> } else { @r.DocumentNo }</td>
+            <td><span class="badge text-bg-@StatusTone.For(r.Status)">@r.Status</span></td>
+            <td>@r.WebStoreId</td>
+            <td><partial name="_PortalBadge" model="r.Portal" /></td>
+            <td>@r.ExternalDocumentNo</td>
+            <td>@r.MarketPlaceOrderId</td>
+            <td>@r.Customer</td>
+            <td>@r.Country</td>
+            <td>@r.LocalExport</td>
+            <td>@r.LineNo</td>
+            <td>@r.ItemId</td>
+            <td>@r.ItemName</td>
+            <td class="text-end">@r.Quantity.ToString("N0")</td>
+            <td>@r.UOM</td>
+            <td class="text-end">@r.BaseQuantity.ToString("N0")</td>
+            <td>@r.BaseUOM</td>
+            <td class="text-end">@r.UnitPrice.ToString("N2")</td>
+            <td class="text-end">@r.TotalPrice.ToString("N2")</td>
+        </tr>
+    }
+    @if (!Model.Items.Any()) { <tr><td colspan="19" class="text-center text-muted py-4">No sales order lines in this period.</td></tr> }
+    </tbody>
+</table>
+</div>
+<partial name="_Pager" model="Model.Pager" />
+}

@@ -1,6 +1,6 @@
 @model SalesOrderIndexViewModel
 @inject CurrentUserContext Cu
-@{ ViewData["Title"] = "Sales Orders"; var cur = await MasterCompany.CurrencyAsync(); }
+@{ ViewData["Title"] = "Sales Orders"; }
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div><h1 class="h4 mb-0">Sales Orders</h1><div class="text-muted small">@Model.Company.Name</div></div>
     @if (Cu.HasModule(Modules.Orders)) { <div class="d-flex gap-2"><a asp-action="Import" class="btn btn-outline-secondary btn-sm">Import from Excel</a><a asp-action="Edit" class="btn btn-primary btn-sm">+ New sales order</a></div> }
@@ -29,7 +29,6 @@
         <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortCarrier, "Carrier Name", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortTracking, "Package Tracking No", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortMarketPlaceOrderId, "MarketPlace Order ID", sortBy)' />
-        <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortAmount, $"Amount ({cur})", sortBy, "text-end", true)' />
         <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortStatus, "Status", sortBy)' />
         <th></th>
     </tr></thead>
@@ -40,12 +39,11 @@
             <td class="fw-semibold"><a asp-action="View" asp-route-id="@o.DocumentNo" class="text-decoration-none">@o.DocumentNo</a>@if (!string.IsNullOrEmpty(o.ExternalDocumentNo)) { <div class="text-muted small">@o.ExternalDocumentNo</div> }</td>
             <td class="text-nowrap">@o.OrderDate.ToString("d MMM yyyy")</td>
             <td class="text-nowrap">@o.DocumentDate.ToString("d MMM yyyy")</td>
-            <td>@o.WebStoreId @if (!string.IsNullOrEmpty(o.Portal)) { <span class="badge text-bg-light border">@o.Portal</span> }</td>
+            <td>@o.WebStoreId @if (!string.IsNullOrEmpty(o.Portal)) { <partial name="_PortalBadge" model="o.Portal" /> }</td>
             <td>@o.CustomerName1</td>
             <td>@o.CarrierName</td>
             <td>@o.PackageTrackingNo</td>
             <td>@o.MarketPlaceOrderId</td>
-            <td class="text-end">@o.Amount.ToString("N2")</td>
             <td><span class="badge text-bg-@StatusTone.For(o.Status)">@o.Status</span></td>
             <td class="text-end text-nowrap">
                 <a asp-action="View" asp-route-id="@o.DocumentNo" class="btn btn-sm btn-outline-primary">View</a>
@@ -58,7 +56,7 @@
             </td>
         </tr>
     }
-    @if (!Model.Items.Any()) { <tr><td colspan="11" class="text-center text-muted py-4">No sales orders found.</td></tr> }
+    @if (!Model.Items.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">No sales orders found.</td></tr> }
     </tbody>
 </table>
 </div>

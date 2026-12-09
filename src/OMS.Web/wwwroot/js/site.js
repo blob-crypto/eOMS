@@ -11,6 +11,8 @@ function el(name, attrs, text) {
 }
 function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); return Math.ceil(v / p) * p; }
 
+// Portal colours: keep in step with .badge-portal-* in site.css (OFFLINE and unknown stay neutral).
+const PORTAL_COLORS = { LAZADA: '#0d6efd', SHOPEE: '#dc3545', TIKTOK: '#8c959d', SHOPIFY: '#ffc107', WOOCOMMERCE: '#7f54b3', ZALORA: '#343a40', OFFLINE: '#adb5bd' };
 function drawBars(box, labels, values, fmt, color) {
     const W = 600, H = 260, L = 55, R = 10, T = 10, B = 40;
     const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' });
@@ -24,7 +26,7 @@ function drawBars(box, labels, values, fmt, color) {
     const step = Math.ceil(n / 8);
     values.forEach((v, i) => {
         const h = plotH * v / max, x = L + slot * i + (slot - bw) / 2;
-        const r = el('rect', { x, y: T + plotH - h, width: bw, height: Math.max(h, 0), fill: color, rx: 2 });
+        const r = el('rect', { x, y: T + plotH - h, width: bw, height: Math.max(h, 0), fill: Array.isArray(color) ? color[i] : color, rx: 2 });
         r.append(el('title', {}, `${labels[i]}: ${fmt(v)}`));
         svg.append(r);
         if (i % step === 0) svg.append(el('text', { x: x + bw / 2, y: H - B + 16, 'text-anchor': 'middle', 'font-size': 11, fill: '#64748b' }, labels[i]));
@@ -59,7 +61,7 @@ if (dataEl) {
     const d = JSON.parse(dataEl.textContent);
     const fmt = v => v.toLocaleString(undefined, { maximumFractionDigits: 0 });
     drawBars(document.getElementById('chart-daily'), d.daily.map(x => x.label), d.daily.map(x => x.sales), fmt, '#3b82f6');
-    drawBars(document.getElementById('chart-channel'), d.channels.map(x => x.channel), d.channels.map(x => x.sales), fmt, '#14213d');
+    drawBars(document.getElementById('chart-channel'), d.channels.map(x => x.channel), d.channels.map(x => x.sales), fmt, d.channels.map(x => PORTAL_COLORS[(x.channel || '').toUpperCase()] || '#14213d'));
     const ib = document.getElementById('chart-items');
     if (ib && d.items) drawDonut(ib, [{ label: 'Active', value: d.items.active, color: '#14b8a6' }, { label: 'Inactive', value: d.items.inactive, color: '#94a3b8' }]);
 }

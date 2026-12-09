@@ -1,0 +1,207 @@
+using System.Globalization;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using OMS.Web.Data;
+using OMS.Web.Models;
+using OMS.Web.Services.Import;
+using OMS.Web.Services.Lazada;
+
+namespace OMS.Web.Services.Shopee;
+
+/// <summary>What one Shopee import did. Messages never contain credentials.</summary>
+public sealed class ShopeeImportResult
+{
+    /// <summary>Shopee orders found (status READY_TO_SHIP, created in the look-back window).</summary>
+    public int Found { get; set; }
+    /// <summary>Of those, already imported earlier (same Shopee order number on a sales order of the company).</summary>
+    public int AlreadyImported { get; set; }
+    public List<string> Created { get; } = new();
+    /// <summary>Orders not imported, one message each (unknown SKU, missing address...).</summary>
+    public List<string> Skipped { get; } = new();
+}
+
+/// <summary>SO Overview → Marketplaces → SHOPEE → Import (user rules, 2026-12-09): fetches the web store's Shopee orders with status
+/// <c>READY_TO_SHIP</c> created in the last <see cref="LookBackDays"/> days (get_order_list, then get_order_detail in batches of 50) and creates one OPEN
+/// sales order per order not imported yet, in the location chosen at Import. A line's Shopee SKU (the variation's model SKU, else the item SKU) must be the
+/// OMS Item ID of an active item; an order with another SKU or without the address fields a sales order needs is skipped and reported (the others still go in).
+/// The unit price is what the buyer paid per unit (model_discounted_price).</summary>
+public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<ShopeeOrderImport> log)
+{
+    public const int LookBackDays = 14;
+    public const string Status = "READY_TO_SHIP";
+    private const int PageSize = 100, DetailBatch = 50, MaxOrders = 5000;
+
+    /// <summary>The fetched data of one Shopee order (get_order_detail entry).</summary>
+    public sealed record SpOrder(string OrderSn, DateTime OrderDate, string Status, JsonElement Detail);
+
+    public async Task<ShopeeImportResult> ImportAsync(string companyId, string userId, CompanyWebStore webStore, string locationId)
+    {
+        await shopee.OpenAsync(webStore.WebStoreId, userId);
+        return await SaveAsync(companyId, userId, webStore, locationId, await FetchAsync());
+    }
+
+    public async Task<ShopeeImportResult> SaveAsync(string companyId, string userId, CompanyWebStore webStore, string locationId, List<SpOrder> orders)
+    {
+        var result = new ShopeeImportResult { Found = orders.Count };
+        if (orders.Count == 0) return result;
+
+        // Already imported: same Shopee order number (MarketPlace SHOPEE) or as External Document No, in any status.
+        var numbers = orders.Select(o => o.OrderSn).ToList();
+        var done = await db.SalesHeaders.AsNoTracking()
+            .Where(h => h.CompanyId == companyId && ((h.MarketPlace == WebStorePortals.Shopee && numbers.Contains(h.MarketPlaceOrderId!)) || numbers.Contains(h.ExternalDocumentNo!)))
+            .Select(h => new { h.MarketPlaceOrderId, h.ExternalDocumentNo }).ToListAsync();
+        var doneKeys = new HashSet<string>(done.SelectMany(d => new[] { d.MarketPlaceOrderId ?? "", d.ExternalDocumentNo ?? "" }), StringComparer.OrdinalIgnoreCase);
+        var fresh = orders.Where(o => !doneKeys.Contains(o.OrderSn)).ToList();
+        result.AlreadyImported = orders.Count - fresh.Count;
+        if (fresh.Count == 0) return result;
+
+        var items = await OrderImportSupport.ActiveItemsAsync(db, companyId);
+        var countries = await Lookups.CountriesAsync(db);
+        var localExport = await LocalExport.LoadAsync(db);
+
+        var plans = new List<SalesHeader>();
+        foreach (var o in fresh)
+        {
+            var (order, problems) = Build(o, companyId, userId, webStore.WebStoreId, locationId, items, countries);
+            if (problems.Count > 0) { result.Skipped.Add($"Shopee order {o.OrderSn} not imported: {string.Join(" ", problems)}"); continue; }
+            order!.LocalExport = localExport.For(order.Country);
+            plans.Add(order);
+        }
+        if (plans.Count == 0) return result;
+
+        for (var attempt = 0; ; attempt++)
+        {
+            var prefix = DocumentNumbers.Prefix("SO");
+            var last = await DocumentNumbers.LastSalesOrderAsync(db, companyId, prefix);
+            foreach (var h in plans)
+            {
+                last = DocumentNumbers.Next(prefix, last);
+                h.DocumentNo = last;
+                foreach (var l in h.Lines) l.DocumentNo = last;
+                db.SalesHeaders.Add(h);
+            }
+            try { await db.SaveChangesAsync(); break; }   // one transaction: all of them or none
+            catch (DbUpdateException ex) when (attempt < 3)
+            {
+                log.LogWarning(ex, "Shopee import of {WebStore}: numbering clash, numbering again", webStore.WebStoreId);
+                db.ChangeTracker.Clear();
+            }
+        }
+        result.Created.AddRange(plans.Select(h => h.DocumentNo));
+        foreach (var h in plans) await shopee.LinkLogAsync(h.MarketPlaceOrderId ?? "", h.DocumentNo);   // tblAPILog rows of that order get its SO number
+        return result;
+    }
+
+    /// <summary>READY_TO_SHIP orders created in the look-back window, oldest first, with their details.</summary>
+    private async Task<List<SpOrder>> FetchAsync()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var from = now.AddDays(-LookBackDays).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+        var to = now.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+        var sns = new List<string>();
+        var cursor = "";
+        while (sns.Count < MaxOrders)
+        {
+            var data = await shopee.GetAsync("/api/v2/order/get_order_list", new Dictionary<string, string>
+            {
+                ["time_range_field"] = "create_time", ["time_from"] = from, ["time_to"] = to, ["page_size"] = PageSize.ToString(CultureInfo.InvariantCulture),
+                ["order_status"] = Status, ["cursor"] = cursor
+            });
+            if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("order_list", out var list) && list.ValueKind == JsonValueKind.Array)
+                foreach (var o in list.EnumerateArray()) { var sn = LazadaClient.Str(o, "order_sn"); if (sn != "" && !sns.Contains(sn)) sns.Add(sn); }
+            var more = data.ValueKind == JsonValueKind.Object && data.TryGetProperty("more", out var m) && m.ValueKind == JsonValueKind.True;
+            cursor = LazadaClient.Str(data, "next_cursor");
+            if (!more || cursor == "") break;
+        }
+
+        var orders = new List<SpOrder>();
+        foreach (var batch in sns.Chunk(DetailBatch))
+        {
+            var data = await shopee.GetAsync("/api/v2/order/get_order_detail", new Dictionary<string, string>
+            {
+                ["order_sn_list"] = string.Join(",", batch),
+                ["response_optional_fields"] = "buyer_user_id,buyer_username,recipient_address,item_list,note,shipping_carrier,checkout_shipping_carrier,create_time,order_status"
+            }, batch.Length == 1 ? batch[0] : "");   // the log names the order only when the call is about one
+            if (data.ValueKind != JsonValueKind.Object || !data.TryGetProperty("order_list", out var list) || list.ValueKind != JsonValueKind.Array) continue;
+            foreach (var d in list.EnumerateArray())
+            {
+                var status = LazadaClient.Str(d, "order_status");
+                if (status != "" && status != Status) continue;   // moved on since the list was read
+                orders.Add(new SpOrder(LazadaClient.Str(d, "order_sn"), DateOf(LazadaClient.Num(d, "create_time")), status == "" ? Status : status, d.Clone()));
+            }
+        }
+        return orders.Where(o => o.OrderSn != "").OrderBy(o => o.OrderDate).ThenBy(o => LazadaClient.Num(o.Detail, "create_time")).ThenBy(o => o.OrderSn, StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>The order's date (local day of its Unix create_time).</summary>
+    private static DateTime DateOf(decimal createTime) =>
+        createTime > 0 ? DateTimeOffset.FromUnixTimeSeconds((long)createTime).ToLocalTime().Date : DateTime.Today;
+
+    private static string Cut(string? s, int max) { s = (s ?? "").Trim(); return s.Length <= max ? s : s[..max]; }
+
+    /// <summary>The sales order for one Shopee order (DocumentNo still empty), or the reasons it cannot be imported.</summary>
+    private static (SalesHeader? Order, List<string> Problems) Build(SpOrder o, string companyId, string userId, string webStoreId, string locationId,
+        Dictionary<string, OrderImportSupport.ItemInfo> items, List<CountryInfo> countries)
+    {
+        var problems = new List<string>();
+        var a = o.Detail.TryGetProperty("recipient_address", out var addr) && addr.ValueKind == JsonValueKind.Object ? addr : default;
+        string A(string name) => a.ValueKind == JsonValueKind.Object ? LazadaClient.Str(a, name).Trim() : "";
+
+        var name = A("name");
+        var address1 = A("full_address");
+        if (address1 == "") address1 = string.Join(", ", new[] { A("town"), A("district"), A("city") }.Where(x => x != ""));
+        var postal = A("zipcode");
+        var countryText = A("region");   // 2-letter country code
+        var country = countryText == "" ? ""
+            : countries.FirstOrDefault(c => c.CountryCode.Equals(countryText, StringComparison.OrdinalIgnoreCase) || c.Country.Equals(countryText, StringComparison.OrdinalIgnoreCase))?.Country ?? "";
+        if (name == "") problems.Add("it has no customer name.");
+        if (address1 == "") problems.Add("it has no address line 1.");
+        if (postal == "") problems.Add("it has no postal code.");
+        if (country == "") problems.Add(countryText == "" ? "it has no country." : $"country '{countryText}' is not in the country list.");
+
+        var lines = new List<(string Sku, int Qty, decimal Price)>();
+        if (o.Detail.TryGetProperty("item_list", out var il) && il.ValueKind == JsonValueKind.Array)
+            foreach (var i in il.EnumerateArray())
+            {
+                var sku = LazadaClient.Str(i, "model_sku").Trim();
+                if (sku == "") sku = LazadaClient.Str(i, "item_sku").Trim();
+                var qty = (int)LazadaClient.Num(i, "model_quantity_purchased");
+                var price = LazadaClient.Num(i, "model_discounted_price");
+                if (price <= 0) price = LazadaClient.Num(i, "model_original_price");
+                if (qty > 0) lines.Add((sku, qty, price));
+            }
+        if (lines.Count == 0) problems.Add("it has no order items.");
+        var unknown = lines.Select(l => l.Sku).Where(s => s == "" || !items.ContainsKey(s)).Distinct().ToList();
+        if (unknown.Count > 0) problems.Add("SKU " + string.Join(", ", unknown.Select(s => s == "" ? "(blank)" : $"'{s}'")) + " is not the Item ID of an active item.");
+        if (problems.Count > 0) return (null, problems);
+
+        var carrier = LazadaClient.Str(o.Detail, "shipping_carrier");
+        if (carrier == "") carrier = LazadaClient.Str(o.Detail, "checkout_shipping_carrier");
+        var h = new SalesHeader
+        {
+            CompanyId = companyId, Status = "OPEN", ActionTaken = "Import Shopee SO", DocumentDate = DateTime.Now, OrderDate = o.OrderDate,
+            WebStoreId = webStoreId, LocationId = locationId, ExternalDocumentNo = Cut(o.OrderSn, 100),
+            MarketPlace = WebStorePortals.Shopee, MarketPlaceOrderId = Cut(o.OrderSn, 50), MarketPlaceStatus = Cut(o.Status, 50),
+            IsAdHoc = true, ShipToId = "",
+            CustomerName1 = Cut(name, 100), Phone = Cut(A("phone"), 50), Address1 = Cut(address1, 300), Address2 = "",
+            City = Cut(A("city"), 100), State = Cut(A("state"), 100), PostalCode = Cut(postal, 20), Country = country,
+            Remarks = Cut(LazadaClient.Str(o.Detail, "note"), 1000), CarrierName = Cut(carrier, 50), PackageTrackingNo = "",
+            UpdatedOn = DateTime.UtcNow, UpdatedBy = userId
+        };
+        var no = 0;
+        foreach (var g in lines.GroupBy(l => items[l.Sku].Id, StringComparer.OrdinalIgnoreCase))
+        {
+            var item = items[g.Key];
+            var qty = g.Sum(l => l.Qty);
+            var price = Math.Round(g.Sum(l => l.Price * l.Qty) / qty, 2);   // average per unit when the same item comes on several rows
+            h.Lines.Add(new SalesLine
+            {
+                CompanyId = companyId, DocumentLineNo = ++no, ItemId = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = qty,
+                BaseUOM = item.BaseUom, BaseQuantity = qty, UnitPrice = price, TotalPrice = price * qty
+            });
+        }
+        h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemId].WeightKg * l.BaseQuantity);
+        h.TotalShipWeight = h.Lines.Sum(l => items[l.ItemId].ShipWeightKg * l.BaseQuantity);
+        return (h, problems);
+    }
+}

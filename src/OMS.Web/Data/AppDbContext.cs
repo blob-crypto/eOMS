@@ -180,7 +180,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             new Module { ModuleId = "PUR001", ModuleGroup = "Incoming", Name = "Purchase Orders", IsAvailable = true },
             new Module { ModuleId = "SUP001", ModuleGroup = "Setup", Name = "Suppliers", IsAvailable = true },
             new Module { ModuleId = "RPT001", ModuleGroup = "Reports", Name = "Item Ledger", IsAvailable = true },
-            new Module { ModuleId = "RPT002", ModuleGroup = "Reports", Name = "Item Ledger Inventory", IsAvailable = true });
+            new Module { ModuleId = "RPT002", ModuleGroup = "Reports", Name = "Item Ledger Inventory", IsAvailable = true },
+            new Module { ModuleId = "RPT003", ModuleGroup = "Reports", Name = "Sales Report", IsAvailable = true });
 
         ApplyColumnDefaults(b);
         // No column in the database allows NULL, including the Identity ones and the optional text fields (stored as '').

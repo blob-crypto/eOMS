@@ -1,0 +1,9 @@
+@model string?
+@* One place that colours a marketplace/portal name (colours in site.css, .badge-portal-*): use it wherever a portal is shown. OFFLINE and unknown values stay plain. *@
+@if (!string.IsNullOrWhiteSpace(Model))
+{
+    @if (Model != WebStorePortals.Offline && WebStorePortals.All.Contains(Model.ToUpperInvariant()))
+    { <span class="badge badge-portal-@Model.ToLowerInvariant()">@Model</span> }
+    else
+    { <span class="badge text-bg-light border">@Model</span> }
+}

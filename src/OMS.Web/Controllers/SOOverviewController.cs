@@ -41,11 +41,11 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
     /// <summary>Locations whose ID starts with this are never offered or accepted for a marketplace import (user rule).</summary>
     public const string NoImportLocationPrefix = "MRB";
 
-    /// <summary>Import button of a marketplace tab. LAZADA imports the web store's pending, packed and repacked Lazada orders as sales orders into the chosen location
-    /// (<see cref="OMS.Web.Services.Lazada.LazadaOrderImport"/>); the other portals are not available yet.</summary>
+    /// <summary>Import button of a marketplace tab. LAZADA imports the web store's pending, packed and repacked Lazada orders and SHOPEE its READY_TO_SHIP Shopee orders and SHOPIFY its open, unfulfilled, paid Shopify orders
+    /// as sales orders into the chosen location (<see cref="OMS.Web.Services.Lazada.LazadaOrderImport"/>, <see cref="OMS.Web.Services.Shopee.ShopeeOrderImport"/>); the other portals are not available yet.</summary>
     [HttpPost("Import"), Authorize(Policy = "SOOverviewMarketplaces")]
     public async Task<IActionResult> Import(string? webStoreId, string? locationId, string? companyId,
-        [FromServices] OMS.Web.Services.Lazada.LazadaOrderImport lazadaImport)
+        [FromServices] OMS.Web.Services.Lazada.LazadaOrderImport lazadaImport, [FromServices] OMS.Web.Services.Shopee.ShopeeOrderImport shopeeImport, [FromServices] OMS.Web.Services.Shopify.ShopifyOrderImport shopifyImport)
     {
         await cu.LoadAsync();
         var cid = cu.CurrentCompany!.CompanyId;
@@ -55,7 +55,7 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
         if (companyId != cid) { TempData["Errors"] = new[] { "The selected company changed. Choose the web store again." }; return RedirectToAction(nameof(Index), back); }
         if (w == null || w.Portal == WebStorePortals.Offline) { TempData["Errors"] = new[] { "Choose a web store." }; return RedirectToAction(nameof(Index), back); }
         back["tab"] = w.Portal;
-        if (w.Portal != WebStorePortals.Lazada) { TempData["Errors"] = new[] { $"Import from {w.Portal} ({w.WebStoreId}) is not available yet." }; return RedirectToAction(nameof(Index), back); }
+        if (w.Portal is not (WebStorePortals.Lazada or WebStorePortals.Shopee or WebStorePortals.Shopify)) { TempData["Errors"] = new[] { $"Import from {w.Portal} ({w.WebStoreId}) is not available yet." }; return RedirectToAction(nameof(Index), back); }
 
         // The location must be one of the web store's own store's locations, and not an MRB one.
         var location = await db.LocationStores.AsNoTracking()
@@ -63,22 +63,40 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
             .Select(ls => ls.LocationId).FirstOrDefaultAsync();
         if (location == null) { TempData["Errors"] = new[] { $"Choose a location of web store {w.WebStoreId}'s store." }; return RedirectToAction(nameof(Index), back); }
 
+        var name = w.Portal == WebStorePortals.Shopee ? "Shopee" : w.Portal == WebStorePortals.Shopify ? "Shopify" : "Lazada";
         try
         {
-            var r = await lazadaImport.ImportAsync(cid, cu.User!.Id, w, location);
-            var parts = new List<string> { $"Lazada {w.WebStoreId}: {r.Found} pending/packed/repacked order{(r.Found == 1 ? "" : "s")} in the last {OMS.Web.Services.Lazada.LazadaOrderImport.LookBackDays} days" };
-            if (r.AlreadyImported > 0) parts.Add($"{r.AlreadyImported} already imported");
-            parts.Add(r.Created.Count == 0 ? "no new sales orders"
-                : $"{r.Created.Count} sales order{(r.Created.Count == 1 ? "" : "s")} created: {string.Join(", ", r.Created.Take(MaxMessages))}{(r.Created.Count > MaxMessages ? ", ..." : "")}");
+            string label; int found, already; List<string> created, skipped;
+            if (w.Portal == WebStorePortals.Shopify)
+            {
+                var r = await shopifyImport.ImportAsync(cid, cu.User!.Id, w, location);
+                (label, found, already, created, skipped) = ($"open, unfulfilled, paid order{(r.Found == 1 ? "" : "s")} in the last {OMS.Web.Services.Shopify.ShopifyOrderImport.LookBackDays} days", r.Found, r.AlreadyImported, r.Created, r.Skipped);
+            }
+            else if (w.Portal == WebStorePortals.Shopee)
+            {
+                var r = await shopeeImport.ImportAsync(cid, cu.User!.Id, w, location);
+                (label, found, already, created, skipped) = ($"READY_TO_SHIP order{(r.Found == 1 ? "" : "s")} in the last {OMS.Web.Services.Shopee.ShopeeOrderImport.LookBackDays} days", r.Found, r.AlreadyImported, r.Created, r.Skipped);
+            }
+            else
+            {
+                var r = await lazadaImport.ImportAsync(cid, cu.User!.Id, w, location);
+                (label, found, already, created, skipped) = ($"pending/packed/repacked order{(r.Found == 1 ? "" : "s")} in the last {OMS.Web.Services.Lazada.LazadaOrderImport.LookBackDays} days", r.Found, r.AlreadyImported, r.Created, r.Skipped);
+            }
+            var parts = new List<string> { $"{name} {w.WebStoreId}: {found} {label}" };
+            if (already > 0) parts.Add($"{already} already imported");
+            parts.Add(created.Count == 0 ? "no new sales orders"
+                : $"{created.Count} sales order{(created.Count == 1 ? "" : "s")} created: {string.Join(", ", created.Take(MaxMessages))}{(created.Count > MaxMessages ? ", ..." : "")}");
             TempData["Message"] = string.Join("; ", parts) + ".";
-            if (r.Skipped.Count > 0)
-                TempData["Errors"] = r.Skipped.Count > MaxMessages ? [.. r.Skipped.Take(MaxMessages), $"... and {r.Skipped.Count - MaxMessages} more."] : r.Skipped.ToArray();
+            if (skipped.Count > 0)
+                TempData["Errors"] = skipped.Count > MaxMessages ? [.. skipped.Take(MaxMessages), $"... and {skipped.Count - MaxMessages} more."] : skipped.ToArray();
         }
         catch (OMS.Web.Services.Lazada.LazadaException ex) { TempData["Errors"] = new[] { ex.Message + " Nothing was imported." }; }
+        catch (OMS.Web.Services.Shopee.ShopeeException ex) { TempData["Errors"] = new[] { ex.Message + " Nothing was imported." }; }
+        catch (OMS.Web.Services.Shopify.ShopifyException ex) { TempData["Errors"] = new[] { ex.Message + " Nothing was imported." }; }
         catch (Exception ex)
         {
-            log.LogError(ex, "Lazada import of {Company} {WebStore} failed", cid, w.WebStoreId);
-            TempData["Errors"] = new[] { "The Lazada import failed: something went wrong. Nothing was imported. Try again." };
+            log.LogError(ex, "{Portal} import of {Company} {WebStore} failed", name, cid, w.WebStoreId);
+            TempData["Errors"] = new[] { $"The {name} import failed: something went wrong. Nothing was imported. Try again." };
         }
         return RedirectToAction(nameof(Index), back);
     }

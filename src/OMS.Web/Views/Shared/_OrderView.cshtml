@@ -4,7 +4,7 @@
    string Show(string v) => string.IsNullOrEmpty(v) ? "-" : v; }
 <div class="oms-card p-4 mb-3">
     <div class="row g-3">
-        <div class="col-md-3"><div class="text-muted small">Web Store</div>@o.WebStoreId @if (!string.IsNullOrEmpty(Model.Portal)) { <span class="badge text-bg-light border">@Model.Portal</span> }</div>
+        <div class="col-md-3"><div class="text-muted small">Web Store</div>@o.WebStoreId @if (!string.IsNullOrEmpty(Model.Portal)) { <partial name="_PortalBadge" model="Model.Portal" /> }</div>
         <div class="col-md-3"><div class="text-muted small">Order date</div>@o.OrderDate.ToString("d MMM yyyy")</div>
         <div class="col-md-3"><div class="text-muted small">External Document No</div>@(string.IsNullOrEmpty(o.ExternalDocumentNo) ? "-" : o.ExternalDocumentNo)</div>
         <div class="col-md-3"><div class="text-muted small">Customer@(so == null ? "" : so.IsAdHoc ? " (ad hoc)" : !string.IsNullOrEmpty(so.ShipToId) ? " (Ship-To " + so.ShipToId + ")" : "")</div>@(string.IsNullOrEmpty(o.CustomerName1) ? "-" : o.CustomerName1)@if (!string.IsNullOrEmpty(o.CustomerName2)) { <div>@o.CustomerName2</div> }@if (!string.IsNullOrEmpty(o.Phone)) { <div class="small">@o.Phone</div> }@if (!string.IsNullOrEmpty(o.Email)) { <div class="small">@o.Email</div> }</div>

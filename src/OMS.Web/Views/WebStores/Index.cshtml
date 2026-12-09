@@ -39,7 +39,7 @@
         <tr>
             <td class="fw-semibold">@w.WebStoreId</td>
             <td>@w.StoreId</td>
-            <td>@if (w.Portal == "OFFLINE" || string.IsNullOrEmpty(w.Portal)) { <span class="badge text-bg-light border">@w.Portal</span> } else { <span class="badge badge-portal-@w.Portal!.ToLowerInvariant()">@w.Portal</span> }</td>
+            <td><partial name="_PortalBadge" model="w.Portal" /></td>
             <td>@{ var st = Model.StatusOf(w); }@if (st != "") { <span class="badge @(st.Equals("ONLINE", StringComparison.OrdinalIgnoreCase) ? "text-bg-success" : "text-bg-secondary")">@st</span> }</td>
             <td class="text-muted small">@w.UpdatedOn.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(w.UpdatedBy) ? " by " + w.UpdatedBy : "")</td>
             <td class="text-end text-nowrap">

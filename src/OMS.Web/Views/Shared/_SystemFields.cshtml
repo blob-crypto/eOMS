@@ -6,7 +6,7 @@
     <div class="col-md-3"><div class="text-muted small">Total ship weight (kg)</div>@Model.TotalShipWeight.ToString("N2")</div>
     <div class="col-md-3"><div class="text-muted small">Document date</div>@Model.DocumentDate.ToString("d MMM yyyy HH:mm")</div>
     <div class="col-md-3"><div class="text-muted small">Posting date</div>@(Model.PostingDate.Year > 1900 ? Model.PostingDate.ToString("d MMM yyyy") : "-")</div>
-    <div class="col-md-3"><div class="text-muted small">MarketPlace</div>@Show(Model.MarketPlace)</div>
+    <div class="col-md-3"><div class="text-muted small">MarketPlace</div>@if (string.IsNullOrEmpty(Model.MarketPlace)) { <text>-</text> } else { <partial name="_PortalBadge" model="Model.MarketPlace" /> }</div>
     <div class="col-md-3"><div class="text-muted small">MarketPlace order ID</div>@Show(Model.MarketPlaceOrderId)</div>
     <div class="col-md-3"><div class="text-muted small">MarketPlace status</div>@Show(Model.MarketPlaceStatus)</div>
     <div class="col-md-3"><div class="text-muted small">Shipment method code</div>@Show(Model.ShipmentMethodCode)</div>

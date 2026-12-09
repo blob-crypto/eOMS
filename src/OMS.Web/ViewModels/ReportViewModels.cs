@@ -53,3 +53,29 @@ public class ItemLedgerInventoryViewModel
     public List<Row> Items { get; set; } = new();
     public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
 }
+
+/// <summary>Sales Report: one row per sales order line of the current company with the order date in the chosen range (drafts not included).</summary>
+public class SalesReportViewModel
+{
+    public record Row(DateTime OrderDate, string DocumentNo, string Status, string WebStoreId, string? Portal, string? ExternalDocumentNo,
+        string MarketPlaceOrderId, string? Customer, string? Country, string LocalExport, int LineNo, string ItemId, string? ItemName,
+        int Quantity, string? UOM, int BaseQuantity, string? BaseUOM, decimal UnitPrice, decimal TotalPrice);
+
+    public static readonly string[] Statuses = ["OPEN", "RELEASED", "COMPLETED"];
+
+    public Company Company { get; set; } = null!;
+    public DateOnly From { get; set; }
+    public DateOnly To { get; set; }
+    public string? WebStore { get; set; }
+    public string? Status { get; set; }
+    public List<string> WebStoreOptions { get; set; } = new();
+    public string? Error { get; set; }
+    /// <summary>Totals over every matching line (not just this page).</summary>
+    public int OrderCount { get; set; }
+    public int LineCount { get; set; }
+    public long BaseQuantity { get; set; }
+    public decimal Amount { get; set; }
+    public SortState Sort { get; set; } = null!;
+    public List<Row> Items { get; set; } = new();
+    public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
+}

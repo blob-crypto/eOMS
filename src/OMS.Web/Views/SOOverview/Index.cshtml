@@ -17,7 +17,7 @@
             var id = "mp-" + portal.ToLowerInvariant();
             var active = portal == Model.Tab;
             <li class="nav-item" role="presentation">
-                <button type="button" class="nav-link @(active ? "active" : "")" id="@id-tab" data-bs-toggle="tab" data-bs-target="#@id" role="tab" aria-controls="@id" aria-selected="@(active ? "true" : "false")">@portal</button>
+                <button type="button" class="nav-link @(active ? "active" : "")" id="@id-tab" data-bs-toggle="tab" data-bs-target="#@id" role="tab" aria-controls="@id" aria-selected="@(active ? "true" : "false")"><partial name="_PortalBadge" model="portal" /></button>
             </li>
         }
     </ul>
@@ -32,13 +32,13 @@
                 }
                 else
                 {
-                    <form method="post" asp-action="Import" asp-all-route-data="keep" class="d-flex align-items-center gap-2" data-confirm="Import the pending, packed and repacked orders of the last 14 days from this web store as sales orders?">
+                    <form method="post" asp-action="Import" asp-all-route-data="keep" class="d-flex align-items-center gap-2" data-confirm="@(portal == WebStorePortals.Shopee ? "Import the READY_TO_SHIP orders of the last 14 days from this web store as sales orders?" : portal == WebStorePortals.Shopify ? "Import the open, unfulfilled and paid orders of the last 14 days from this web store as sales orders?" : "Import the pending, packed and repacked orders of the last 14 days from this web store as sales orders?")">
                         <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
                         <label for="@id-store" class="small text-muted mb-0">Web store</label>
                         <select id="@id-store" name="webStoreId" class="form-select form-select-sm w-auto" autocomplete="off" required>
                             @foreach (var w in stores) { <option value="@w.WebStoreId">@w.WebStoreId</option> }
                         </select>
-                        @if (portal == WebStorePortals.Lazada)
+                        @if (portal is WebStorePortals.Lazada or WebStorePortals.Shopee or WebStorePortals.Shopify)
                         {
                             @* One option per web store and location; site.js (data-options-for) shows only the chosen web store's. *@
                             <label for="@id-loc" class="small text-muted mb-0 ms-2">Location</label>
@@ -51,6 +51,8 @@
                         }
                         <button type="submit" class="btn btn-sm btn-primary">Import</button>
                         @if (portal == WebStorePortals.Lazada) { <span class="small text-muted">Pending, packed and repacked orders of the last 14 days; seller SKU = Item ID.</span> }
+                        @if (portal == WebStorePortals.Shopee) { <span class="small text-muted">READY_TO_SHIP orders of the last 14 days; SKU = Item ID.</span> }
+                        @if (portal == WebStorePortals.Shopify) { <span class="small text-muted">Open, unfulfilled, paid orders of the last 14 days; SKU = Item ID.</span> }
                     </form>
                 }
             </div>
@@ -113,7 +115,7 @@
             <td class="text-nowrap">@o.OrderDate.ToString("d MMM yyyy")</td>
             <td class="text-nowrap">@o.DocumentDate.ToString("d MMM yyyy")</td>
             <td>@o.ExternalDocumentNo</td>
-            <td>@o.WebStoreId @if (!string.IsNullOrEmpty(o.Portal)) { <span class="badge text-bg-light border">@o.Portal</span> }</td>
+            <td>@o.WebStoreId @if (!string.IsNullOrEmpty(o.Portal)) { <partial name="_PortalBadge" model="o.Portal" /> }</td>
             <td>@o.CustomerName1</td>
             <td>@o.Country</td>
             <td>@o.CarrierName</td>
