@@ -11,7 +11,7 @@ namespace OMS.Web.Controllers;
 
 /// <summary>Sales orders: list, view and delete here; create/edit in <see cref="OrderControllerBase"/>.
 /// List needs ORD001 or the view-only ORD002 (policy OrdersView); View also opens with SO Overview (SOV001, policy SalesOrderView);
-/// New, Edit and Delete need ORD001.</summary>
+/// New, Edit and Delete need ORD001. SO Admin (SOA001, <see cref="SOAdminController"/>) can do all of these too.</summary>
 [Route("SalesOrders"), Authorize(Policy = "SalesOrderView")]
 public class SalesOrdersController(AppDbContext db, CurrentUserContext cu, InventoryService inventory) : OrderControllerBase(db, cu, inventory)
 {
@@ -21,12 +21,12 @@ public class SalesOrdersController(AppDbContext db, CurrentUserContext cu, Inven
         if (context.RouteData.Values["action"] is "Edit" or "Delete" or "Import" or "Template" or "Preview" or "Accept")
         {
             await Cu.LoadAsync();
-            if (!Cu.HasModule(Modules.Orders)) { context.Result = Forbid(); return; }
+            if (!Cu.HasModule(Modules.Orders) && !Cu.HasModule(Modules.SOAdmin)) { context.Result = Forbid(); return; }
         }
         await next();
     }
 
-    protected override string ListUrl(string? from) => from == "overview" ? "/SOOverview" : "/SalesOrders";
+    protected override string ListUrl(string? from) => from == "overview" ? "/SOOverview" : from == "admin" ? "/SOAdmin" : "/SalesOrders";
     protected override string Noun => "sales order";
     protected override string NumberCode => "SO";
     protected override string ActionSuffix => "SO";
@@ -60,7 +60,7 @@ public class SalesOrdersController(AppDbContext db, CurrentUserContext cu, Inven
     }
 
     [HttpPost("Delete")]
-    public async Task<IActionResult> Delete(string id)
+    public async Task<IActionResult> Delete(string id, string? from = null)
     {
         await Cu.LoadAsync();
         var cid = Cu.CurrentCompany!.CompanyId;
@@ -73,7 +73,8 @@ public class SalesOrdersController(AppDbContext db, CurrentUserContext cu, Inven
             try { await Db.SaveChangesAsync(); Flash($"Sales order '{id}' deleted."); }
             catch (DbUpdateConcurrencyException) { Flash($"Order '{id}' was changed by someone else and was not deleted.", true); }
         }
-        return RedirectToAction(nameof(Index));
+        if (from == "overview" && TempData["IsError"] is true) { TempData["Errors"] = new[] { TempData["Message"] as string ?? "" }; TempData.Remove("Message"); }
+        return LocalRedirect(ListUrl(from));
     }
 
     [HttpGet("View/{id}"), ActionName("View")]

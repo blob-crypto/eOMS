@@ -52,6 +52,9 @@ builder.Services.AddScoped<OMS.Web.Services.Shopee.ShopeeClient>();   // Shopee 
 builder.Services.AddScoped<OMS.Web.Services.Shopee.ShopeeOrderImport>();
 builder.Services.AddScoped<OMS.Web.Services.Shopify.ShopifyClient>();   // Shopify Admin GraphQL API; credentials from tblConfigShopify
 builder.Services.AddScoped<OMS.Web.Services.Shopify.ShopifyOrderImport>();
+builder.Services.AddScoped<OMS.Web.Services.Marketplace.ZaloraImport>();   // credentials from tblConfigZalora
+builder.Services.AddScoped<OMS.Web.Services.Marketplace.WooCommerceImport>();   // tblConfigWooCommerce
+builder.Services.AddScoped<OMS.Web.Services.Marketplace.TikTokImport>();   // tblConfigTikTok
 builder.Services.AddScoped<IAuthorizationHandler, AccessHandler>();
 builder.Services.AddScoped<IDashboardService, SalesDashboardService>();
 
@@ -64,9 +67,10 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy("Stores", p => p.AddRequirements(new AccessRequirement("Module", Modules.Stores)))
     .AddPolicy("WebStores", p => p.AddRequirements(new AccessRequirement("Module", Modules.WebStores)))
     .AddPolicy("Orders", p => p.AddRequirements(new AccessRequirement("Module", Modules.Orders)))
-    .AddPolicy("OrdersView", p => p.AddRequirements(new AccessRequirement("Module", Modules.Orders, Modules.OrdersView)))
+    .AddPolicy("OrdersView", p => p.AddRequirements(new AccessRequirement("Module", Modules.Orders, Modules.OrdersView, Modules.SOAdmin)))
+    .AddPolicy("SOAdmin", p => p.AddRequirements(new AccessRequirement("Module", Modules.SOAdmin)))
     // A sales order's View page also opens from SO Overview.
-    .AddPolicy("SalesOrderView", p => p.AddRequirements(new AccessRequirement("Module", Modules.Orders, Modules.OrdersView, Modules.SOOverview)))
+    .AddPolicy("SalesOrderView", p => p.AddRequirements(new AccessRequirement("Module", Modules.Orders, Modules.OrdersView, Modules.SOOverview, Modules.SOAdmin)))
     .AddPolicy("SOOverview", p => p.AddRequirements(new AccessRequirement("Module", Modules.SOOverview)))
     .AddPolicy("SOOverviewScan", p => p.AddRequirements(new AccessRequirement("Module", Modules.SOOverviewScan)))
     .AddPolicy("SOOverviewMarketplaces", p => p.AddRequirements(new AccessRequirement("Module", Modules.SOOverviewMarketplaces)))

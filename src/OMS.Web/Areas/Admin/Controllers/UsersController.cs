@@ -93,6 +93,7 @@ public class UsersController(AppDbContext db, UserManager<ApplicationUser> um, C
         vm.Companies = companies.Select(c => new CompanyRow { CompanyId = c.CompanyId, Name = c.Name,
             Selected = postedC.TryGetValue(c.CompanyId, out var p) && p.Selected, IsAdmin = postedC.TryGetValue(c.CompanyId, out p) && p.IsAdmin }).ToList();
         vm.RoleOptions = roles;
+        vm.CanDelete = target != null && UserIndexViewModel.CanDelete(target, cu.User!.Id, cu.IsSuperAdmin, cu.AdminCompanyIds);
         vm.RoleLocked = target != null && !target.IsSuperAdmin && roles.All(r => r.Id != target.RoleId) && !string.IsNullOrEmpty(target.RoleId);
         if (vm.RoleLocked) vm.RoleId = target!.RoleId;
         vm.CanSetSuperAdmin = cu.IsSuperAdmin;

@@ -37,9 +37,6 @@
             <td class="item-desc">@addr</td>
             <td class="text-end text-nowrap">
                 <a asp-action="Edit" asp-route-id="@s.SupplierId" class="btn btn-sm btn-outline-primary">Edit</a>
-                <form method="post" asp-action="Delete" asp-route-id="@s.SupplierId" class="d-inline" data-confirm="Permanently delete Supplier '@s.SupplierId'? This cannot be undone.">
-                    <button class="btn btn-sm btn-outline-danger">Delete</button>
-                </form>
             </td>
         </tr>
     }

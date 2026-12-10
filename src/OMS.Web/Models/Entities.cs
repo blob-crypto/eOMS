@@ -88,7 +88,7 @@ public class RoleModule
 public static class Modules
 {
     public const string Dashboard = "DSH001", Orders = "ORD001", OrdersView = "ORD002", DraftOrders = "DSO001",
-        ItemLedgerReport = "RPT001", ItemLedgerInventoryReport = "RPT002", SalesReport = "RPT003",
+        ItemLedgerReport = "RPT001", ItemLedgerInventoryReport = "RPT002", SalesReport = "RPT003", SOAdmin = "SOA001",
         SOOverview = "SOV001", SOOverviewRelease = "SOV002", SOOverviewReopen = "SOV003", SOOverviewScan = "SOV004", SOOverviewMarketplaces = "SOV005", Picklists = "PCK001",
         Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
         PurchaseOrders = "PUR001", DraftPurchaseOrders = "DPO001", Suppliers = "SUP001";
@@ -241,7 +241,10 @@ public static class WebStorePortals
     public const string Lazada = "LAZADA";
     public const string Shopee = "SHOPEE";
     public const string Shopify = "SHOPIFY";
-    public static readonly string[] All = { Offline, Lazada, Shopee, Shopify, "WOOCOMMERCE", "ZALORA", "TIKTOK" };
+    public const string WooCommerce = "WOOCOMMERCE";
+    public const string Zalora = "ZALORA";
+    public const string TikTok = "TIKTOK";
+    public static readonly string[] All = { Offline, Lazada, Shopee, Shopify, WooCommerce, Zalora, TikTok };
 }
 
 /// <summary>Stock on hand (tblQuantityRemaining, created by hand): quantity of an item per location, bin and lot. Key = (CompanyId, ItemId, LocationId, BinCode, LotNo). Quantity is in the item's base unit.</summary>
@@ -393,6 +396,14 @@ public class SalesLine : SalesLineBase
     /// <summary>The draft line this one was finalized from (empty if it was not).</summary>
     [MaxLength(50)] public string DraftDocumentNo { get; set; } = "";
     [MaxLength(50)] public string DraftDocumentLineNo { get; set; } = "";
+    /// <summary>Marketplace references of the line, filled by the marketplace imports (empty otherwise); not every marketplace sends all of them.</summary>
+    [MaxLength(50)] public string? MarketPlaceOrderID { get; set; }
+    [MaxLength(50)] public string? MarketPlaceOrderLineID { get; set; }
+    [MaxLength(50)] public string? MarketPlaceLineItemId { get; set; }
+    [MaxLength(50)] public string? MarketPlaceLineItemVariantId { get; set; }
+    [MaxLength(50)] public string? MarketPlacePackNo { get; set; }
+    [MaxLength(50)] public string? MarketPlaceOrderType { get; set; }
+    [MaxLength(50)] public string? MarketPlaceSLA { get; set; }
 }
 
 /// <summary>One item line of a draft sales order (tblSalesLineDraft), same key shape as SalesLine.</summary>

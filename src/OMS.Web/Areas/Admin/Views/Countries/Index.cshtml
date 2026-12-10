@@ -28,9 +28,6 @@
             <td>@c.CurrencyCode</td>
             <td class="text-end text-nowrap">
                 <a asp-action="Edit" asp-route-id="@c.CountryCode" class="btn btn-sm btn-outline-primary">Edit</a>
-                <form method="post" asp-action="Delete" asp-route-id="@c.CountryCode" class="d-inline" data-confirm="Delete country '@c.Country' (@c.CountryCode)?">
-                    <button class="btn btn-sm btn-outline-danger">Delete</button>
-                </form>
             </td>
         </tr>
     }

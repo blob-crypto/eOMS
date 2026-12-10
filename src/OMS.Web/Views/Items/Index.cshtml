@@ -53,9 +53,6 @@
             <td>@if (i.IsActive) { <span class="badge text-bg-success">Active</span> } else { <span class="badge text-bg-secondary">Inactive</span> }</td>
             <td class="text-end text-nowrap">
                 <a asp-action="Edit" asp-route-id="@i.ItemId" class="btn btn-sm btn-outline-primary">Edit</a>
-                <form method="post" asp-action="Delete" asp-route-id="@i.ItemId" class="d-inline" data-confirm="Permanently delete item '@i.ItemId'? This cannot be undone.">
-                    <button class="btn btn-sm btn-outline-danger">Delete</button>
-                </form>
             </td>
         </tr>
     }

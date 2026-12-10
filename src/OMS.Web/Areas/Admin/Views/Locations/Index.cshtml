@@ -32,9 +32,6 @@
             <td class="text-end">@l.Stores</td>
             <td class="text-end text-nowrap">
                 <a asp-action="Edit" asp-route-id="@l.LocationId" class="btn btn-sm btn-outline-primary">Edit</a>
-                <form method="post" asp-action="Delete" asp-route-id="@l.LocationId" class="d-inline" data-confirm="Delete location '@l.LocationId'?">
-                    <button class="btn btn-sm btn-outline-danger" disabled="@(l.Bins > 0)" title="@(l.Bins > 0 ? "Remove its bins first (Setup > Bins)" : "Delete")">Delete</button>
-                </form>
             </td>
         </tr>
     }

@@ -1,9 +1,15 @@
 @model SalesOrderIndexViewModel
 @inject CurrentUserContext Cu
-@{ ViewData["Title"] = "Sales Orders"; }
+@{
+    // Also the SO Admin page (Model.IsAdmin): the same grid plus Undo. from=admin brings View, Edit and Delete back there.
+    ViewData["Title"] = Model.IsAdmin ? "SO Admin" : "Sales Orders";
+    var from = Model.IsAdmin ? "admin" : null;
+    var canChange = Cu.HasModule(Modules.Orders) || Cu.HasModule(Modules.SOAdmin);
+    var keep = Context.Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString());
+}
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <div><h1 class="h4 mb-0">Sales Orders</h1><div class="text-muted small">@Model.Company.Name</div></div>
-    @if (Cu.HasModule(Modules.Orders)) { <div class="d-flex gap-2"><a asp-action="Import" class="btn btn-outline-secondary btn-sm">Import from Excel</a><a asp-action="Edit" class="btn btn-primary btn-sm">+ New sales order</a></div> }
+    <div><h1 class="h4 mb-0">@ViewData["Title"]</h1><div class="text-muted small">@Model.Company.Name</div></div>
+    @if (canChange) { <div class="d-flex gap-2"><a asp-controller="SalesOrders" asp-action="Import" class="btn btn-outline-secondary btn-sm">Import from Excel</a><a asp-controller="SalesOrders" asp-action="Edit" asp-route-from="@from" class="btn btn-primary btn-sm">+ New sales order</a></div> }
 </div>
 @if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
 <form method="get" class="row g-2 mb-3">
@@ -36,7 +42,7 @@
     @foreach (var o in Model.Items)
     {
         <tr>
-            <td class="fw-semibold"><a asp-action="View" asp-route-id="@o.DocumentNo" class="text-decoration-none">@o.DocumentNo</a>@if (!string.IsNullOrEmpty(o.ExternalDocumentNo)) { <div class="text-muted small">@o.ExternalDocumentNo</div> }</td>
+            <td class="fw-semibold"><a asp-controller="SalesOrders" asp-action="View" asp-route-from="@from" asp-route-id="@o.DocumentNo" class="text-decoration-none">@o.DocumentNo</a>@if (!string.IsNullOrEmpty(o.ExternalDocumentNo)) { <div class="text-muted small">@o.ExternalDocumentNo</div> }</td>
             <td class="text-nowrap">@o.OrderDate.ToString("d MMM yyyy")</td>
             <td class="text-nowrap">@o.DocumentDate.ToString("d MMM yyyy")</td>
             <td>@o.WebStoreId @if (!string.IsNullOrEmpty(o.Portal)) { <partial name="_PortalBadge" model="o.Portal" /> }</td>
@@ -46,11 +52,13 @@
             <td>@o.MarketPlaceOrderId</td>
             <td><span class="badge text-bg-@StatusTone.For(o.Status)">@o.Status</span></td>
             <td class="text-end text-nowrap">
-                <a asp-action="View" asp-route-id="@o.DocumentNo" class="btn btn-sm btn-outline-primary">View</a>
-                @if (o.Status == "OPEN" && Cu.HasModule(Modules.Orders))
+                <a asp-controller="SalesOrders" asp-action="View" asp-route-from="@from" asp-route-id="@o.DocumentNo" class="btn btn-sm btn-outline-primary">View</a>
+                @if (Model.IsAdmin && o.Status == "COMPLETED")
                 {
-                    <form method="post" asp-action="Delete" asp-route-id="@o.DocumentNo" class="d-inline" data-confirm="Permanently delete sales order '@o.DocumentNo'? This cannot be undone.">
-                        <button class="btn btn-sm btn-outline-danger">Delete</button>
+                    <form method="post" asp-controller="SOAdmin" asp-action="Undo" asp-all-route-data="keep" class="d-inline" data-confirm="Undo @o.DocumentNo? Its issued stock goes back to reserved and the order becomes RELEASED.">
+                        <input type="hidden" name="id" value="@o.DocumentNo" />
+                        <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
+                        <button class="btn btn-sm btn-outline-warning">Undo</button>
                     </form>
                 }
             </td>

@@ -24,7 +24,7 @@ public sealed class ShopeeImportResult
 /// <c>READY_TO_SHIP</c> created in the last <see cref="LookBackDays"/> days (get_order_list, then get_order_detail in batches of 50) and creates one OPEN
 /// sales order per order not imported yet, in the location chosen at Import. A line's Shopee SKU (the variation's model SKU, else the item SKU) must be the
 /// OMS Item ID of an active item; an order with another SKU or without the address fields a sales order needs is skipped and reported (the others still go in).
-/// The unit price is what the buyer paid per unit (model_discounted_price).</summary>
+/// Each Shopee order line becomes its own sales line; the unit price is what the buyer paid per unit (model_discounted_price).</summary>
 public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<ShopeeOrderImport> log)
 {
     public const int LookBackDays = 14;
@@ -120,7 +120,7 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
             var data = await shopee.GetAsync("/api/v2/order/get_order_detail", new Dictionary<string, string>
             {
                 ["order_sn_list"] = string.Join(",", batch),
-                ["response_optional_fields"] = "buyer_user_id,buyer_username,recipient_address,item_list,note,shipping_carrier,checkout_shipping_carrier,create_time,order_status"
+                ["response_optional_fields"] = "buyer_user_id,buyer_username,recipient_address,item_list,note,shipping_carrier,checkout_shipping_carrier,create_time,order_status,package_list,ship_by_date"
             }, batch.Length == 1 ? batch[0] : "");   // the log names the order only when the call is about one
             if (data.ValueKind != JsonValueKind.Object || !data.TryGetProperty("order_list", out var list) || list.ValueKind != JsonValueKind.Array) continue;
             foreach (var d in list.EnumerateArray())
@@ -136,6 +136,17 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
     /// <summary>The order's date (local day of its Unix create_time).</summary>
     private static DateTime DateOf(decimal createTime) =>
         createTime > 0 ? DateTimeOffset.FromUnixTimeSeconds((long)createTime).ToLocalTime().Date : DateTime.Today;
+
+    /// <summary>The package number holding this order line (matched on item and variation), or the order's only package.</summary>
+    private static string PackageOf(JsonElement detail, JsonElement line)
+    {
+        if (!detail.TryGetProperty("package_list", out var packs) || packs.ValueKind != JsonValueKind.Array) return "";
+        foreach (var p in packs.EnumerateArray())
+            if (p.TryGetProperty("item_list", out var its) && its.ValueKind == JsonValueKind.Array
+                && its.EnumerateArray().Any(i => LazadaClient.Str(i, "item_id") == LazadaClient.Str(line, "item_id") && LazadaClient.Str(i, "model_id") == LazadaClient.Str(line, "model_id")))
+                return LazadaClient.Str(p, "package_number");
+        return packs.GetArrayLength() == 1 ? LazadaClient.Str(packs[0], "package_number") : "";
+    }
 
     private static string Cut(string? s, int max) { s = (s ?? "").Trim(); return s.Length <= max ? s : s[..max]; }
 
@@ -159,7 +170,7 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
         if (postal == "") problems.Add("it has no postal code.");
         if (country == "") problems.Add(countryText == "" ? "it has no country." : $"country '{countryText}' is not in the country list.");
 
-        var lines = new List<(string Sku, int Qty, decimal Price)>();
+        var lines = new List<(string Sku, int Qty, decimal Price, JsonElement Raw)>();
         if (o.Detail.TryGetProperty("item_list", out var il) && il.ValueKind == JsonValueKind.Array)
             foreach (var i in il.EnumerateArray())
             {
@@ -168,7 +179,7 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
                 var qty = (int)LazadaClient.Num(i, "model_quantity_purchased");
                 var price = LazadaClient.Num(i, "model_discounted_price");
                 if (price <= 0) price = LazadaClient.Num(i, "model_original_price");
-                if (qty > 0) lines.Add((sku, qty, price));
+                if (qty > 0) lines.Add((sku, qty, price, i));
             }
         if (lines.Count == 0) problems.Add("it has no order items.");
         var unknown = lines.Select(l => l.Sku).Where(s => s == "" || !items.ContainsKey(s)).Distinct().ToList();
@@ -189,15 +200,19 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
             UpdatedOn = DateTime.UtcNow, UpdatedBy = userId
         };
         var no = 0;
-        foreach (var g in lines.GroupBy(l => items[l.Sku].Id, StringComparer.OrdinalIgnoreCase))
+        var sla = LazadaClient.Num(o.Detail, "ship_by_date") is var by && by > 0
+            ? DateTimeOffset.FromUnixTimeSeconds((long)by).ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : "";
+        foreach (var l in lines)   // one sales line per Shopee order line, so every line keeps its own references
         {
-            var item = items[g.Key];
-            var qty = g.Sum(l => l.Qty);
-            var price = Math.Round(g.Sum(l => l.Price * l.Qty) / qty, 2);   // average per unit when the same item comes on several rows
+            var item = items[l.Sku];
+            var price = Math.Round(l.Price, 2);
             h.Lines.Add(new SalesLine
             {
-                CompanyId = companyId, DocumentLineNo = ++no, ItemId = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = qty,
-                BaseUOM = item.BaseUom, BaseQuantity = qty, UnitPrice = price, TotalPrice = price * qty
+                CompanyId = companyId, DocumentLineNo = ++no, ItemId = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = l.Qty,
+                BaseUOM = item.BaseUom, BaseQuantity = l.Qty, UnitPrice = price, TotalPrice = price * l.Qty,
+                MarketPlaceOrderID = Cut(o.OrderSn, 50), MarketPlaceOrderLineID = Cut(LazadaClient.Str(l.Raw, "order_item_id"), 50),
+                MarketPlaceLineItemId = Cut(LazadaClient.Str(l.Raw, "item_id"), 50), MarketPlaceLineItemVariantId = Cut(LazadaClient.Str(l.Raw, "model_id"), 50),
+                MarketPlacePackNo = Cut(PackageOf(o.Detail, l.Raw), 50), MarketPlaceSLA = sla   // Shopee has no order type
             });
         }
         h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemId].WeightKg * l.BaseQuantity);

@@ -214,15 +214,18 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             existing.ActionTaken = "Edit " + ActionSuffix;
             var no = 0;
             var replaced = lines.Select(l => NewLine(existing.DocumentNo, ++no, l)).ToList();
-            // A line that came from a draft keeps saying so while its row stays and keeps the same item.
+            // A line that came from a draft or a marketplace keeps its references while its row stays and keeps the same item.
             if (existing is SalesHeader stored)
             {
-                var fromDraft = stored.Lines.Where(x => x.DraftDocumentLineNo != "").ToDictionary(x => x.DocumentLineNo);
+                var referenced = stored.Lines.Where(x => x.DraftDocumentLineNo != "" || !string.IsNullOrEmpty(x.MarketPlaceOrderID)).ToDictionary(x => x.DocumentLineNo);
                 for (var i = 0; i < replaced.Count; i++)
-                    if (lines[i].SourceLineNo is int source && fromDraft.Remove(source, out var old) && old.ItemId == replaced[i].ItemId)
+                    if (lines[i].SourceLineNo is int source && referenced.Remove(source, out var old) && old.ItemId == replaced[i].ItemId)
                     {
                         var line = (SalesLine)replaced[i];
                         line.DraftDocumentNo = old.DraftDocumentNo; line.DraftDocumentLineNo = old.DraftDocumentLineNo;
+                        line.MarketPlaceOrderID = old.MarketPlaceOrderID; line.MarketPlaceOrderLineID = old.MarketPlaceOrderLineID;
+                        line.MarketPlaceLineItemId = old.MarketPlaceLineItemId; line.MarketPlaceLineItemVariantId = old.MarketPlaceLineItemVariantId;
+                        line.MarketPlacePackNo = old.MarketPlacePackNo; line.MarketPlaceOrderType = old.MarketPlaceOrderType; line.MarketPlaceSLA = old.MarketPlaceSLA;
                     }
             }
             SetLines(existing, replaced);   // the line set is replaced
@@ -248,7 +251,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             try { await Db.SaveChangesAsync(); }
             catch (DbUpdateException) when (attempt < 3) { Db.ChangeTracker.Clear(); continue; }   // someone else took this number: try the next
             TempData["Message"] = $"{char.ToUpper(Noun[0])}{Noun[1..]} {documentNo} created.";
-            return RedirectToAction("View", new { id = documentNo });
+            return RedirectToAction("View", new { id = documentNo, from = vm.From });
         }
     }
 }

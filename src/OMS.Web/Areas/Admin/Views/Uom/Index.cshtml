@@ -37,9 +37,6 @@
             <td>@if (u.IsActive) { <span class="badge text-bg-success">Active</span> } else { <span class="badge text-bg-secondary">Inactive</span> }</td>
             <td class="text-end text-nowrap">
                 <a asp-action="Edit" asp-route-id="@u.UOM" class="btn btn-sm btn-outline-primary">Edit</a>
-                <form method="post" asp-action="Delete" asp-route-id="@u.UOM" class="d-inline" data-confirm="Delete UOM '@u.UOM'?">
-                    <button class="btn btn-sm btn-outline-danger" disabled="@(u.ItemCount > 0)" title="@(u.ItemCount > 0 ? "Used by items" : "Delete")">Delete</button>
-                </form>
             </td>
         </tr>
     }

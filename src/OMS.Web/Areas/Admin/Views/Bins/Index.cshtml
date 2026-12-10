@@ -43,9 +43,6 @@
             <td>@if (b.IsActiveBin) { <span class="badge text-bg-success">Yes</span> } else { <span class="badge text-bg-secondary">No</span> }</td>
             <td class="text-end text-nowrap">
                 <a asp-action="Edit" asp-route-locationId="@b.LocationId" asp-route-binCode="@b.BinCode" class="btn btn-sm btn-outline-primary">Edit</a>
-                <form method="post" asp-action="Delete" asp-route-locationId="@b.LocationId" asp-route-binCode="@b.BinCode" asp-route-location="@Model.Location" class="d-inline" data-confirm="Delete bin '@b.BinCode' of @b.LocationId?">
-                    <button class="btn btn-sm btn-outline-danger">Delete</button>
-                </form>
             </td>
         </tr>
     }

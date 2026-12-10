@@ -380,6 +380,41 @@ public class InventoryService(AppDbContext db)
         return errors;
     }
 
+    /// <summary>SO Admin "Undo": takes a COMPLETED sales order back to RELEASED. Its tblQuantityIssued rows move back to tblQuantityReserved
+    /// (same line, location, bin, lot and quantity; a new ReservedId), PostingDate is cleared and ActionTaken is "Undo SO". tblQuantityRemaining
+    /// is not touched (the stock stays set aside for the order), so no ledger rows are written. All or nothing. Returns the reasons nothing was done.</summary>
+    public async Task<List<string>> UndoIssueAsync(string companyId, string userId, string documentNo)
+    {
+        var errors = new List<string>();
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        db.ChangeTracker.Clear();
+
+        var order = await db.SalesHeaders.FirstOrDefaultAsync(h => h.CompanyId == companyId && h.DocumentNo == documentNo);
+        if (order == null) { errors.Add("Order not found."); return errors; }
+        if (order.Status != "COMPLETED") { errors.Add($"{documentNo} is {order.Status}; only COMPLETED orders can be undone."); return errors; }
+        var issued = await db.IssuedQuantities.Where(r => r.CompanyId == companyId && r.DocumentNo == documentNo).OrderBy(r => r.ReservedId).ToListAsync();
+        if (issued.Count == 0) { errors.Add($"No issued stock was found for {documentNo}, so it cannot be undone."); return errors; }
+
+        var now = DateTime.UtcNow;
+        foreach (var r in issued)
+        {
+            db.ReservedQuantities.Add(new ReservedQuantity
+            {
+                CompanyId = r.CompanyId, DocumentNo = r.DocumentNo, DocumentLineNo = r.DocumentLineNo, ItemId = r.ItemId,
+                LocationId = r.LocationId, BinCode = r.BinCode, LotNo = r.LotNo, ExpirationDate = r.ExpirationDate, Quantity = r.Quantity,
+                CustomerLotRef = r.CustomerLotRef, UpdatedBy = userId, UpdatedOn = now
+            });
+            db.IssuedQuantities.Remove(r);
+        }
+        order.Status = "RELEASED";
+        order.PostingDate = new DateTime(1900, 1, 1);
+        order.ActionTaken = "Undo SO";
+        order.UpdatedOn = now; order.UpdatedBy = userId;
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return errors;
+    }
+
     // Emptied stock rows are removed; the ledger keeps the history.
     private async Task SaveStockAsync(List<RemainingQuantity> stock, List<ItemLedger> ledger)
     {

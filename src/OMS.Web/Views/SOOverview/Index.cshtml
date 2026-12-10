@@ -6,7 +6,7 @@
 <div class="mb-3"><h1 class="h4 mb-0">SO Overview</h1><div class="text-muted small">@Model.Company.Name</div></div>
 @if (Model.Message != null) { <div class="alert alert-success py-2">@Model.Message</div> }
 @if (Model.Errors is { Length: > 0 }) { <div class="alert alert-danger py-2">@foreach (var e in Model.Errors) { <div>@e</div> }</div> }
-@* Marketplace section: one tab per portal except OFFLINE, each with that portal's web stores and an Import button (what Import does is still to be defined). Shown only with SOV005 (SO Overview - Marketplaces). *@
+@* Marketplace section: one tab per portal except OFFLINE, each with that portal's web stores and an Import button. Shown only with SOV005 (SO Overview - Marketplaces). *@
 @if (Cu.HasModule(Modules.SOOverviewMarketplaces))
 {
 <div class="oms-card mb-3">
@@ -32,27 +32,31 @@
                 }
                 else
                 {
-                    <form method="post" asp-action="Import" asp-all-route-data="keep" class="d-flex align-items-center gap-2" data-confirm="@(portal == WebStorePortals.Shopee ? "Import the READY_TO_SHIP orders of the last 14 days from this web store as sales orders?" : portal == WebStorePortals.Shopify ? "Import the open, unfulfilled and paid orders of the last 14 days from this web store as sales orders?" : "Import the pending, packed and repacked orders of the last 14 days from this web store as sales orders?")">
+                    var (which, hint) = portal switch
+                    {
+                        WebStorePortals.Lazada => ("pending, packed and repacked orders", "Pending, packed and repacked orders of the last 14 days; seller SKU = Item ID."),
+                        WebStorePortals.Shopee => ("READY_TO_SHIP orders", "READY_TO_SHIP orders of the last 14 days; SKU = Item ID."),
+                        WebStorePortals.Shopify => ("open, unfulfilled and paid orders", "Open, unfulfilled, paid orders of the last 14 days; SKU = Item ID."),
+                        WebStorePortals.Zalora => ("pending orders", "Pending orders of the last 14 days; seller SKU = Item ID."),
+                        WebStorePortals.WooCommerce => ("processing orders", "Processing orders of the last 14 days; SKU = Item ID."),
+                        _ => ("AWAITING_SHIPMENT orders", "AWAITING_SHIPMENT orders of the last 14 days; seller SKU = Item ID.")
+                    };
+                    <form method="post" asp-action="Import" asp-all-route-data="keep" class="d-flex align-items-center gap-2" data-confirm="Import the @which of the last 14 days from this web store as sales orders?">
                         <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
                         <label for="@id-store" class="small text-muted mb-0">Web store</label>
                         <select id="@id-store" name="webStoreId" class="form-select form-select-sm w-auto" autocomplete="off" required>
                             @foreach (var w in stores) { <option value="@w.WebStoreId">@w.WebStoreId</option> }
                         </select>
-                        @if (portal is WebStorePortals.Lazada or WebStorePortals.Shopee or WebStorePortals.Shopify)
-                        {
-                            @* One option per web store and location; site.js (data-options-for) shows only the chosen web store's. *@
-                            <label for="@id-loc" class="small text-muted mb-0 ms-2">Location</label>
-                            <select id="@id-loc" name="locationId" class="form-select form-select-sm w-auto" autocomplete="off" required data-options-for="@id-store">
-                                @foreach (var w in stores)
-                                {
-                                    foreach (var l in Model.WebStoreLocations.GetValueOrDefault(w.WebStoreId) ?? []) { <option value="@l" data-for="@w.WebStoreId">@l</option> }
-                                }
-                            </select>
-                        }
+                        @* One option per web store and location; site.js (data-options-for) shows only the chosen web store's. *@
+                        <label for="@id-loc" class="small text-muted mb-0 ms-2">Location</label>
+                        <select id="@id-loc" name="locationId" class="form-select form-select-sm w-auto" autocomplete="off" required data-options-for="@id-store">
+                            @foreach (var w in stores)
+                            {
+                                foreach (var l in Model.WebStoreLocations.GetValueOrDefault(w.WebStoreId) ?? []) { <option value="@l" data-for="@w.WebStoreId">@l</option> }
+                            }
+                        </select>
                         <button type="submit" class="btn btn-sm btn-primary">Import</button>
-                        @if (portal == WebStorePortals.Lazada) { <span class="small text-muted">Pending, packed and repacked orders of the last 14 days; seller SKU = Item ID.</span> }
-                        @if (portal == WebStorePortals.Shopee) { <span class="small text-muted">READY_TO_SHIP orders of the last 14 days; SKU = Item ID.</span> }
-                        @if (portal == WebStorePortals.Shopify) { <span class="small text-muted">Open, unfulfilled, paid orders of the last 14 days; SKU = Item ID.</span> }
+                        <span class="small text-muted">@hint</span>
                     </form>
                 }
             </div>

@@ -47,9 +47,6 @@
                 @if (o.Status == "OPEN")
                 {
                     <a asp-action="Receive" asp-route-id="@o.DocumentNo" class="btn btn-sm btn-success">Receive</a>
-                    <form method="post" asp-action="Delete" asp-route-id="@o.DocumentNo" class="d-inline" data-confirm="Permanently delete purchase order '@o.DocumentNo'? This cannot be undone.">
-                        <button class="btn btn-sm btn-outline-danger">Delete</button>
-                    </form>
                 }
             </td>
         </tr>

@@ -49,6 +49,9 @@ public class LocationsController(AppDbContext db) : OmsController
         return RedirectToAction(nameof(Index));
     }
 
+    private async Task CheckDeleteAsync(LocationEditViewModel vm, string id) =>
+        vm.DeleteBlocked = await db.LocationBins.AnyAsync(b => b.LocationId == id) ? "Remove its bins first (Setup > Bins)" : null;
+
     [HttpGet("Edit/{id?}")]
     public async Task<IActionResult> Edit(string? id)
     {
@@ -57,6 +60,7 @@ public class LocationsController(AppDbContext db) : OmsController
         var l = await db.Locations.AsNoTracking().FirstOrDefaultAsync(x => x.LocationId == id);
         if (l == null) return NotFound();
         vm.Input = new LocationEditViewModel.InputModel { LocationId = l.LocationId, LocationName = l.LocationName, Description = l.Description };
+        await CheckDeleteAsync(vm, l.LocationId);
         return View(vm);
     }
 
@@ -71,7 +75,7 @@ public class LocationsController(AppDbContext db) : OmsController
 
         Location? loc = null;
         if (!vm.Creating) { loc = await db.Locations.FirstOrDefaultAsync(x => x.LocationId == id); if (loc == null) return NotFound(); }
-        if (!ModelState.IsValid) { vm.Input.LocationId = id; return View(vm); }
+        if (!ModelState.IsValid) { vm.Input.LocationId = id; if (!vm.Creating) await CheckDeleteAsync(vm, id); return View(vm); }
 
         if (vm.Creating) { loc = new Location { LocationId = id }; db.Locations.Add(loc); }
         loc!.LocationName = vm.Input.LocationName.Trim();

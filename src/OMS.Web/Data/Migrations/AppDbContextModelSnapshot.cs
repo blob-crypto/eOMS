@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209121630_SalesReportModule";
+    public override string LastMigrationId => "20261210062339_SOAdminModule";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1043,6 +1043,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsAvailable = true,
                         ModuleGroup = "Reports",
                         Name = "Sales Report"
+                    },
+                    new
+                    {
+                        ModuleId = "SOA001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Outgoing",
+                        Name = "SO Admin"
                     });
             });
 
@@ -2085,6 +2093,48 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(200)
                     .HasColumnType("nvarchar(200)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("MarketPlaceLineItemId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("MarketPlaceLineItemVariantId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("MarketPlaceOrderID")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("MarketPlaceOrderLineID")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("MarketPlaceOrderType")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("MarketPlacePackNo")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("MarketPlaceSLA")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
                 b.Property<int>("Quantity")

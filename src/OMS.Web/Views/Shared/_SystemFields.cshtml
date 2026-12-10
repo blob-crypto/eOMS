@@ -1,5 +1,9 @@
 @model OMS.Web.Models.SalesHeader
-@{ string Show(string v) => string.IsNullOrEmpty(v) ? "-" : v; }
+@{
+    string Show(string v) => string.IsNullOrEmpty(v) ? "-" : v;
+    // Kept per line; shown once here (the different values, if the lines differ).
+    string Distinct(Func<OMS.Web.Models.SalesLine, string?> field) => string.Join(", ", Model.Lines.OrderBy(l => l.DocumentLineNo).Select(field).Where(v => !string.IsNullOrEmpty(v)).Distinct());
+}
 @* Fields users cannot edit: shown as text, never posted. *@
 <div class="row g-3">
     <div class="col-md-3"><div class="text-muted small">Total item weight (kg)</div>@Model.TotalItemWeightKg.ToString("N2")</div>
@@ -9,6 +13,8 @@
     <div class="col-md-3"><div class="text-muted small">MarketPlace</div>@if (string.IsNullOrEmpty(Model.MarketPlace)) { <text>-</text> } else { <partial name="_PortalBadge" model="Model.MarketPlace" /> }</div>
     <div class="col-md-3"><div class="text-muted small">MarketPlace order ID</div>@Show(Model.MarketPlaceOrderId)</div>
     <div class="col-md-3"><div class="text-muted small">MarketPlace status</div>@Show(Model.MarketPlaceStatus)</div>
+    <div class="col-md-3"><div class="text-muted small">MarketPlace order type</div>@Show(Distinct(l => l.MarketPlaceOrderType))</div>
+    <div class="col-md-3"><div class="text-muted small">MarketPlace SLA</div>@Show(Distinct(l => l.MarketPlaceSLA))</div>
     <div class="col-md-3"><div class="text-muted small">Shipment method code</div>@Show(Model.ShipmentMethodCode)</div>
     <div class="col-md-3"><div class="text-muted small">Local / export</div>@Show(Model.LocalExport)</div>
     <div class="col-md-3"><div class="text-muted small">Shipment doc ID</div>@Show(Model.ShipmentDocID)</div>

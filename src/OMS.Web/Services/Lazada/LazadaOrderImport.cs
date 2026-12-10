@@ -24,7 +24,7 @@ public sealed class LazadaImportResult
 /// <c>pending</c>, <c>packed</c> or <c>repacked</c> (<see cref="Statuses"/>) created in the last <see cref="LookBackDays"/> days and creates one OPEN sales order per order not imported yet,
 /// in the location chosen at Import. A line's Lazada seller SKU must be the OMS Item ID of an active item; an order with any other SKU, or
 /// without the address fields a sales order needs, is skipped and reported (the others still go in, and a later Import picks it up).
-/// Lazada sends one order item per unit, so items of the same SKU become one line with that many base units; the unit price is
+/// Lazada sends one order item per unit, and each becomes its own sales line of 1 base unit with its Lazada references; the unit price is
 /// Lazada's <c>item_price</c>. Cancelled or returned items of an order are left out.</summary>
 public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<LazadaOrderImport> log)
 {
@@ -156,6 +156,10 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
     private static DateTime DateOf(string createdAt) =>
         createdAt.Length >= 10 && DateTime.TryParseExact(createdAt[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : DateTime.Today;
 
+    /// <summary>Lazada's sla_time_stamp ("2026-12-12T23:59:59+08:00") as "yyyy-MM-dd HH:mm" in the seller's own offset; anything else as sent.</summary>
+    private static string SlaOf(string s) =>
+        DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : s;
+
     private static string Cut(string? s, int max) { s = (s ?? "").Trim(); return s.Length <= max ? s : s[..max]; }
 
     /// <summary>The sales order for one Lazada order (DocumentNo still empty), or the reasons it cannot be imported.</summary>
@@ -200,15 +204,18 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
             UpdatedOn = now, UpdatedBy = userId
         };
         var no = 0;
-        foreach (var g in live.GroupBy(i => items[LazadaClient.Str(i, "sku").Trim()].Id, StringComparer.OrdinalIgnoreCase))
+        foreach (var i in live)   // one sales line per Lazada order item (= one unit), so every Lazada line ID is kept (user decision)
         {
-            var item = items[g.Key];
-            var qty = g.Count();   // one Lazada order item per unit
-            var price = Math.Round(g.Average(i => LazadaClient.Num(i, "item_price")), 2);
+            var item = items[LazadaClient.Str(i, "sku").Trim()];
+            var price = Math.Round(LazadaClient.Num(i, "item_price"), 2);
             h.Lines.Add(new SalesLine
             {
-                CompanyId = companyId, DocumentLineNo = ++no, ItemId = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = qty,
-                BaseUOM = item.BaseUom, BaseQuantity = qty, UnitPrice = price, TotalPrice = price * qty
+                CompanyId = companyId, DocumentLineNo = ++no, ItemId = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = 1,
+                BaseUOM = item.BaseUom, BaseQuantity = 1, UnitPrice = price, TotalPrice = price,
+                MarketPlaceOrderID = Cut(o.OrderId, 50), MarketPlaceOrderLineID = Cut(LazadaClient.Str(i, "order_item_id"), 50),
+                MarketPlaceLineItemId = Cut(LazadaClient.Str(i, "product_id"), 50), MarketPlaceLineItemVariantId = Cut(LazadaClient.Str(i, "sku_id"), 50),
+                MarketPlacePackNo = Cut(LazadaClient.Str(i, "package_id"), 50), MarketPlaceOrderType = Cut(LazadaClient.Str(i, "order_type"), 50),
+                MarketPlaceSLA = Cut(SlaOf(LazadaClient.Str(i, "sla_time_stamp")), 50)
             });
         }
         h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemId].WeightKg * l.BaseQuantity);

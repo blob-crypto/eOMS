@@ -54,9 +54,6 @@
                         <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
                         <button class="btn btn-sm btn-success">Finalize</button>
                     </form>
-                    <form method="post" asp-action="Delete" asp-route-id="@o.DocumentNo" class="d-inline" data-confirm="Permanently delete draft '@o.DocumentNo'? This cannot be undone.">
-                        <button class="btn btn-sm btn-outline-danger">Delete</button>
-                    </form>
                 }
             </td>
         </tr>

@@ -38,7 +38,7 @@ public class HomeController(CurrentUserContext cu, IDashboardService dashboard, 
         vm.InactiveItems = counts.Where(c => !c.Active).Sum(c => c.N);
 
         // Open orders card: only for users who can open the sales order View page (its policy SalesOrderView).
-        vm.ShowOpenOrders = cu.HasModule(Modules.Orders) || cu.HasModule(Modules.OrdersView) || cu.HasModule(Modules.SOOverview);
+        vm.ShowOpenOrders = cu.HasModule(Modules.Orders) || cu.HasModule(Modules.OrdersView) || cu.HasModule(Modules.SOOverview) || cu.HasModule(Modules.SOAdmin);
         if (vm.ShowOpenOrders)
         {
             var open = db.SalesHeaders.AsNoTracking().Where(h => h.CompanyId == vm.Company.CompanyId && h.Status == "OPEN");

@@ -49,6 +49,9 @@ public class RolesController(AppDbContext db) : OmsController
             .Select(m => new RoleEditViewModel.ModuleRow { ModuleId = m.ModuleId, Name = m.Name, Group = m.ModuleGroup, IsAvailable = m.IsAvailable, Selected = selected.Contains(m.ModuleId) }).ToList();
     }
 
+    private async Task CheckDeleteAsync(RoleEditViewModel vm) =>
+        vm.DeleteBlocked = await db.Users.AnyAsync(u => u.RoleId == vm.RoleId) ? "Remove it from its users first" : null;
+
     [HttpGet("Edit/{id?}")]
     public async Task<IActionResult> Edit(string? id)
     {
@@ -62,6 +65,7 @@ public class RolesController(AppDbContext db) : OmsController
             vm.RoleId = r.Id;
             vm.Input = new RoleEditViewModel.InputModel { Name = r.Name!, Description = r.Description };
             selected = r.Modules.Select(m => m.ModuleId).ToHashSet();
+            await CheckDeleteAsync(vm);
         }
         await LoadModulesAsync(vm, selected);
         return View(vm);
@@ -78,7 +82,7 @@ public class RolesController(AppDbContext db) : OmsController
 
         var valid = await db.Modules.Where(m => !m.IsAdmin).Select(m => m.ModuleId).ToListAsync();
         var selected = vm.Modules.Where(m => m.Selected && valid.Contains(m.ModuleId)).Select(m => m.ModuleId).Distinct().ToHashSet();
-        if (!ModelState.IsValid) { await LoadModulesAsync(vm, selected); return View(vm); }
+        if (!ModelState.IsValid) { await LoadModulesAsync(vm, selected); if (!vm.IsNew) await CheckDeleteAsync(vm); return View(vm); }
 
         AppRole role;
         if (vm.IsNew) { role = new AppRole(); db.Roles.Add(role); }

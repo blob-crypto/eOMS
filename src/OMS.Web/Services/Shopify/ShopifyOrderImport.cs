@@ -37,7 +37,7 @@ public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<
               shippingAddress { name phone address1 address2 city province zip countryCodeV2 }
               lineItems(first: 50) {
                 pageInfo { hasNextPage }
-                nodes { sku currentQuantity originalUnitPriceSet { shopMoney { amount } } discountedUnitPriceSet { shopMoney { amount } } }
+                nodes { id product { id } variant { id } sku currentQuantity originalUnitPriceSet { shopMoney { amount } } discountedUnitPriceSet { shopMoney { amount } } }
               }
             }
           }
@@ -137,6 +137,14 @@ public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<
 
     private static string Cut(string? s, int max) { s = (s ?? "").Trim(); return s.Length <= max ? s : s[..max]; }
 
+    /// <summary>The number of a global ID (gid://shopify/LineItem/123 -> 123), of the node itself or of its <paramref name="child"/> object; "" if missing.</summary>
+    private static string GidNo(JsonElement node, string child)
+    {
+        if (child != "" && !node.TryGetProperty(child, out node)) return "";
+        var gid = LazadaClient.Str(node, "id");
+        return gid[(gid.LastIndexOf('/') + 1)..];
+    }
+
     private static decimal Money(JsonElement line, string set) =>
         line.TryGetProperty(set, out var s) && s.TryGetProperty("shopMoney", out var m) ? LazadaClient.Num(m, "amount") : 0;
 
@@ -163,7 +171,7 @@ public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<
             if (country == "") problems.Add(countryText == "" ? "it has no country." : $"country '{countryText}' is not in the country list.");
         }
 
-        var lines = new List<(string Sku, int Qty, decimal Price)>();
+        var lines = new List<(string Sku, int Qty, decimal Price, JsonElement Raw)>();
         var li = o.Node.TryGetProperty("lineItems", out var l1) ? l1 : default;
         if (li.ValueKind == JsonValueKind.Object)
         {
@@ -175,7 +183,7 @@ public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<
                     var qty = (int)LazadaClient.Num(i, "currentQuantity");   // after removed or refunded units
                     var price = Money(i, "discountedUnitPriceSet");
                     if (price <= 0) price = Money(i, "originalUnitPriceSet");
-                    if (qty > 0) lines.Add((LazadaClient.Str(i, "sku").Trim(), qty, price));
+                    if (qty > 0) lines.Add((LazadaClient.Str(i, "sku").Trim(), qty, price, i));
                 }
         }
         if (lines.Count == 0) problems.Add("it has no order items.");
@@ -196,15 +204,16 @@ public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<
             UpdatedOn = DateTime.UtcNow, UpdatedBy = userId
         };
         var no = 0;
-        foreach (var g in lines.GroupBy(l => items[l.Sku].Id, StringComparer.OrdinalIgnoreCase))
+        foreach (var l in lines)   // one sales line per Shopify line item, so every line keeps its own references
         {
-            var item = items[g.Key];
-            var qty = g.Sum(l => l.Qty);
-            var price = Math.Round(g.Sum(l => l.Price * l.Qty) / qty, 2);
+            var item = items[l.Sku];
+            var price = Math.Round(l.Price, 2);
             h.Lines.Add(new SalesLine
             {
-                CompanyId = companyId, DocumentLineNo = ++no, ItemId = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = qty,
-                BaseUOM = item.BaseUom, BaseQuantity = qty, UnitPrice = price, TotalPrice = price * qty
+                CompanyId = companyId, DocumentLineNo = ++no, ItemId = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = l.Qty,
+                BaseUOM = item.BaseUom, BaseQuantity = l.Qty, UnitPrice = price, TotalPrice = price * l.Qty,
+                MarketPlaceOrderID = Cut(o.Id, 50), MarketPlaceOrderLineID = Cut(GidNo(l.Raw, ""), 50),
+                MarketPlaceLineItemId = Cut(GidNo(l.Raw, "product"), 50), MarketPlaceLineItemVariantId = Cut(GidNo(l.Raw, "variant"), 50)
             });
         }
         h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemId].WeightKg * l.BaseQuantity);

@@ -45,6 +45,9 @@ public class UomController(AppDbContext db, CurrentUserContext cu) : OmsControll
         return RedirectToAction(nameof(Index));
     }
 
+    private async Task CheckDeleteAsync(UomEditViewModel vm, string code) =>
+        vm.DeleteBlocked = await db.Items.AnyAsync(i => i.UOM == code) || await db.ItemUoms.AnyAsync(c => c.UOM == code) ? "Used by items" : null;
+
     [HttpGet("Edit/{id?}")]
     public async Task<IActionResult> Edit(string? id)
     {
@@ -53,6 +56,7 @@ public class UomController(AppDbContext db, CurrentUserContext cu) : OmsControll
         var u = await db.Uoms.AsNoTracking().FirstOrDefaultAsync(x => x.UOM == id);
         if (u == null) return NotFound();
         vm.Input = new UomEditViewModel.InputModel { UOM = u.UOM, Description = u.Description, IsActive = u.IsActive };
+        await CheckDeleteAsync(vm, u.UOM);
         return View(vm);
     }
 
@@ -67,7 +71,7 @@ public class UomController(AppDbContext db, CurrentUserContext cu) : OmsControll
         if (vm.Creating && await db.Uoms.AnyAsync(u => u.UOM == code)) ModelState.AddModelError("Input.UOM", "This UOM already exists.");
         UnitOfMeasure? u = null;
         if (!vm.Creating) { u = await db.Uoms.FirstOrDefaultAsync(x => x.UOM == code); if (u == null) return NotFound(); }
-        if (!ModelState.IsValid) { vm.Input.UOM = code; return View(vm); }
+        if (!ModelState.IsValid) { vm.Input.UOM = code; if (!vm.Creating) await CheckDeleteAsync(vm, code); return View(vm); }
 
         if (vm.Creating) { u = new UnitOfMeasure { UOM = code }; db.Uoms.Add(u); }
         u!.Description = vm.Input.Description?.Trim();

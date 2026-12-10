@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using OMS.Web.Data;
 using OMS.Web.Models;
 using OMS.Web.Services;
+using OMS.Web.Services.Marketplace;
 using OMS.Web.ViewModels;
 using static OMS.Web.ViewModels.SOOverviewViewModel;
 
@@ -42,10 +43,12 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
     public const string NoImportLocationPrefix = "MRB";
 
     /// <summary>Import button of a marketplace tab. LAZADA imports the web store's pending, packed and repacked Lazada orders and SHOPEE its READY_TO_SHIP Shopee orders and SHOPIFY its open, unfulfilled, paid Shopify orders
-    /// as sales orders into the chosen location (<see cref="OMS.Web.Services.Lazada.LazadaOrderImport"/>, <see cref="OMS.Web.Services.Shopee.ShopeeOrderImport"/>); the other portals are not available yet.</summary>
+    /// as sales orders into the chosen location (<see cref="OMS.Web.Services.Lazada.LazadaOrderImport"/>, <see cref="OMS.Web.Services.Shopee.ShopeeOrderImport"/>);
+    /// ZALORA, WOOCOMMERCE and TIKTOK go through <see cref="MarketplaceImport"/>.</summary>
     [HttpPost("Import"), Authorize(Policy = "SOOverviewMarketplaces")]
     public async Task<IActionResult> Import(string? webStoreId, string? locationId, string? companyId,
-        [FromServices] OMS.Web.Services.Lazada.LazadaOrderImport lazadaImport, [FromServices] OMS.Web.Services.Shopee.ShopeeOrderImport shopeeImport, [FromServices] OMS.Web.Services.Shopify.ShopifyOrderImport shopifyImport)
+        [FromServices] OMS.Web.Services.Lazada.LazadaOrderImport lazadaImport, [FromServices] OMS.Web.Services.Shopee.ShopeeOrderImport shopeeImport, [FromServices] OMS.Web.Services.Shopify.ShopifyOrderImport shopifyImport,
+        [FromServices] ZaloraImport zaloraImport, [FromServices] WooCommerceImport wooImport, [FromServices] TikTokImport tikTokImport)
     {
         await cu.LoadAsync();
         var cid = cu.CurrentCompany!.CompanyId;
@@ -55,7 +58,8 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
         if (companyId != cid) { TempData["Errors"] = new[] { "The selected company changed. Choose the web store again." }; return RedirectToAction(nameof(Index), back); }
         if (w == null || w.Portal == WebStorePortals.Offline) { TempData["Errors"] = new[] { "Choose a web store." }; return RedirectToAction(nameof(Index), back); }
         back["tab"] = w.Portal;
-        if (w.Portal is not (WebStorePortals.Lazada or WebStorePortals.Shopee or WebStorePortals.Shopify)) { TempData["Errors"] = new[] { $"Import from {w.Portal} ({w.WebStoreId}) is not available yet." }; return RedirectToAction(nameof(Index), back); }
+        MarketplaceImport? other = w.Portal switch { WebStorePortals.Zalora => zaloraImport, WebStorePortals.WooCommerce => wooImport, WebStorePortals.TikTok => tikTokImport, _ => null };
+        if (other == null && w.Portal is not (WebStorePortals.Lazada or WebStorePortals.Shopee or WebStorePortals.Shopify)) { TempData["Errors"] = new[] { $"Import from {w.Portal} ({w.WebStoreId}) is not available yet." }; return RedirectToAction(nameof(Index), back); }
 
         // The location must be one of the web store's own store's locations, and not an MRB one.
         var location = await db.LocationStores.AsNoTracking()
@@ -63,11 +67,16 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
             .Select(ls => ls.LocationId).FirstOrDefaultAsync();
         if (location == null) { TempData["Errors"] = new[] { $"Choose a location of web store {w.WebStoreId}'s store." }; return RedirectToAction(nameof(Index), back); }
 
-        var name = w.Portal == WebStorePortals.Shopee ? "Shopee" : w.Portal == WebStorePortals.Shopify ? "Shopify" : "Lazada";
+        var name = other != null ? other.Name : w.Portal == WebStorePortals.Shopee ? "Shopee" : w.Portal == WebStorePortals.Shopify ? "Shopify" : "Lazada";
         try
         {
             string label; int found, already; List<string> created, skipped;
-            if (w.Portal == WebStorePortals.Shopify)
+            if (other != null)
+            {
+                var r = await other.ImportAsync(cid, cu.User!.Id, w, location);
+                (label, found, already, created, skipped) = ($"{other.Which} order{(r.Found == 1 ? "" : "s")} in the last {MarketplaceImport.LookBackDays} days", r.Found, r.AlreadyImported, r.Created, r.Skipped);
+            }
+            else if (w.Portal == WebStorePortals.Shopify)
             {
                 var r = await shopifyImport.ImportAsync(cid, cu.User!.Id, w, location);
                 (label, found, already, created, skipped) = ($"open, unfulfilled, paid order{(r.Found == 1 ? "" : "s")} in the last {OMS.Web.Services.Shopify.ShopifyOrderImport.LookBackDays} days", r.Found, r.AlreadyImported, r.Created, r.Skipped);
@@ -90,6 +99,7 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
             if (skipped.Count > 0)
                 TempData["Errors"] = skipped.Count > MaxMessages ? [.. skipped.Take(MaxMessages), $"... and {skipped.Count - MaxMessages} more."] : skipped.ToArray();
         }
+        catch (MarketplaceException ex) { TempData["Errors"] = new[] { ex.Message + " Nothing was imported." }; }
         catch (OMS.Web.Services.Lazada.LazadaException ex) { TempData["Errors"] = new[] { ex.Message + " Nothing was imported." }; }
         catch (OMS.Web.Services.Shopee.ShopeeException ex) { TempData["Errors"] = new[] { ex.Message + " Nothing was imported." }; }
         catch (OMS.Web.Services.Shopify.ShopifyException ex) { TempData["Errors"] = new[] { ex.Message + " Nothing was imported." }; }

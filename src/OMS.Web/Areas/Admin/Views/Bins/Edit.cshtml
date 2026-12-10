@@ -29,6 +29,10 @@
             <div class="form-text">@(Model.Creating ? "Active Bin is off for new bins. It is a flag reserved for later use." : "Active Bin is a flag reserved for later use; it is not an active/inactive status.")</div>
         </div>
     </div>
-    <div class="d-flex gap-2 mt-3"><button class="btn btn-primary">Save</button><a asp-action="Index" asp-route-location="@Model.Input.LocationId" class="btn btn-outline-secondary">Cancel</a></div>
+    <div class="d-flex gap-2 mt-3"><button class="btn btn-primary">Save</button><a asp-action="Index" asp-route-location="@Model.Input.LocationId" class="btn btn-outline-secondary">Cancel</a>@if (!Model.Creating) { <button type="submit" form="delete-form" class="btn btn-outline-danger ms-auto">Delete</button> }</div>
 </form>
+@if (!Model.Creating)
+{
+    <form id="delete-form" method="post" asp-action="Delete" asp-route-locationId="@Model.Input.LocationId" asp-route-binCode="@Model.Input.BinCode" asp-route-location="@Model.Input.LocationId" data-confirm="Delete bin '@Model.Input.BinCode' of @Model.Input.LocationId?"></form>
+}
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

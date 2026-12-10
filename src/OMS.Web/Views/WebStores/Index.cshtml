@@ -44,9 +44,6 @@
             <td class="text-muted small">@w.UpdatedOn.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(w.UpdatedBy) ? " by " + w.UpdatedBy : "")</td>
             <td class="text-end text-nowrap">
                 <a asp-action="Edit" asp-route-id="@w.WebStoreId" class="btn btn-sm btn-outline-primary">Edit</a>
-                <form method="post" asp-action="Delete" asp-route-id="@w.WebStoreId" class="d-inline" data-confirm="Permanently delete web store '@w.WebStoreId'? This cannot be undone.">
-                    <button class="btn btn-sm btn-outline-danger">Delete</button>
-                </form>
             </td>
         </tr>
     }

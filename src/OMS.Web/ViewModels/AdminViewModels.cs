@@ -39,6 +39,8 @@ public class RoleIndexViewModel
 
 public class RoleEditViewModel
 {
+    /// <summary>Why the Delete button is greyed out (null = it can be pressed). The delete itself checks again.</summary>
+    [BindNever, ValidateNever] public string? DeleteBlocked { get; set; }
     public string? RoleId { get; set; }
     public InputModel Input { get; set; } = new();
     public List<ModuleRow> Modules { get; set; } = new();
@@ -67,6 +69,8 @@ public class UomIndexViewModel
 
 public class UomEditViewModel
 {
+    /// <summary>Why the Delete button is greyed out (null = it can be pressed). The delete itself checks again.</summary>
+    [BindNever, ValidateNever] public string? DeleteBlocked { get; set; }
     public bool Creating { get; set; }
     public InputModel Input { get; set; } = new();
 
@@ -92,6 +96,8 @@ public class LocationIndexViewModel
 
 public class LocationEditViewModel
 {
+    /// <summary>Why the Delete button is greyed out (null = it can be pressed). The delete itself checks again.</summary>
+    [BindNever, ValidateNever] public string? DeleteBlocked { get; set; }
     public bool Creating { get; set; }
     public InputModel Input { get; set; } = new();
 
@@ -176,6 +182,7 @@ public class UserIndexViewModel
 
 public class UserEditViewModel
 {
+    [BindNever, ValidateNever] public bool CanDelete { get; set; }
     public string? UserId { get; set; }
     public InputModel Input { get; set; } = new();
     public List<CompanyRow> Companies { get; set; } = new();

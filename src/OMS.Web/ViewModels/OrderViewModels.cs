@@ -20,6 +20,8 @@ public class SalesOrderIndexViewModel
     public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
     public string? Message { get; set; }
     public bool IsError { get; set; }
+    /// <summary>Shown as SO Admin: the same list with Undo on COMPLETED orders.</summary>
+    public bool IsAdmin { get; set; }
 }
 
 public class SOOverviewViewModel
@@ -115,7 +117,7 @@ public class OrderEditViewModel
     /// <summary>Locations of the company's stores.</summary>
     [BindNever, ValidateNever] public List<string> LocationOptions { get; set; } = new();
 
-    /// <summary>Sales orders only: "overview" when the order was opened from SO Overview, so Save and Cancel go back there.</summary>
+    /// <summary>Sales orders only: "overview" or "admin" when the order was opened from SO Overview or SO Admin, so Save and Cancel go back there.</summary>
     public string? From { get; set; }
     public bool Creating { get; set; }
     public InputModel Input { get; set; } = new();
