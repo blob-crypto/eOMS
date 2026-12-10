@@ -86,17 +86,17 @@
     </div>
     <div class="oms-card p-4 mb-3">
         <h2 class="h6 mb-1">Items</h2>
-        <div class="text-muted small mb-3">Only this company's active items can be chosen. The available quantity is shown for each; ordering more than is available is allowed. Available and Base qty are in the item&rsquo;s base unit; the price is per selected unit.</div>
+        <div class="text-muted small mb-3">Only this company's active items can be chosen. The available quantity is shown for each; ordering more than is available is allowed. Available and Base qty are in the item&rsquo;s base unit; the price is per selected unit.@(Model.PickLotRef ? " Customer lot ref is optional and lists the references the item has in stock." : "")</div>
         <datalist id="so-items">
             @foreach (var i in Model.ItemOptions) { <option value="@i.Id" label="@i.Name - available @i.Available.ToString("N0") @i.Uom"></option> }
         </datalist>
         <div class="table-responsive"><table class="table align-middle mb-2">
-            <thead><tr><th style="width:18%" class="oms-req">Item ID</th><th>Name</th><th class="text-end" style="width:105px">Available</th><th style="width:100px" class="oms-req">Qty</th><th style="width:105px">UOM</th><th class="text-end" style="width:105px">Base qty</th><th style="width:120px">Price (@cur)</th><th class="text-end" style="width:110px">Amount</th><th style="width:44px"></th></tr></thead>
+            <thead><tr><th style="width:18%" class="oms-req">Item ID</th><th>Name</th><th class="text-end" style="width:105px">Available</th><th style="width:100px" class="oms-req">Qty</th><th style="width:105px">UOM</th><th class="text-end" style="width:105px">Base qty</th>@if (Model.PickLotRef) { <th style="width:170px">Customer lot ref</th> }<th style="width:120px">Price (@cur)</th><th class="text-end" style="width:110px">Amount</th><th style="width:44px"></th></tr></thead>
             <tbody data-so-lines></tbody>
-            <tfoot><tr class="fw-semibold"><td colspan="7" class="text-end">Total</td><td class="text-end" data-so-total>0.00</td><td></td></tr></tfoot>
+            <tfoot><tr class="fw-semibold"><td colspan="@(Model.PickLotRef ? 8 : 7)" class="text-end">Total</td><td class="text-end" data-so-total>0.00</td><td></td></tr></tfoot>
         </table></div>
         <button type="button" class="btn btn-sm btn-outline-primary" data-so-add>+ Add item</button>
-        <script type="application/json" id="so-data">@Html.Raw(JsonSerializer.Serialize(new { items = Model.ItemOptions, lines = Model.Lines, shipTos = Model.ShipToOptions.Select(s => new { id = s.ShipToId, name = s.CustomerName1, name2 = s.CustomerName2, phone = s.Phone, email = s.Email, address1 = s.Address1, address2 = s.Address2, city = s.City, state = s.State, postalCode = s.PostalCode, country = s.Country }) }, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("<", "\\u003c"))</script>
+        <script type="application/json" id="so-data">@Html.Raw(JsonSerializer.Serialize(new { lotRefs = Model.PickLotRef, items = Model.ItemOptions, lines = Model.Lines, shipTos = Model.ShipToOptions.Select(s => new { id = s.ShipToId, name = s.CustomerName1, name2 = s.CustomerName2, phone = s.Phone, email = s.Email, address1 = s.Address1, address2 = s.Address2, city = s.City, state = s.State, postalCode = s.PostalCode, country = s.Country }) }, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("<", "\\u003c"))</script>
     </div>
     @if (so != null)
     {

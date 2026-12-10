@@ -34,15 +34,16 @@
     <partial name="_SystemFields" model="so" />
 </div>
 }
+@{ var lotRefs = Model.Lines.OfType<SalesLineDraft>().Any(l => l.CustomerLotRef != ""); }
 <div class="oms-card">
 <table class="table mb-0 align-middle">
-    <thead><tr><th>#</th><th>Item ID</th><th>Name</th><th class="text-end">Qty</th><th>UOM</th><th class="text-end">Base qty</th><th class="text-end">Unit price (@cur)</th><th class="text-end">Total price (@cur)</th></tr></thead>
+    <thead><tr><th>#</th><th>Item ID</th><th>Name</th><th class="text-end">Qty</th><th>UOM</th><th class="text-end">Base qty</th>@if (lotRefs) { <th>Customer lot ref</th> }<th class="text-end">Unit price (@cur)</th><th class="text-end">Total price (@cur)</th></tr></thead>
     <tbody>
     @foreach (var l in Model.Lines.OrderBy(x => x.DocumentLineNo))
     {
-        <tr><td>@l.DocumentLineNo</td><td class="fw-semibold">@l.ItemId</td><td>@l.ItemName</td><td class="text-end">@l.Quantity.ToString("N0")</td><td>@l.UOM</td><td class="text-end">@l.BaseQuantity.ToString("N0") @l.BaseUOM</td><td class="text-end">@l.UnitPrice.ToString("N2")</td><td class="text-end">@l.TotalPrice.ToString("N2")</td></tr>
+        <tr><td>@l.DocumentLineNo</td><td class="fw-semibold">@l.ItemId</td><td>@l.ItemName</td><td class="text-end">@l.Quantity.ToString("N0")</td><td>@l.UOM</td><td class="text-end">@l.BaseQuantity.ToString("N0") @l.BaseUOM</td>@if (lotRefs) { <td>@((l as SalesLineDraft)?.CustomerLotRef is { Length: > 0 } lotRef ? lotRef : "-")</td> }<td class="text-end">@l.UnitPrice.ToString("N2")</td><td class="text-end">@l.TotalPrice.ToString("N2")</td></tr>
     }
     </tbody>
-    <tfoot><tr class="fw-semibold"><td colspan="3" class="text-end">Total</td><td class="text-end">@Model.Lines.Sum(l => l.Quantity).ToString("N0")</td><td></td><td class="text-end">@Model.Lines.Sum(l => l.BaseQuantity).ToString("N0")</td><td></td><td class="text-end">@Model.Lines.Sum(l => l.TotalPrice).ToString("N2")</td></tr></tfoot>
+    <tfoot><tr class="fw-semibold"><td colspan="3" class="text-end">Total</td><td class="text-end">@Model.Lines.Sum(l => l.Quantity).ToString("N0")</td><td></td><td class="text-end">@Model.Lines.Sum(l => l.BaseQuantity).ToString("N0")</td>@if (lotRefs) { <td></td> }<td></td><td class="text-end">@Model.Lines.Sum(l => l.TotalPrice).ToString("N2")</td></tr></tfoot>
 </table>
 </div>

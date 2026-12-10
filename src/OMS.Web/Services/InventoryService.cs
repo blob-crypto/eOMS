@@ -38,6 +38,9 @@ public class ReceiptLine
     public string? CustomerLotRef { get; set; }   // the supplier's own lot number, if any
 }
 
+/// <summary>Which stock a release takes before the normal sequence: none, the item's primary bin, or the active bins of the location.</summary>
+public enum ReleasePreference { None, PrimaryBin, ActiveBin, DraftLotRef }
+
 /// <summary>The only place that changes stock: tblQuantityRemaining and tblItemLedger are written together in one transaction.</summary>
 public class InventoryService(AppDbContext db)
 {
@@ -205,7 +208,7 @@ public class InventoryService(AppDbContext db)
     /// <summary>Releases one OPEN sales order: moves the base quantity of every line from tblQuantityRemaining to tblQuantityReserved,
     /// taking stock only from the order's location, lowest lot number (oldest) first, and sets the order to RELEASED.
     /// All lines or nothing. Returns the reasons nothing was changed; empty = released.</summary>
-    public async Task<List<string>> ReleaseOrderAsync(string companyId, string userId, string documentNo)
+    public async Task<List<string>> ReleaseOrderAsync(string companyId, string userId, string documentNo, ReleasePreference prefer = ReleasePreference.None)
     {
         var errors = new List<string>();
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -218,15 +221,45 @@ public class InventoryService(AppDbContext db)
         if (order.Lines.Count == 0) { errors.Add("it has no item lines."); return errors; }
 
         var ids = order.Lines.Select(l => l.ItemId).Distinct().ToList();
-        var units = await db.Items.AsNoTracking().Where(i => i.CompanyId == companyId && ids.Contains(i.ItemId))
-            .ToDictionaryAsync(i => i.ItemId, i => i.UOM, StringComparer.OrdinalIgnoreCase);
+        var items = await db.Items.AsNoTracking().Where(i => i.CompanyId == companyId && ids.Contains(i.ItemId))
+            .Select(i => new { i.ItemId, i.UOM, i.IsExpiry, i.PrimaryBinCode }).ToListAsync();
+        var units = items.ToDictionary(i => i.ItemId, i => i.UOM, StringComparer.OrdinalIgnoreCase);
+        var expiring = items.Where(i => i.IsExpiry).Select(i => i.ItemId).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var stock = await db.RemainingQuantities.Where(r => r.CompanyId == companyId && r.LocationId == order.LocationId && ids.Contains(r.ItemId)).ToListAsync();
-        var oldestFirst = stock.OrderBy(r => r.LotNo, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.BinCode, StringComparer.OrdinalIgnoreCase).ToList();
+        var primaryBins = items.ToDictionary(i => i.ItemId, i => i.PrimaryBinCode ?? "", StringComparer.OrdinalIgnoreCase);
+        var activeBins = prefer != ReleasePreference.ActiveBin ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : (await db.LocationBins.AsNoTracking().Where(b => b.LocationId == order.LocationId && b.IsActiveBin).Select(b => b.BinCode).ToListAsync())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool Preferred(RemainingQuantity r) => prefer switch
+        {
+            ReleasePreference.PrimaryBin => primaryBins.GetValueOrDefault(r.ItemId) is { Length: > 0 } bin && Same(bin, r.BinCode),
+            ReleasePreference.ActiveBin => activeBins.Contains(r.BinCode),
+            _ => false
+        };
+        // Preferred stock first (if any was asked for). Then, within it and within the rest:
+        // Items that can expire: earliest expiry date first (stock without a date, 1900-01-01, after the dated stock), then lot, then bin.
+        // Other items: lot, then bin.
+        var oldestFirst = stock
+            .OrderByDescending(Preferred)
+            .ThenBy(r => !expiring.Contains(r.ItemId) ? DateTime.MinValue : r.ExpirationDate.Year <= 1900 ? DateTime.MaxValue : r.ExpirationDate.Date)
+            .ThenBy(r => r.LotNo, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.BinCode, StringComparer.OrdinalIgnoreCase).ToList();
+        // Release (Draft Expiry) only: a line finalized from a draft line with a customer lot ref may take only stock carrying that ref.
+        // Lines without one release as usual; no other release looks at the ref.
+        var lotRefs = new Dictionary<int, string>();
+        if (prefer == ReleasePreference.DraftLotRef)
+        {
+            var draftNos = order.Lines.Select(l => l.DraftDocumentNo).Where(n => n != "").Distinct().ToList();
+            var draftLines = await db.SalesLineDrafts.AsNoTracking().Where(d => d.CompanyId == companyId && draftNos.Contains(d.DocumentNo) && d.CustomerLotRef != "").ToListAsync();
+            foreach (var l in order.Lines)
+                if (draftLines.FirstOrDefault(d => d.DocumentNo == l.DraftDocumentNo && d.DocumentLineNo.ToString() == l.DraftDocumentLineNo && Same(d.ItemId, l.ItemId)) is { } d)
+                    lotRefs[l.DocumentLineNo] = d.CustomerLotRef;
+        }
         var now = DateTime.UtcNow;
         var ledger = new List<ItemLedger>();
         var storeId = await db.CompanyWebStores.AsNoTracking().Where(w => w.WebStoreId == order.WebStoreId).Select(w => w.StoreId).FirstOrDefaultAsync() ?? "";
 
-        foreach (var line in order.Lines.OrderBy(l => l.DocumentLineNo))
+        // Lines restricted to a lot ref pick first, so an unrestricted line of the same item cannot use up their stock.
+        foreach (var line in order.Lines.OrderByDescending(l => lotRefs.ContainsKey(l.DocumentLineNo)).ThenBy(l => l.DocumentLineNo))
         {
             void Fail(string m) => errors.Add($"line {line.DocumentLineNo} ({line.ItemId}): {m}");
             var unit = units.GetValueOrDefault(line.ItemId) ?? "";
@@ -235,8 +268,9 @@ public class InventoryService(AppDbContext db)
             var needed = line.BaseQuantity;
             if (needed < 1) { Fail("the quantity is not valid. Edit and save the order again."); continue; }
 
+            var lotRef = lotRefs.GetValueOrDefault(line.DocumentLineNo);
             var taken = 0;
-            foreach (var row in oldestFirst.Where(r => r.Quantity > 0 && Same(r.ItemId, line.ItemId)))
+            foreach (var row in oldestFirst.Where(r => r.Quantity > 0 && Same(r.ItemId, line.ItemId) && (lotRef == null || Same(r.CustomerLotRef ?? "", lotRef))))
             {
                 var take = Math.Min(row.Quantity, needed - taken);
                 row.Quantity -= take;
@@ -257,7 +291,7 @@ public class InventoryService(AppDbContext db)
                 });
                 if (taken == needed) break;
             }
-            if (taken < needed) Fail($"not enough stock in {order.LocationId}: needs {needed} {unit}, only {taken} available.");
+            if (taken < needed) Fail($"not enough stock{(lotRef == null ? "" : $" of customer lot ref {lotRef}")} in {order.LocationId}: needs {needed} {unit}, only {taken} available.");
         }
         if (errors.Count > 0) { db.ChangeTracker.Clear(); return errors; }   // nothing saved; disposing the transaction rolls back
 

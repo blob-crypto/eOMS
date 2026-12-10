@@ -50,6 +50,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         vm.UsesShipTo = UsesShipTo;
         vm.ListUrl = ListUrl(vm.From);
         vm.Order = NewHeader();
+        vm.PickLotRef = vm.Order is SalesHeaderDraft;
         var cid = vm.Company.CompanyId;
         vm.WebStoreOptions = await Db.CompanyWebStores.AsNoTracking().Where(w => w.CompanyId == cid).OrderBy(w => w.WebStoreId).ToListAsync();
         vm.WebStoreOptions = vm.WebStoreOptions.Where(AllowsWebStore).ToList();
@@ -59,12 +60,17 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         var stock = await Db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid)
             .GroupBy(r => r.ItemId).Select(g => new { g.Key, Total = g.Sum(r => r.Quantity) }).ToDictionaryAsync(x => x.Key, x => x.Total);
         var conversions = (await Db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == cid).OrderBy(u => u.Factor).ToListAsync()).ToLookup(u => u.ItemId);
+        // Customer lot refs the company has in stock, per item (any location); only the draft form offers them.
+        var lotRefs = (!vm.PickLotRef ? [] : await Db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid && r.Quantity > 0 && r.CustomerLotRef != "")
+                .Select(r => new { r.ItemId, r.CustomerLotRef }).Distinct().ToListAsync())
+            .ToLookup(r => r.ItemId, r => r.CustomerLotRef!, StringComparer.OrdinalIgnoreCase);
         // Only this company's own (active) items can be picked.
         vm.ItemOptions = (await Db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.IsActive).OrderBy(i => i.ItemId)
             .Select(i => new { i.ItemId, i.Name, i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg }).ToListAsync())
             // Units an item can be ordered in: its base unit (factor 1) and its own tblItemUOM conversions.
             .Select(i => new ItemOption(i.ItemId, i.Name, i.UOM, i.RSP, stock.GetValueOrDefault(i.ItemId),
-                conversions[i.ItemId].Select(u => new UomOption(u.UOM, u.Factor)).Prepend(new UomOption(i.UOM, 1)).ToList(), i.WeightKg, i.ShipmentWeightKg)).ToList();
+                conversions[i.ItemId].Select(u => new UomOption(u.UOM, u.Factor)).Prepend(new UomOption(i.UOM, 1)).ToList(), i.WeightKg, i.ShipmentWeightKg,
+                lotRefs?[i.ItemId].Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList() ?? [])).ToList();
     }
 
     [HttpGet("Edit/{id?}")]
@@ -88,7 +94,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             PostalCode = h.PostalCode, Country = h.Country, Remarks = h.Remarks, OrderNotes = h.OrderNotes, LocationId = h.LocationId,
             CarrierName = h.CarrierName, PackageTrackingNo = h.PackageTrackingNo, IsAdHoc = so?.IsAdHoc ?? true, ShipToId = so?.ShipToId
         };
-        vm.Lines = LinesOf(h).OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, UnitPrice = l.UnitPrice, SourceLineNo = l.DocumentLineNo }).ToList();
+        vm.Lines = LinesOf(h).OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, UnitPrice = l.UnitPrice, CustomerLotRef = (l as SalesLineDraft)?.CustomerLotRef, SourceLineNo = l.DocumentLineNo }).ToList();
         return View(vm);
     }
 
@@ -141,6 +147,9 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
                         : $"Ship-To {shipTo.ShipToId} has no {label.ToLowerInvariant()}. Add it under Setup → Ship-To, or tick Ad hoc.");
         }
 
+        // The refs already saved per draft line, so a kept one is accepted even when its stock is gone.
+        var savedLines = existing == null ? new Dictionary<int, (string Item, string LotRef)>()
+            : LinesOf(existing).OfType<SalesLineDraft>().ToDictionary(x => x.DocumentLineNo, x => (Item: x.ItemId, LotRef: x.CustomerLotRef));
         // Blank rows are ignored; every other row needs one of this company's items and a positive quantity.
         var lines = vm.Lines.Where(l => !string.IsNullOrWhiteSpace(l.ItemId) || l.Quantity != null).ToList();
         if (lines.Count == 0) ModelState.AddModelError("", "Add at least one item line.");
@@ -151,6 +160,15 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             if (!items.TryGetValue(iid, out var it)) { ModelState.AddModelError("", $"Line {n}: '{iid}' is not an active item of {vm.Company.Name}."); continue; }
             l.ItemId = it.Id;
             if (string.IsNullOrWhiteSpace(l.UOM)) l.UOM = it.Uom;
+            // Customer lot ref (drafts only, optional): one the item has in stock, or the one the line already had.
+            if (vm.PickLotRef && !string.IsNullOrWhiteSpace(l.CustomerLotRef))
+            {
+                var typed = l.CustomerLotRef.Trim();
+                var saved = l.SourceLineNo is int src && savedLines.TryGetValue(src, out var s) && s.Item == it.Id ? s.LotRef : "";
+                var match = it.LotRefs.FirstOrDefault(x => x.Equals(typed, StringComparison.OrdinalIgnoreCase)) ?? (saved.Equals(typed, StringComparison.OrdinalIgnoreCase) ? saved : null);
+                if (match == null) ModelState.AddModelError("", $"Line {n}: '{typed}' is not a customer lot ref of item {it.Id} in stock.");
+                else l.CustomerLotRef = match;
+            }
             var unit = it.Uoms.FirstOrDefault(u => u.Uom == l.UOM);
             if (unit == null) ModelState.AddModelError("", $"Line {n}: unit '{l.UOM}' is not defined for item {it.Id}.");
             if (l.Quantity is null or < 1) ModelState.AddModelError("", $"Line {n}: quantity must be at least 1.");
@@ -193,6 +211,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             var line = CreateLine();
             line.CompanyId = cid; line.DocumentNo = documentNo; line.DocumentLineNo = no; line.ItemId = it.Id; line.ItemName = it.Name; line.UOM = l.UOM; line.Quantity = l.Quantity!.Value;
             line.BaseUOM = it.Uom; line.BaseQuantity = l.Quantity.Value * factor; line.UnitPrice = price; line.TotalPrice = price * l.Quantity.Value;
+            if (line is SalesLineDraft draftLine) draftLine.CustomerLotRef = l.CustomerLotRef?.Trim() ?? "";
             return line;
         }
 

@@ -118,3 +118,6 @@ h1 .nav-icon { width: 1.5rem; height: 1.5rem; margin-right: .5rem; vertical-alig
 .oms-sort:hover { text-decoration: underline; }
 .oms-sort-arrow { margin-left: .3rem; font-size: .75em; opacity: .35; }
 .oms-sort.active .oms-sort-arrow { opacity: 1; }
+
+/* A validation summary with no errors (asp-validation-summary="All" still renders it) must not show as an empty alert box. */
+.validation-summary-valid { display: none; }

@@ -144,6 +144,15 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
         if (it && it.uoms.some(u => u.uom === keep)) sel.value = keep;
         else if (it && wanted) { sel.append(new Option(`${wanted} (not defined)`, wanted)); sel.value = wanted; }
     }
+    // Draft sales orders: offer the customer lot refs the picked item has in stock (optional); a saved one that is gone stays selectable.
+    function fillLots(tr, wanted) {
+        const sel = tr.querySelector('.so-lot'), it = itemOf(tr);
+        if (!sel) return;
+        const keep = wanted || sel.value, refs = it?.lotRefs ?? [];
+        sel.replaceChildren(new Option('(none)', ''), ...refs.map(r => new Option(r, r)));
+        if (refs.includes(keep)) sel.value = keep;
+        else if (wanted) { sel.append(new Option(`${wanted} (not in stock)`, wanted)); sel.value = wanted; }
+    }
     // Default price = RSP (per base unit) x factor; a price typed by the user is left alone.
     function defaultPrice(tr) {
         const it = itemOf(tr), price = tr.querySelector('.so-price');
@@ -176,6 +185,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
             tr.querySelector('.so-source').name = `Lines[${i}].SourceLineNo`;
             tr.querySelector('.so-qty').name = `Lines[${i}].Quantity`;
             tr.querySelector('.so-uom').name = `Lines[${i}].UOM`;
+            if (data.lotRefs) tr.querySelector('.so-lot').name = `Lines[${i}].CustomerLotRef`;
             if (priced) tr.querySelector('.so-price').name = `Lines[${i}].UnitPrice`;
         });
     }
@@ -185,6 +195,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
             '<td class="so-name small"></td><td class="text-end so-avail small"></td>' +
             '<td><input type="number" min="1" step="1" class="form-control form-control-sm so-qty" /></td>' +
             '<td><select class="form-select form-select-sm so-uom"></select></td><td class="text-end so-base small"></td>' +
+            (data.lotRefs ? '<td><select class="form-select form-select-sm so-lot" aria-label="Customer lot ref"></select></td>' : '') +
             (priced ? '<td><input type="number" min="0" step="0.01" class="form-control form-control-sm so-price" /></td><td class="text-end so-amt"></td>' : '') +
             '<td><button type="button" class="btn btn-sm btn-outline-danger so-del" title="Remove">&times;</button></td>';
         if (line) {
@@ -194,6 +205,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
             if (priced && line.unitPrice != null) tr.querySelector('.so-price').value = line.unitPrice;
         }
         fillUoms(tr, line?.uom);
+        fillLots(tr, line?.customerLotRef);
         // A saved price that is still the default keeps following the unit; any other price is left as typed.
         const it = itemOf(tr), price = tr.querySelector('.so-price');
         if (priced && it && price.value !== '' && Number(price.value) === Number((it.price * factorOf(it, tr)).toFixed(2))) tr.dataset.auto = price.value;
@@ -205,6 +217,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
         if (e.target.classList.contains('so-item')) {
             // Picking an item offers its units and fills a quantity of 1 (and, on sales orders, the default price).
             fillUoms(tr);
+            fillLots(tr);
             defaultPrice(tr);
             const qty = tr.querySelector('.so-qty');
             if (itemOf(tr) && qty.value === '') qty.value = 1;

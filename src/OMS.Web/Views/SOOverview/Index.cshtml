@@ -83,7 +83,7 @@
     <select id="soAction" name="bulkAction" class="form-select form-select-sm w-auto" autocomplete="off" required>
         <option value="">Select an action</option>
         @* Release and Re-Open are offered only to users holding that right (the server checks it again). *@
-        @foreach (var a in SOOverviewViewModel.Actions.Where(a => a switch { SOOverviewViewModel.Release => Cu.HasModule(Modules.SOOverviewRelease), SOOverviewViewModel.ReOpen => Cu.HasModule(Modules.SOOverviewReopen), _ => true }))
+        @foreach (var a in SOOverviewViewModel.Actions.Where(a => SOOverviewViewModel.IsRelease(a) ? Cu.HasModule(Modules.SOOverviewRelease) : a != SOOverviewViewModel.ReOpen || Cu.HasModule(Modules.SOOverviewReopen)))
         { <option value="@a">@a</option> }
     </select>
     <button type="submit" class="btn btn-sm btn-primary">Run</button>

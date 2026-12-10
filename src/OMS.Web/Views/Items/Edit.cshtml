@@ -23,6 +23,12 @@
                     <div class="col-md-3"><label asp-for="Input.Category" class="form-label"></label><input asp-for="Input.Category" class="form-control" list="categories" /><datalist id="categories">@foreach (var c in Model.Categories) { <option value="@c"></option> }</datalist></div>
                     <div class="col-md-3"><label asp-for="Input.Brand" class="form-label"></label><input asp-for="Input.Brand" class="form-control" /></div>
                     <div class="col-md-3"><label asp-for="Input.UOM" class="form-label oms-req"></label><select asp-for="Input.UOM" class="form-select">@foreach (var u in Model.Uoms) { <option value="@u">@u</option> }</select><span asp-validation-for="Input.UOM" class="text-danger small"></span></div>
+                    <div class="col-md-3"><label asp-for="Input.PrimaryBinCode" class="form-label"></label>
+                        <select asp-for="Input.PrimaryBinCode" class="form-select">
+                            <option value="">- None -</option>
+                            @foreach (var b in Model.Bins) { <option value="@b">@b</option> }
+                            @if (!Model.Creating && Model.SavedBin != "" && !Model.Bins.Contains(Model.SavedBin, StringComparer.OrdinalIgnoreCase)) { <option value="@Model.SavedBin">@Model.SavedBin (no longer available)</option> }
+                        </select><span asp-validation-for="Input.PrimaryBinCode" class="text-danger small"></span></div>
                 </div>
             </div>
             <div class="oms-card p-4 mb-3">

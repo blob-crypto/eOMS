@@ -28,9 +28,11 @@ public class SOOverviewViewModel
 {
     /// <summary>Current grid sort (?sort=&dir=).</summary>
     public SortState Sort { get; set; } = null!;
-    public const string Release = "Release", ReOpen = "Re-Open";
-    /// <summary>Bulk actions offered for the ticked orders. Only Release and Re-Open do something so far.</summary>
-    public static readonly string[] Actions = [Release, ReOpen, "Generate Picklist", "RTS MarketPlace"];
+    public const string Release = "Release", ReleasePrimaryBin = "Release (Primary Bin)", ReleaseActiveBin = "Release (Active Bin)", ReleaseDraftExpiry = "Release (Draft Expiry)", ReOpen = "Re-Open";
+    /// <summary>The release actions: the same release, differing only in which bins are picked first, or (Draft Expiry) which stock may be taken. All need the Release right.</summary>
+    public static bool IsRelease(string? action) => action is Release or ReleasePrimaryBin or ReleaseActiveBin or ReleaseDraftExpiry;
+    /// <summary>Bulk actions offered for the ticked orders. Only the three release actions and Re-Open do something so far.</summary>
+    public static readonly string[] Actions = [Release, ReleasePrimaryBin, ReleaseActiveBin, ReleaseDraftExpiry, ReOpen, "Generate Picklist", "RTS MarketPlace"];
 
     public Company Company { get; set; } = null!;
     public List<SalesOrderList.Row> Items { get; set; } = new();
@@ -109,7 +111,9 @@ public class OrderEditViewModel
     [BindNever, ValidateNever] public List<string> Countries { get; set; } = new();
     public record UomOption(string Uom, int Factor);
     /// <summary>Active items of the current company with their available quantity (for the picker).</summary>
-    public record ItemOption(string Id, string Name, string Uom, decimal Price, int Available, List<UomOption> Uoms, decimal WeightKg, decimal ShipWeightKg);
+    public record ItemOption(string Id, string Name, string Uom, decimal Price, int Available, List<UomOption> Uoms, decimal WeightKg, decimal ShipWeightKg, List<string> LotRefs);
+    /// <summary>True on draft sales orders: each line has an optional Customer lot ref dropdown.</summary>
+    [BindNever, ValidateNever] public bool PickLotRef { get; set; }
     [BindNever, ValidateNever] public List<ItemOption> ItemOptions { get; set; } = new();
     [BindNever, ValidateNever] public string? DocumentNo { get; set; }
     /// <summary>The stored order (or a new one), for the fields users cannot edit.</summary>
@@ -146,5 +150,5 @@ public class OrderEditViewModel
         [MaxLength(50), Display(Name = "Carrier name")] public string? CarrierName { get; set; }
         [MaxLength(50), Display(Name = "Package tracking no")] public string? PackageTrackingNo { get; set; }
     }
-    public class LineInput { public string? ItemId { get; set; } public string? UOM { get; set; } public int? Quantity { get; set; } public decimal? UnitPrice { get; set; } /* the saved line this row came from; empty for a new row */ public int? SourceLineNo { get; set; } }
+    public class LineInput { public string? ItemId { get; set; } public string? UOM { get; set; } public int? Quantity { get; set; } public decimal? UnitPrice { get; set; } /* posted by the draft form only */ public string? CustomerLotRef { get; set; } /* the saved line this row came from; empty for a new row */ public int? SourceLineNo { get; set; } }
 }

@@ -131,6 +131,9 @@ public class Item
 
     public List<ItemUom> Conversions { get; set; } = new();
 
+    /// <summary>The bin this item normally sits in (empty = none): a bin code of a non-MRB location of one of the company's stores. Validated in the app, not a foreign key.</summary>
+    [MaxLength(50), Display(Name = "Primary bin code")] public string? PrimaryBinCode { get; set; }
+
     public bool IsActive { get; set; } = true;
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
     [MaxLength(50)] public string? UpdatedBy { get; set; }
@@ -412,6 +415,8 @@ public class SalesLine : SalesLineBase
 public class SalesLineDraft : SalesLineBase
 {
     public SalesHeaderDraft Header { get; set; } = null!;
+    /// <summary>Optional customer lot reference; "Release (Draft Expiry)" of the finalized order takes only stock carrying it.</summary>
+    [MaxLength(50)] public string CustomerLotRef { get; set; } = "";
 }
 
 /// <summary>A supplier of one company (tblCompanySupplier). Key = (CompanyId, SupplierId).</summary>

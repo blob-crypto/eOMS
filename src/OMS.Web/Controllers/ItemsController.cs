@@ -79,6 +79,12 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
             .Select(i => i.Category!).Distinct().OrderBy(c => c).ToListAsync();
         vm.Uoms = await db.Uoms.AsNoTracking().Where(u => u.IsActive).OrderBy(u => u.UOM).Select(u => u.UOM).ToListAsync();
         vm.Countries = await db.Countries.AsNoTracking().OrderBy(c => c.Country).ToListAsync();
+        // Primary bin choices: bins (active or not) of the locations of the company's stores, never an MRB location.
+        var cid = vm.Company.CompanyId;
+        vm.Bins = await db.LocationBins.AsNoTracking()
+            .Where(b => !b.LocationId.StartsWith("MRB")
+                && db.LocationStores.Any(ls => ls.LocationId == b.LocationId && db.CompanyStores.Any(s => s.StoreId == ls.StoreId && s.CompanyId == cid)))
+            .Select(b => b.BinCode).Distinct().OrderBy(b => b).ToListAsync();
     }
 
     [HttpGet("Edit/{id?}")]
@@ -95,8 +101,10 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         {
             ItemId = it.ItemId, Name = it.Name, Description1 = it.Description1, Description2 = it.Description2, HSCode = it.HSCode, CountryOfOrigin = it.CountryOfOrigin, Barcode = it.Barcode, Category = it.Category,
             Brand = it.Brand, UOM = it.UOM, RSP = it.RSP, WeightKg = it.WeightKg, ShipmentWeightKg = it.ShipmentWeightKg,
-            LengthCm = it.LengthCm, WidthCm = it.WidthCm, HeightCm = it.HeightCm, IsExpiry = it.IsExpiry, IsActive = it.IsActive
+            LengthCm = it.LengthCm, WidthCm = it.WidthCm, HeightCm = it.HeightCm, IsExpiry = it.IsExpiry, IsActive = it.IsActive,
+            PrimaryBinCode = it.PrimaryBinCode
         };
+        vm.SavedBin = it.PrimaryBinCode ?? "";
         vm.Conversions = await db.ItemUoms.AsNoTracking().Where(c => c.CompanyId == vm.Company.CompanyId && c.ItemId == id).OrderBy(c => c.Factor).ThenBy(c => c.UOM)
             .Select(c => new ConvRow { UOM = c.UOM, Factor = c.Factor }).ToListAsync();
         vm.Uoms = vm.Uoms.Union(vm.Conversions.Select(c => c.UOM!)).Union(new[] { it.UOM }).OrderBy(u => u).ToList();
@@ -132,6 +140,17 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         if (input.Barcode.Length == 0) ModelState.AddModelError("Input.Barcode", "Barcode is required.");
         else if (await db.Items.AnyAsync(i => i.CompanyId == cid && i.Barcode == input.Barcode && i.ItemId != itemId))
             ModelState.AddModelError("Input.Barcode", "Another item of this company already uses this barcode.");
+
+        // Primary bin: empty, one of the offered bins, or left as it already was.
+        vm.SavedBin = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.ItemId == itemId).Select(i => i.PrimaryBinCode).FirstOrDefaultAsync() ?? "";
+        input.PrimaryBinCode = (input.PrimaryBinCode ?? "").Trim();
+        if (input.PrimaryBinCode.Length > 0)
+        {
+            var bin = vm.Bins.FirstOrDefault(b => b.Equals(input.PrimaryBinCode, StringComparison.OrdinalIgnoreCase))
+                ?? (!vm.Creating && vm.SavedBin.Equals(input.PrimaryBinCode, StringComparison.OrdinalIgnoreCase) ? vm.SavedBin : null);
+            if (bin == null) ModelState.AddModelError("Input.PrimaryBinCode", "Choose a bin from the list.");
+            else input.PrimaryBinCode = bin;
+        }
 
         // Per-item conversions: blank rows are ignored; each unit once, never the base unit, factor > 0.
         var convs = new List<ConvRow>();
@@ -194,6 +213,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         item.HSCode = input.HSCode?.Trim();
         item.CountryOfOrigin = input.CountryOfOrigin;
         item.Barcode = input.Barcode;
+        item.PrimaryBinCode = input.PrimaryBinCode;
         item.Category = input.Category?.Trim();
         item.Brand = input.Brand?.Trim();
         item.UOM = input.UOM;

@@ -40,6 +40,9 @@ public class ItemEditViewModel
     [BindNever, ValidateNever] public List<string> Categories { get; set; } = new();
     [BindNever, ValidateNever] public List<string> Uoms { get; set; } = new();
     [BindNever, ValidateNever] public List<CountryInfo> Countries { get; set; } = new();
+    /// <summary>Bin codes that can be chosen as primary bin, and the one saved on the item (kept selectable even if it no longer is one of them).</summary>
+    [BindNever, ValidateNever] public List<string> Bins { get; set; } = new();
+    [BindNever, ValidateNever] public string SavedBin { get; set; } = "";
     [BindNever, ValidateNever] public bool HasImage { get; set; }
     [BindNever, ValidateNever] public DateTime? UpdatedOn { get; set; }
     [BindNever, ValidateNever] public string? UpdatedBy { get; set; }
@@ -55,6 +58,7 @@ public class ItemEditViewModel
         [MaxLength(20), Display(Name = "HS code")] public string? HSCode { get; set; }
         [MaxLength(2), Display(Name = "Country of origin")] public string? CountryOfOrigin { get; set; }
         [MaxLength(50)] public string? Barcode { get; set; }
+        [MaxLength(50), Display(Name = "Primary bin code")] public string? PrimaryBinCode { get; set; }
         [MaxLength(100)] public string? Category { get; set; }
         [MaxLength(100)] public string? Brand { get; set; }
         [MaxLength(10), Display(Name = "Base UOM")] public string UOM { get; set; } = "PCS";

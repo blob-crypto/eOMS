@@ -124,20 +124,21 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
         if (companyId != cid) errorList = ["The selected company changed. Tick the orders again."];
         else if (!Actions.Contains(bulkAction)) errorList = ["Choose an action."];
         else if (orders.Count == 0) errorList = ["Tick at least one order."];
-        else if (bulkAction is not (Release or ReOpen)) errorList = [$"{bulkAction} is not available yet."];
-        else if (!cu.HasModule(bulkAction == Release ? Modules.SOOverviewRelease : Modules.SOOverviewReopen))
+        else if (!IsRelease(bulkAction) && bulkAction != ReOpen) errorList = [$"{bulkAction} is not available yet."];
+        else if (!cu.HasModule(IsRelease(bulkAction) ? Modules.SOOverviewRelease : Modules.SOOverviewReopen))
             errorList = [$"You do not have the right to {bulkAction} orders."];
         else
         {
-            var (done, verb) = bulkAction == Release ? ("Released", "released") : ("Re-opened", "re-opened");
+            var (done, verb) = IsRelease(bulkAction) ? ("Released", "released") : ("Re-opened", "re-opened");
+            var prefer = bulkAction switch { ReleasePrimaryBin => ReleasePreference.PrimaryBin, ReleaseActiveBin => ReleasePreference.ActiveBin, ReleaseDraftExpiry => ReleasePreference.DraftLotRef, _ => ReleasePreference.None };
             var changed = new List<string>();
             var errors = new List<string>();
             foreach (var no in orders)   // each order on its own: a failure leaves the others alone
             {
                 try
                 {
-                    var problems = bulkAction == Release
-                        ? await inventory.ReleaseOrderAsync(cid, userId, no)
+                    var problems = IsRelease(bulkAction)
+                        ? await inventory.ReleaseOrderAsync(cid, userId, no, prefer)
                         : await inventory.ReopenOrderAsync(cid, userId, no);
                     if (problems.Count == 0) changed.Add(no);
                     else errors.AddRange(problems.Select(p => $"{no} not {verb}, {p}"));
