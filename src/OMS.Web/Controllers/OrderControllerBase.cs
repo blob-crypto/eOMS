@@ -226,6 +226,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
                         line.MarketPlaceOrderID = old.MarketPlaceOrderID; line.MarketPlaceOrderLineID = old.MarketPlaceOrderLineID;
                         line.MarketPlaceLineItemId = old.MarketPlaceLineItemId; line.MarketPlaceLineItemVariantId = old.MarketPlaceLineItemVariantId;
                         line.MarketPlacePackNo = old.MarketPlacePackNo; line.MarketPlaceOrderType = old.MarketPlaceOrderType; line.MarketPlaceSLA = old.MarketPlaceSLA;
+                        line.ShippingProviderType = old.ShippingProviderType; line.MarketPlaceSLATimeStamp = old.MarketPlaceSLATimeStamp;
                     }
             }
             SetLines(existing, replaced);   // the line set is replaced

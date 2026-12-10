@@ -12,7 +12,7 @@ namespace OMS.Web.Services.Marketplace;
 /// last 14 days (POST /order/202309/orders/search, which carries the address and the line items). TikTok has one line item per unit, so each
 /// becomes its own sales line of 1 base unit at its sale_price; cancelled lines are left out. The seller SKU must be the Item ID.
 /// tblConfigTikTok (the user's table): HostURL, AppKey, AppSecret, ShopCipher, the tokens and their expiries. A call is signed with HMAC-SHA256
-/// over secret + path + sorted query (without sign) + body + secret; the access token is refreshed when near expiry or rejected, and stored.</summary>
+/// over secret + path + sorted query (without sign) + body + secret; refreshing the access token is turned off for now (<see cref="TokenRefresh"/>).</summary>
 public class TikTokImport(AppDbContext db, ILogger<TikTokImport> log) : MarketplaceImport(db, log)
 {
     private const string SearchPath = "/order/202309/orders/search";
@@ -78,10 +78,10 @@ public class TikTokImport(AppDbContext db, ILogger<TikTokImport> log) : Marketpl
         return list;
     }
 
-    /// <summary>One signed call; returns "data". An expired or rejected access token (codes 105xxx) is refreshed once.</summary>
+    /// <summary>One signed call; returns "data". An expired or rejected access token (codes 105xxx) is refreshed once, when refreshing is on.</summary>
     private async Task<JsonElement> PostAsync(string path, Dictionary<string, string> query, string body)
     {
-        if (config.AccessToken.Trim() == "" || config.AccessTokenExpiry < DateTime.Now.AddHours(1)) await RefreshAsync();
+        if (config.AccessToken.Trim() == "" || config.AccessTokenExpiry < (TokenRefresh.Enabled ? DateTime.Now.AddHours(1) : DateTime.Now)) await RefreshAsync();
         for (var attempt = 0; ; attempt++)
         {
             var signed = new Dictionary<string, string>(query)
@@ -96,7 +96,11 @@ public class TikTokImport(AppDbContext db, ILogger<TikTokImport> log) : Marketpl
             var root = Parse(text, status);
             var code = Str(root, "code");
             if (code == "0") return Obj(root, "data");
-            if (attempt == 0 && (status == 401 || code.StartsWith("105", StringComparison.Ordinal))) { await RefreshAsync(); continue; }
+            if (attempt == 0 && (status == 401 || code.StartsWith("105", StringComparison.Ordinal))) {
+                if (!TokenRefresh.Enabled) throw new MarketplaceException(TokenRefresh.Expired(Name, config.WebStoreId, "tblConfigTikTok", $"{code} {Str(root, "message")}"));
+                await RefreshAsync();
+                continue;
+            }
             throw new MarketplaceException($"TikTok refused the request of {config.WebStoreId}: {Cut($"{code} {Str(root, "message")}", 300)} (HTTP {status}).");
         }
     }
@@ -112,6 +116,7 @@ public class TikTokImport(AppDbContext db, ILogger<TikTokImport> log) : Marketpl
     /// <summary>New tokens from the refresh token, stored in tblConfigTikTok.</summary>
     private async Task RefreshAsync()
     {
+        if (!TokenRefresh.Enabled) throw new MarketplaceException(TokenRefresh.Expired(Name, config.WebStoreId, "tblConfigTikTok"));
         if (config.RefreshToken.Trim() == "" || config.RefreshTokenExpiry < DateTime.Now)
             throw new MarketplaceException($"The TikTok tokens of {config.WebStoreId} have expired. Authorize the shop again.");
         var url = RefreshUrl + "?" + Query(new() { ["app_key"] = config.AppKey.Trim(), ["app_secret"] = config.AppSecret.Trim(), ["refresh_token"] = config.RefreshToken.Trim(), ["grant_type"] = "refresh_token" });

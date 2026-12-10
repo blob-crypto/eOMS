@@ -156,10 +156,6 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
     private static DateTime DateOf(string createdAt) =>
         createdAt.Length >= 10 && DateTime.TryParseExact(createdAt[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : DateTime.Today;
 
-    /// <summary>Lazada's sla_time_stamp ("2026-12-12T23:59:59+08:00") as "yyyy-MM-dd HH:mm" in the seller's own offset; anything else as sent.</summary>
-    private static string SlaOf(string s) =>
-        DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : s;
-
     private static string Cut(string? s, int max) { s = (s ?? "").Trim(); return s.Length <= max ? s : s[..max]; }
 
     /// <summary>The sales order for one Lazada order (DocumentNo still empty), or the reasons it cannot be imported.</summary>
@@ -215,7 +211,9 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
                 MarketPlaceOrderID = Cut(o.OrderId, 50), MarketPlaceOrderLineID = Cut(LazadaClient.Str(i, "order_item_id"), 50),
                 MarketPlaceLineItemId = Cut(LazadaClient.Str(i, "product_id"), 50), MarketPlaceLineItemVariantId = Cut(LazadaClient.Str(i, "sku_id"), 50),
                 MarketPlacePackNo = Cut(LazadaClient.Str(i, "package_id"), 50), MarketPlaceOrderType = Cut(LazadaClient.Str(i, "order_type"), 50),
-                MarketPlaceSLA = Cut(SlaOf(LazadaClient.Str(i, "sla_time_stamp")), 50)
+                MarketPlaceSLA = Cut(LazadaClient.Str(i, "fulfillment_sla"), 200),
+                ShippingProviderType = Cut(LazadaClient.Str(i, "shipping_provider_type"), 50),
+                MarketPlaceSLATimeStamp = Cut(LazadaClient.Str(i, "sla_time_stamp"), 50)
             });
         }
         h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemId].WeightKg * l.BaseQuantity);

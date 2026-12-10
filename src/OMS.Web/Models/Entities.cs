@@ -403,7 +403,9 @@ public class SalesLine : SalesLineBase
     [MaxLength(50)] public string? MarketPlaceLineItemVariantId { get; set; }
     [MaxLength(50)] public string? MarketPlacePackNo { get; set; }
     [MaxLength(50)] public string? MarketPlaceOrderType { get; set; }
-    [MaxLength(50)] public string? MarketPlaceSLA { get; set; }
+    [MaxLength(200)] public string? MarketPlaceSLA { get; set; }
+    [MaxLength(50)] public string? ShippingProviderType { get; set; }
+    [MaxLength(50)] public string? MarketPlaceSLATimeStamp { get; set; }
 }
 
 /// <summary>One item line of a draft sales order (tblSalesLineDraft), same key shape as SalesLine.</summary>

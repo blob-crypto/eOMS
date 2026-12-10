@@ -43,7 +43,7 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log)
     public string Country { get; private set; } = "";
 
     /// <summary>When false, an expired token is reported instead of refreshed (used by tests that must not rotate the stored tokens).</summary>
-    public bool AllowRefresh { get; set; } = true;
+    public bool AllowRefresh { get; set; } = OMS.Web.Services.Marketplace.TokenRefresh.Enabled;
 
     /// <summary>The acting user, written as UpdatedBy on the tblAPILog rows.</summary>
     public string UserId { get; set; } = "";
@@ -60,7 +60,7 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log)
         if (config.AccessToken.Trim() == "") throw new LazadaException($"The Lazada configuration of {webStoreId} has no access token. Authorize the shop again.");
         baseUrl = HostOf(config.HostURL, webStoreId);
         Country = CountryOf(config.APIInfo);
-        if (Expiring(config.AccessTokenExpiry)) await RefreshAsync();
+        if (AllowRefresh ? Expiring(config.AccessTokenExpiry) : config.AccessTokenExpiry > None && config.AccessTokenExpiry < DateTime.Now) await RefreshAsync();
     }
 
     /// <summary>The API host from tblConfigLazada.HostURL (e.g. https://api.lazada.sg/rest, trailing slash dropped). It is compulsory: a blank
@@ -102,7 +102,11 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log)
             var (root, code, message) = await SendAsync(baseUrl, path, parameters, config.AccessToken, marketPlaceOrderId);
             if (code == "0") return root.TryGetProperty("data", out var data) ? data.Clone() : default;
             // A rejected access token (IllegalAccessToken, AccessTokenExpired, ...) is refreshed once and the call repeated.
-            if (attempt == 0 && code.Contains("AccessToken", StringComparison.OrdinalIgnoreCase)) { await RefreshAsync(); continue; }
+            if (attempt == 0 && code.Contains("AccessToken", StringComparison.OrdinalIgnoreCase)) {
+                if (!AllowRefresh) throw new LazadaException(OMS.Web.Services.Marketplace.TokenRefresh.Expired("Lazada", config.WebStoreId, "tblConfigLazada", $"{code} {message}"));
+                await RefreshAsync();
+                continue;
+            }
             throw new LazadaException($"Lazada refused {path}: {code} {message}".Trim());
         }
     }
@@ -150,7 +154,7 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log)
     /// <summary>Gets new tokens with the refresh token and stores them (and the token response as APIInfo) in tblConfigLazada.</summary>
     private async Task RefreshAsync()
     {
-        if (!AllowRefresh) throw new LazadaException($"The Lazada access token of {config.WebStoreId} has expired (refresh is turned off).");
+        if (!AllowRefresh) throw new LazadaException(OMS.Web.Services.Marketplace.TokenRefresh.Expired("Lazada", config.WebStoreId, "tblConfigLazada"));
         if (config.RefreshToken.Trim() == "" || (config.RefreshTokenExpiry > None && config.RefreshTokenExpiry < DateTime.Now))
             throw new LazadaException($"The Lazada tokens of {config.WebStoreId} have expired. Authorize the shop again.");
         var (root, code, message) = await SendAsync(AuthUrl, "/auth/token/refresh", new Dictionary<string, string> { ["refresh_token"] = config.RefreshToken.Trim() }, null);

@@ -40,8 +40,8 @@ public class ShopeeClient(AppDbContext db, ILogger<ShopeeClient> log)
     private ShopeeConfig config = null!;
     private string host = "";
 
-    /// <summary>When false, an expiring token is reported instead of refreshed (tests that must not rotate the stored tokens).</summary>
-    public bool AllowRefresh { get; set; } = true;
+    /// <summary>When false, an expired or rejected token is reported instead of refreshed (see <see cref="OMS.Web.Services.Marketplace.TokenRefresh"/>).</summary>
+    public bool AllowRefresh { get; set; } = OMS.Web.Services.Marketplace.TokenRefresh.Enabled;
 
     /// <summary>The acting user, written as UpdatedBy on the tblAPILog rows.</summary>
     public string UserId { get; set; } = "";
@@ -57,9 +57,9 @@ public class ShopeeClient(AppDbContext db, ILogger<ShopeeClient> log)
         if (config.PartnerId.Trim() == "" || config.PartnerSecret.Trim() == "" || config.ShopId.Trim() == "")
             throw new ShopeeException($"The Shopee configuration of web store {webStoreId} is incomplete: it needs a partner ID, partner secret and shop ID (tblConfigShopee).");
         host = HostOf(config.HostURL, webStoreId);
-        if (config.AccessToken.Trim() == "" && config.RefreshToken.Trim() == "")
+        if (config.AccessToken.Trim() == "" && (config.RefreshToken.Trim() == "" || !AllowRefresh))
             throw new ShopeeException($"The Shopee configuration of web store {webStoreId} has no access token. Authorize the shop again.");
-        if (config.AccessToken.Trim() == "" || Expiring(config.AccessTokenExpiry)) await RefreshAsync();
+        if (config.AccessToken.Trim() == "" || (AllowRefresh ? Expiring(config.AccessTokenExpiry) : config.AccessTokenExpiry > None && config.AccessTokenExpiry < DateTime.Now)) await RefreshAsync();
     }
 
     /// <summary>Scheme and host of tblConfigShopee.HostURL (e.g. https://partner.shopeemobile.com). A path on it (/api/v1) is ignored: API v2 paths are used.</summary>
@@ -94,7 +94,12 @@ public class ShopeeClient(AppDbContext db, ILogger<ShopeeClient> log)
             var url = host + path + "?" + string.Join("&", query.Select(p => $"{Uri.EscapeDataString(p.Key)}={Uri.EscapeDataString(p.Value)}"));
             var (root, error, message) = await SendAsync(new HttpRequestMessage(HttpMethod.Get, url), host + path, parameters, marketPlaceOrderId);
             if (error == "") return root.TryGetProperty("response", out var r) ? r.Clone() : default;
-            if (attempt == 0 && error == "error_auth") { await RefreshAsync(); continue; }   // rejected access token: refresh once, repeat
+            if (attempt == 0 && error == "error_auth")   // rejected access token: refresh once, repeat
+            {
+                if (!AllowRefresh) throw new ShopeeException(OMS.Web.Services.Marketplace.TokenRefresh.Expired("Shopee", config.WebStoreId, "tblConfigShopee", $"{error} {message}"));
+                await RefreshAsync();
+                continue;
+            }
             throw new ShopeeException($"Shopee refused {path}: {error} {message}".Trim());
         }
     }
@@ -131,7 +136,7 @@ public class ShopeeClient(AppDbContext db, ILogger<ShopeeClient> log)
     /// <summary>Gets new tokens with the refresh token (POST /api/v2/auth/access_token/get, a public API signed without token and shop) and stores them in tblConfigShopee.</summary>
     private async Task RefreshAsync()
     {
-        if (!AllowRefresh) throw new ShopeeException($"The Shopee access token of {config.WebStoreId} has expired (refresh is turned off).");
+        if (!AllowRefresh) throw new ShopeeException(OMS.Web.Services.Marketplace.TokenRefresh.Expired("Shopee", config.WebStoreId, "tblConfigShopee"));
         if (config.RefreshToken.Trim() == "" || (config.RefreshTokenExpiry > None && config.RefreshTokenExpiry < DateTime.Now))
             throw new ShopeeException($"The Shopee tokens of {config.WebStoreId} have expired. Authorize the shop again.");
         var ts = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
