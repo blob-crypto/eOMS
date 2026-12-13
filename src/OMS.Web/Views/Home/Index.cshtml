@@ -1,6 +1,5 @@
 @model DashboardViewModel
-@inject CurrentUserContext Cu
-@{ ViewData["Title"] = "Dashboard"; var cur = await MasterCompany.CurrencyAsync(); }
+@{ ViewData["Title"] = "Dashboard"; }
 <div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
     <div>
         <h1 class="h4 mb-0">Dashboard</h1>
@@ -20,68 +19,12 @@
     </form>
 </div>
 <div class="row g-3 mb-3">
-    <div class="col-md-4"><div class="oms-card p-3"><div class="kpi-label">Total sales</div><div class="kpi-value">@cur @Model.Data.TotalSales.ToString("N2")</div></div></div>
-    <div class="col-md-4"><div class="oms-card p-3"><div class="kpi-label">Orders</div><div class="kpi-value">@Model.Data.OrderCount.ToString("N0")</div></div></div>
-    <div class="col-md-4"><div class="oms-card p-3"><div class="kpi-label">Avg order value</div><div class="kpi-value">@cur @Model.Data.AvgOrderValue.ToString("N2")</div></div></div>
+    <div class="col-md-4"><div class="oms-card p-3 h-100"><div class="kpi-label">Open Orders</div><div class="kpi-value">@Model.OpenOrderCount.ToString("N0")</div></div></div>
+    <div class="col-md-4"><div class="oms-card p-3 h-100"><div class="kpi-label">Processing Orders</div><div class="kpi-value">@Model.ProcessingOrderCount.ToString("N0")</div></div></div>
+    <div class="col-md-4"><div class="oms-card p-3 h-100"><div class="kpi-label">Completed Orders</div><div class="kpi-value">@Model.CompletedThisMonthCount.ToString("N0")</div></div></div>
 </div>
 <div class="row g-3">
-    <div class="col-lg-8"><div class="oms-card p-3"><h2 class="h6">Daily sales (@cur)</h2><div id="chart-daily" class="chart-box"></div></div></div>
-    <div class="col-lg-4"><div class="oms-card p-3"><h2 class="h6">Sales by channel (@cur)</h2><div id="chart-channel" class="chart-box"></div></div></div>
-</div>
-<div class="row g-3 mt-0">
-    <div class="col-lg-4">
-        <div class="oms-card p-3">
-            <div class="d-flex justify-content-between align-items-center"><h2 class="h6 mb-0">Items</h2><a asp-area="" asp-controller="Items" asp-action="Index" class="small">View items</a></div>
-            <div class="d-flex align-items-center gap-3 mt-2">
-                <div id="chart-items" class="donut-box"></div>
-                <div class="small">
-                    <div class="kpi-value">@((Model.ActiveItems + Model.InactiveItems).ToString("N0"))</div>
-                    <div class="text-muted mb-2">total items</div>
-                    <div><span class="legend-dot" style="background:#14b8a6"></span> Active <strong>@Model.ActiveItems.ToString("N0")</strong></div>
-                    <div><span class="legend-dot" style="background:#94a3b8"></span> Inactive <strong>@Model.InactiveItems.ToString("N0")</strong></div>
-                </div>
-            </div>
-        </div>
-    </div>
-    @if (Model.ShowOpenOrders)
-    {
-        var allUrl = Cu.HasModule(Modules.Orders) || Cu.HasModule(Modules.OrdersView) || Cu.HasModule(Modules.SOAdmin) ? "/SalesOrders" : "/SOOverview";
-        <div class="col-lg-8">
-            <div class="oms-card p-3">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h2 class="h6 mb-0">Open orders <span class="badge text-bg-@StatusTone.For("OPEN") ms-1">@Model.OpenOrderCount.ToString("N0")</span></h2>
-                    <a href="@allUrl" class="small">View all</a>
-                </div>
-                @if (Model.OpenOrders.Count == 0)
-                {
-                    <div class="text-muted small py-3 text-center">No open sales orders.</div>
-                }
-                else
-                {
-                    <div class="table-responsive">
-                        <table class="table table-sm table-hover align-middle mb-0">
-                            <thead><tr><th>Document No</th><th>Order Date</th><th>External Document No</th><th>Web Store</th><th>Customer</th></tr></thead>
-                            <tbody>
-                                @foreach (var o in Model.OpenOrders)
-                                {
-                                    <tr class="position-relative">
-                                        <td><a asp-area="" asp-controller="SalesOrders" asp-action="View" asp-route-id="@o.DocumentNo" class="stretched-link fw-semibold">@o.DocumentNo</a></td>
-                                        <td class="text-nowrap">@o.OrderDate.ToString("d MMM yyyy")</td>
-                                        <td>@o.ExternalDocumentNo</td>
-                                        <td>@o.WebStoreId</td>
-                                        <td>@o.Customer</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                    @if (Model.OpenOrderCount > Model.OpenOrders.Count)
-                    {
-                        <div class="small text-muted mt-2">Showing the newest @Model.OpenOrders.Count of @Model.OpenOrderCount.ToString("N0").</div>
-                    }
-                }
-            </div>
-        </div>
-    }
+    <div class="col-lg-8"><div class="oms-card p-3"><h2 class="h6">Daily orders</h2><div id="chart-daily" class="chart-box"></div></div></div>
+    <div class="col-lg-4"><div class="oms-card p-3"><h2 class="h6">Orders by channel</h2><div id="chart-channel" class="chart-box"></div></div></div>
 </div>
 <script id="dashboard-data" type="application/json">@Html.Raw(Model.DataJson)</script>

@@ -18,5 +18,4 @@ To trust the dev certificate: `dotnet dev-certs https --trust`.
 - **Roles** (Admin > Roles, Super Admin only) bundle modules. Users are assigned roles, and a role applies in every company the user can access. Companies are a per-user list. Users switch company after login via the top bar.
 
 ## Notes
-- Dashboard currently returns zeros (`PlaceholderDashboardService`); replace with real order queries when Orders exist.
 - Charts are small built-in SVG (no external libraries).
