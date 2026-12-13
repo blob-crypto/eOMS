@@ -31,7 +31,7 @@ public sealed class ShopeeConfig
 /// sign (HMAC-SHA256, hex, of partner_id + path + timestamp + access_token + shop_id with the partner secret). The host is the scheme and host of
 /// tblConfigShopee.HostURL (compulsory); API paths are always /api/v2/... An access token that is about to expire, or that Shopee rejects (error_auth),
 /// is refreshed (once) with the refresh token and the new tokens are written back to tblConfigShopee. Every call is logged in tblAPILog.</summary>
-public class ShopeeClient(AppDbContext db, ILogger<ShopeeClient> log)
+public class ShopeeClient(AppDbContext db, ILogger<ShopeeClient> log, OMS.Web.Services.Marketplace.ImportProgress progress)
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(60) };
     private static readonly DateTime None = new(1900, 1, 1);
@@ -108,6 +108,7 @@ public class ShopeeClient(AppDbContext db, ILogger<ShopeeClient> log)
     private async Task<(JsonElement Root, string Error, string Message)> SendAsync(HttpRequestMessage request, string logUrl, IDictionary<string, string> payload, string marketPlaceOrderId)
     {
         string body;
+        progress.Calling($"Shopee {request.Method} {new Uri(logUrl).AbsolutePath}");
         try
         {
             using var response = await Http.SendAsync(request);
@@ -115,10 +116,12 @@ public class ShopeeClient(AppDbContext db, ILogger<ShopeeClient> log)
         }
         catch (Exception ex)
         {
+            progress.Call("No response");
             await WriteLogAsync(logUrl, payload, $"(no response) {ex.GetType().Name}: {ex.Message}", marketPlaceOrderId);
             log.LogWarning(ex, "Shopee call {Url} failed", logUrl);
             throw new ShopeeException($"Shopee could not be reached ({new Uri(logUrl).AbsolutePath}). Try again.");
         }
+        progress.Call("Response received; reading the response JSON");
         await WriteLogAsync(logUrl, payload, body, marketPlaceOrderId);
         JsonElement root;
         try { using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body); root = doc.RootElement.Clone(); }

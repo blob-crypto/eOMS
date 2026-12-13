@@ -78,7 +78,7 @@ public class PurchaseOrderImporter(AppDbContext db, InventoryService inventory, 
         var errors = rows.ToDictionary(r => r.Row, _ => new List<string>());
         var show = rows.ToDictionary(r => r.Row, r => new Dictionary<string, string>(r.F));
         var items = await ActiveItemsAsync(db, companyId);
-        var locations = await inventory.GrantedLocationIds(companyId).Distinct().ToListAsync();
+        var locations = await inventory.NonMrbLocationIds(companyId).Distinct().ToListAsync();
         var suppliers = await db.Suppliers.AsNoTracking().Where(s => s.CompanyId == companyId).ToListAsync();
         var countries = await Lookups.CountriesAsync(db);
         var exts = rows.Select(r => r[ExtKey]).Where(x => x.Length > 0).Distinct().ToList();
@@ -103,7 +103,7 @@ public class PurchaseOrderImporter(AppDbContext db, InventoryService inventory, 
             var loc = H("LocationId", "Location");
             var location = locations.FirstOrDefault(l => l.Equals(loc, StringComparison.OrdinalIgnoreCase));
             if (loc.Length == 0) ge.Add("Location is missing.");
-            else if (location == null) ge.Add($"'{loc}' is not a location of this company's stores.");
+            else if (location == null) ge.Add($"'{loc}' is not a receiving location of this company's stores.");
             p.LocationId = location ?? loc;
             p.OrderDate = Date(H("OrderDate", "Order date"), "Order date", DateTime.Today, ge) ?? DateTime.Today;
             p.ExpectedDate = Date(H("ExpectedDate", "Expected date"), "Expected date", new DateTime(1900, 1, 1), ge) ?? new DateTime(1900, 1, 1);

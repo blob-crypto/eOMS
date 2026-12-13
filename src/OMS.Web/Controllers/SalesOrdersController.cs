@@ -69,8 +69,15 @@ public class SalesOrdersController(AppDbContext db, CurrentUserContext cu, Inven
         else if (h.Status != "OPEN") Flash($"Order '{id}' is {h.Status} and can no longer be deleted.", true);
         else
         {
+            // An order made from a draft hands the draft back: OPEN again, in the same save as the delete.
+            var draft = await Db.SalesHeaderDrafts.FirstOrDefaultAsync(d => d.CompanyId == cid && d.DocumentNo == h.DraftDocumentNo && d.SalesDocumentNo == h.DocumentNo);
+            if (draft != null)
+            {
+                draft.Status = "OPEN"; draft.SalesDocumentNo = ""; draft.ActionTaken = "Delete SO";
+                draft.UpdatedOn = DateTime.UtcNow; draft.UpdatedBy = Cu.User?.Id ?? "";
+            }
             Db.SalesHeaders.Remove(h);
-            try { await Db.SaveChangesAsync(); Flash($"Sales order '{id}' deleted."); }
+            try { await Db.SaveChangesAsync(); Flash($"Sales order '{id}' deleted." + (draft == null ? "" : $" Draft {draft.DocumentNo} is OPEN again.")); }
             catch (DbUpdateConcurrencyException) { Flash($"Order '{id}' was changed by someone else and was not deleted.", true); }
         }
         if (from == "overview" && TempData["IsError"] is true) { TempData["Errors"] = new[] { TempData["Message"] as string ?? "" }; TempData.Remove("Message"); }

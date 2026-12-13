@@ -50,7 +50,7 @@
             <div class="col-md-3"><label asp-for="Input.City" class="form-label"></label><input asp-for="Input.City" class="form-control" data-so-addr="city" /></div>
             <div class="col-md-3"><label asp-for="Input.State" class="form-label"></label><input asp-for="Input.State" class="form-control" data-so-addr="state" /></div>
             <div class="col-md-3"><label asp-for="Input.PostalCode" class="form-label oms-req"></label><input asp-for="Input.PostalCode" class="form-control" data-so-addr="postalCode" /><span asp-validation-for="Input.PostalCode" class="text-danger small"></span></div>
-            <div class="col-md-3"><label asp-for="Input.Country" class="form-label oms-req"></label><input asp-for="Input.Country" class="form-control" list="so-countries" data-so-addr="country" /><span asp-validation-for="Input.Country" class="text-danger small"></span><datalist id="so-countries">@foreach (var c in Model.Countries) { <option value="@c"></option> }</datalist></div>
+            <div class="col-md-3"><label asp-for="Input.Country" class="form-label oms-req"></label><select asp-for="Input.Country" class="form-select" data-so-addr="country"><option value="">(select a country)</option>@foreach (var c in Model.Countries) { <option value="@c" selected="@(c == Model.Input.Country)">@c</option> }</select><span asp-validation-for="Input.Country" class="text-danger small"></span></div>
         </div>
     </div>
     <div class="oms-card p-4 mb-3">

@@ -30,7 +30,7 @@ public sealed class LazadaConfig
 /// <summary>Calls the Lazada Open Platform for one web store through Lazada's official .NET SDK (LazopSdk, which signs every request). tblConfigLazada.HostURL is the API host
 /// (compulsory; the seller's country in APIInfo is only used as the customers' default country). An access token that has expired (or is about to) is refreshed first, and one Lazada rejects is refreshed once and
 /// the call retried; refreshed tokens and their expiry dates are written back to tblConfigLazada.</summary>
-public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log)
+public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log, OMS.Web.Services.Marketplace.ImportProgress progress)
 {
     private const int TimeoutMs = 60_000;
     private const string AuthUrl = UrlConstants.API_AUTHORIZATION_URL;
@@ -120,6 +120,7 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log)
         request.SetHttpMethod("GET");
         foreach (var (k, v) in parameters) request.AddApiParameter(k, v);
         LazopResponse response;
+        progress.Calling($"Lazada GET {path}" + (parameters.TryGetValue("status", out var wanted) ? $" (status {wanted})" : ""));
         try
         {
             response = await Task.Run(() =>
@@ -133,10 +134,12 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log)
         }
         catch (Exception ex)
         {
+            progress.Call("No response");
             await WriteLogAsync(url + path, parameters, $"(no response) {ex.GetType().Name}: {ex.Message}", marketPlaceOrderId);
             log.LogWarning(ex, "Lazada call {Path} failed", path);
             throw new LazadaException($"Lazada could not be reached ({path}). Try again.");
         }
+        progress.Call("Response received; reading the response JSON");
         await WriteLogAsync(url + path, parameters, response.Body ?? "", marketPlaceOrderId);
         JsonElement root;
         try { using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(response.Body) ? "{}" : response.Body); root = doc.RootElement.Clone(); }

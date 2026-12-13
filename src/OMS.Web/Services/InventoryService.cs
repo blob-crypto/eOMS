@@ -48,6 +48,9 @@ public class InventoryService(AppDbContext db)
     public IQueryable<string> GrantedLocationIds(string companyId) =>
         db.LocationStores.Where(ls => db.CompanyStores.Any(s => s.StoreId == ls.StoreId && s.CompanyId == companyId)).Select(ls => ls.LocationId);
 
+    /// <summary>Locations that sales and purchase orders (and their drafts) may use: the company's, except those whose ID starts with MRB.</summary>
+    public IQueryable<string> NonMrbLocationIds(string companyId) => GrantedLocationIds(companyId).Where(l => !l.StartsWith("MRB"));
+
     /// <summary>Posts all lines or none. Returns the document number, or the reasons nothing was posted.
     /// <paramref name="dryRun"/>: check only (the Excel import's review), nothing is saved; <paramref name="byLine"/> also gets each error with its 1-based line.</summary>
     public async Task<(string? DocumentNo, List<string> Errors)> PostAdjustmentAsync(string companyId, string userId, IReadOnlyList<AdjustmentLine> lines,
@@ -479,7 +482,7 @@ public class InventoryService(AppDbContext db)
         if (order.Status != "OPEN") { errors.Add($"{documentNo} is {order.Status}; only OPEN orders can be received."); return errors; }
         if (order.Lines.Count == 0) { errors.Add("There are no item lines."); return errors; }
         locationId = (locationId ?? "").Trim(); binCode = (binCode ?? "").Trim();
-        var granted = GrantedLocationIds(companyId);
+        var granted = NonMrbLocationIds(companyId);
         var bin = await db.LocationBins.AsNoTracking().FirstOrDefaultAsync(b => b.LocationId == locationId && b.BinCode == binCode && granted.Contains(b.LocationId));
         if (bin == null) { errors.Add("Choose a location and a bin of this company's stores."); return errors; }
 

@@ -26,7 +26,7 @@ public sealed class LazadaImportResult
 /// without the address fields a sales order needs, is skipped and reported (the others still go in, and a later Import picks it up).
 /// Lazada sends one order item per unit, and each becomes its own sales line of 1 base unit with its Lazada references; the unit price is
 /// Lazada's <c>item_price</c>. Cancelled or returned items of an order are left out.</summary>
-public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<LazadaOrderImport> log)
+public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<LazadaOrderImport> log, OMS.Web.Services.Marketplace.ImportProgress progress)
 {
     public const int LookBackDays = 14;
     /// <summary>The Lazada order statuses imported (user rules: pending, then packed and repacked, added 2026-12-09).</summary>
@@ -50,6 +50,7 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
 
     public async Task<LazadaImportResult> ImportAsync(string companyId, string userId, CompanyWebStore webStore, string locationId)
     {
+        progress.Work("Reading the web store's API settings");
         await lazada.OpenAsync(webStore.WebStoreId, userId);
         return await SaveAsync(companyId, userId, webStore, locationId, await FetchAsync());
     }
@@ -59,6 +60,7 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
     {
         var result = new LazadaImportResult { Found = orders.Count };
         if (orders.Count == 0) return result;
+        progress.Work($"Checking which of the {orders.Count} order(s) are already in OMS");
 
         // Already imported: same Lazada order ID (MarketPlace LAZADA) or the order number as External Document No, in any status.
         var ids = orders.Select(o => o.OrderId).ToList();
@@ -76,6 +78,7 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
         var defaultCountry = countries.FirstOrDefault(c => c.CountryCode.Equals(lazada.Country, StringComparison.OrdinalIgnoreCase))?.Country ?? "";
         var localExport = await LocalExport.LoadAsync(db);
 
+        progress.Work($"Preparing {fresh.Count} new order(s): items, addresses and countries");
         var plans = new List<SalesHeader>();
         foreach (var o in fresh)
         {
@@ -85,6 +88,7 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
             plans.Add(order);
         }
         if (plans.Count == 0) return result;
+        progress.Work($"Saving {plans.Count} sales order(s)");
 
         for (var attempt = 0; ; attempt++)
         {
@@ -132,6 +136,7 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
                     var id = LazadaClient.Str(o, "order_id");
                     if (id != "" && seen.Add(id)) list.Add(LzOrder.From(o, new(), status));
                 }
+                progress.Work($"{list.Count} order(s) found so far");
                 if (page.Count < PageSize) break;
             }
         }

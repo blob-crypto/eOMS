@@ -22,7 +22,7 @@ public sealed class ShopifyImportResult
 /// fulfillment_status unfulfilled and financial_status paid created in the last <see cref="LookBackDays"/> days through the Admin GraphQL API and creates one OPEN
 /// sales order per order not imported yet, in the location chosen at Import. A line's Shopify SKU must be the OMS Item ID of an active item; an order with another SKU
 /// or without the address fields a sales order needs is skipped and reported (the others still go in). The unit price is the discounted price per unit (shop currency).</summary>
-public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<ShopifyOrderImport> log)
+public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<ShopifyOrderImport> log, OMS.Web.Services.Marketplace.ImportProgress progress)
 {
     public const int LookBackDays = 14;
     public const string Filter = "status:open fulfillment_status:unfulfilled financial_status:paid";
@@ -48,6 +48,7 @@ public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<
 
     public async Task<ShopifyImportResult> ImportAsync(string companyId, string userId, CompanyWebStore webStore, string locationId)
     {
+        progress.Work("Reading the web store's API settings");
         await shopify.OpenAsync(webStore.WebStoreId, userId);
         return await SaveAsync(companyId, userId, webStore, locationId, await FetchAsync());
     }
@@ -56,6 +57,7 @@ public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<
     {
         var result = new ShopifyImportResult { Found = orders.Count };
         if (orders.Count == 0) return result;
+        progress.Work($"Checking which of the {orders.Count} order(s) are already in OMS");
 
         // Already imported: same Shopify order ID (MarketPlace SHOPIFY) or the order name as External Document No, in any status.
         var ids = orders.Select(o => o.Id).ToList();
@@ -72,6 +74,7 @@ public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<
         var countries = await Lookups.CountriesAsync(db);
         var localExport = await LocalExport.LoadAsync(db);
 
+        progress.Work($"Preparing {fresh.Count} new order(s): items, addresses and countries");
         var plans = new List<SalesHeader>();
         foreach (var o in fresh)
         {
@@ -81,6 +84,7 @@ public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<
             plans.Add(order);
         }
         if (plans.Count == 0) return result;
+        progress.Work($"Saving {plans.Count} sales order(s)");
 
         for (var attempt = 0; ; attempt++)
         {
@@ -123,6 +127,7 @@ public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<
                     var status = $"{LazadaClient.Str(n, "displayFulfillmentStatus")}/{LazadaClient.Str(n, "displayFinancialStatus")}";
                     if (id != "") list.Add(new ShOrder(id, LazadaClient.Str(n, "name"), DateOf(LazadaClient.Str(n, "createdAt")), status, n.Clone()));
                 }
+            progress.Work($"{list.Count} order(s) read so far");
             var page = orders.TryGetProperty("pageInfo", out var pi) ? pi : default;
             if (page.ValueKind != JsonValueKind.Object || !page.TryGetProperty("hasNextPage", out var more) || more.ValueKind != JsonValueKind.True) break;
             after = LazadaClient.Str(page, "endCursor");

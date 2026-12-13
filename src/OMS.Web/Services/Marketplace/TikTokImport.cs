@@ -13,7 +13,7 @@ namespace OMS.Web.Services.Marketplace;
 /// becomes its own sales line of 1 base unit at its sale_price; cancelled lines are left out. The seller SKU must be the Item ID.
 /// tblConfigTikTok (the user's table): HostURL, AppKey, AppSecret, ShopCipher, the tokens and their expiries. A call is signed with HMAC-SHA256
 /// over secret + path + sorted query (without sign) + body + secret; refreshing the access token is turned off for now (<see cref="TokenRefresh"/>).</summary>
-public class TikTokImport(AppDbContext db, ILogger<TikTokImport> log) : MarketplaceImport(db, log)
+public class TikTokImport(AppDbContext db, ILogger<TikTokImport> log, ImportProgress progress) : MarketplaceImport(db, log, progress)
 {
     private const string SearchPath = "/order/202309/orders/search";
     private const string RefreshUrl = "https://auth.tiktok-shops.com/api/v2/token/refresh";
@@ -71,6 +71,7 @@ public class TikTokImport(AppDbContext db, ILogger<TikTokImport> log) : Marketpl
                 var order = Map(o);
                 if (order.Id != "" && seen.Add(order.Id)) list.Add(order);
             }
+            Progress.Work($"{list.Count} order(s) read so far");
             var next = Str(data, "next_page_token");
             if (page.Count == 0 || next == "" || next == token) break;
             token = next;

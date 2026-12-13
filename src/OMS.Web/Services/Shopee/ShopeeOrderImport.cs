@@ -25,7 +25,7 @@ public sealed class ShopeeImportResult
 /// sales order per order not imported yet, in the location chosen at Import. A line's Shopee SKU (the variation's model SKU, else the item SKU) must be the
 /// OMS Item ID of an active item; an order with another SKU or without the address fields a sales order needs is skipped and reported (the others still go in).
 /// Each Shopee order line becomes its own sales line; the unit price is what the buyer paid per unit (model_discounted_price).</summary>
-public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<ShopeeOrderImport> log)
+public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<ShopeeOrderImport> log, OMS.Web.Services.Marketplace.ImportProgress progress)
 {
     public const int LookBackDays = 14;
     public const string Status = "READY_TO_SHIP";
@@ -36,6 +36,7 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
 
     public async Task<ShopeeImportResult> ImportAsync(string companyId, string userId, CompanyWebStore webStore, string locationId)
     {
+        progress.Work("Reading the web store's API settings");
         await shopee.OpenAsync(webStore.WebStoreId, userId);
         return await SaveAsync(companyId, userId, webStore, locationId, await FetchAsync());
     }
@@ -44,6 +45,7 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
     {
         var result = new ShopeeImportResult { Found = orders.Count };
         if (orders.Count == 0) return result;
+        progress.Work($"Checking which of the {orders.Count} order(s) are already in OMS");
 
         // Already imported: same Shopee order number (MarketPlace SHOPEE) or as External Document No, in any status.
         var numbers = orders.Select(o => o.OrderSn).ToList();
@@ -59,6 +61,7 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
         var countries = await Lookups.CountriesAsync(db);
         var localExport = await LocalExport.LoadAsync(db);
 
+        progress.Work($"Preparing {fresh.Count} new order(s): items, addresses and countries");
         var plans = new List<SalesHeader>();
         foreach (var o in fresh)
         {
@@ -68,6 +71,7 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
             plans.Add(order);
         }
         if (plans.Count == 0) return result;
+        progress.Work($"Saving {plans.Count} sales order(s)");
 
         for (var attempt = 0; ; attempt++)
         {
@@ -109,6 +113,7 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
             });
             if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("order_list", out var list) && list.ValueKind == JsonValueKind.Array)
                 foreach (var o in list.EnumerateArray()) { var sn = LazadaClient.Str(o, "order_sn"); if (sn != "" && !sns.Contains(sn)) sns.Add(sn); }
+            progress.Work($"{sns.Count} order(s) found so far");
             var more = data.ValueKind == JsonValueKind.Object && data.TryGetProperty("more", out var m) && m.ValueKind == JsonValueKind.True;
             cursor = LazadaClient.Str(data, "next_cursor");
             if (!more || cursor == "") break;

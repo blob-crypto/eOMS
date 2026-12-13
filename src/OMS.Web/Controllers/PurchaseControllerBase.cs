@@ -47,7 +47,7 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
         var cid = vm.Company.CompanyId;
         vm.SupplierOptions = await Db.Suppliers.AsNoTracking().Where(s => s.CompanyId == cid).OrderBy(s => s.SupplierId).ToListAsync();
         vm.Countries = await Db.Countries.AsNoTracking().OrderBy(c => c.Country).Select(c => c.Country).ToListAsync();
-        vm.LocationOptions = await inventory.GrantedLocationIds(cid).Distinct().OrderBy(l => l).ToListAsync();
+        vm.LocationOptions = await inventory.NonMrbLocationIds(cid).Distinct().OrderBy(l => l).ToListAsync();
         var stock = await Db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid)
             .GroupBy(r => r.ItemId).Select(g => new { g.Key, Total = g.Sum(r => r.Quantity) }).ToDictionaryAsync(x => x.Key, x => x.Total);
         var conversions = (await Db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == cid).OrderBy(u => u.Factor).ToListAsync()).ToLookup(u => u.ItemId);
@@ -64,6 +64,10 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
         return RedirectToAction("View", new { id });
     }
 
+    /// <summary>The country as the list spells it, or null when it is not in the list.</summary>
+    private static string? ListedCountry(PurchaseEditViewModel vm, string? country) =>
+        vm.Countries.FirstOrDefault(c => c.Equals(country?.Trim(), StringComparison.OrdinalIgnoreCase));
+
     [HttpGet("Edit/{id?}")]
     public async Task<IActionResult> Edit(string? id)
     {
@@ -74,13 +78,13 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
         if (h == null) return NotFound();
         if (h.Status != "OPEN") return Locked(id, h.Status);
         vm.DocumentNo = h.DocumentNo;
-        // A saved location stays selectable even if no store uses it any more.
-        if (h.LocationId != "" && !vm.LocationOptions.Contains(h.LocationId)) vm.LocationOptions.Add(h.LocationId);
+        // A saved location stays selectable even if no store uses it any more (never an MRB one).
+        if (h.LocationId != "" && !h.LocationId.StartsWith("MRB", StringComparison.OrdinalIgnoreCase) && !vm.LocationOptions.Contains(h.LocationId)) vm.LocationOptions.Add(h.LocationId);
         vm.Input = new PurchaseEditViewModel.InputModel
         {
             OrderDate = h.OrderDate, ExpectedDate = h.ExpectedDate.Year > 1900 ? h.ExpectedDate : null, ExternalDocumentNo = h.ExternalDocumentNo,
             IsAdHoc = h.IsAdHoc, SupplierId = h.SupplierId, SupplierName1 = h.SupplierName1, SupplierName2 = h.SupplierName2, ContactPerson = h.ContactPerson, Phone = h.Phone, Email = h.Email,
-            Address1 = h.Address1, Address2 = h.Address2, City = h.City, State = h.State, PostalCode = h.PostalCode, Country = h.Country,
+            Address1 = h.Address1, Address2 = h.Address2, City = h.City, State = h.State, PostalCode = h.PostalCode, Country = ListedCountry(vm, h.Country) ?? h.Country,
             Remarks = h.Remarks, OrderNotes = h.OrderNotes, LocationId = h.LocationId
         };
         vm.Lines = LinesOf(h).OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, SourceLineNo = l.DocumentLineNo }).ToList();
@@ -102,7 +106,7 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
             if (existing == null) return NotFound();
             if (existing.Status != "OPEN") return Locked(id!, existing.Status);
             vm.DocumentNo = existing.DocumentNo;
-            if (existing.LocationId != "" && !vm.LocationOptions.Contains(existing.LocationId)) vm.LocationOptions.Add(existing.LocationId);
+            if (existing.LocationId != "" && !existing.LocationId.StartsWith("MRB", StringComparison.OrdinalIgnoreCase) && !vm.LocationOptions.Contains(existing.LocationId)) vm.LocationOptions.Add(existing.LocationId);
         }
 
         input.OrderDate ??= DateTime.Today;
@@ -116,6 +120,12 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
         {
             supplier = vm.SupplierOptions.FirstOrDefault(s => s.SupplierId == input.SupplierId);
             if (supplier == null) ModelState.AddModelError("Input.SupplierId", "Choose a supplier, or tick Ad hoc to enter one manually.");
+        }
+        // A typed-in address takes its country from the list only (a dropdown on the form).
+        if (input.IsAdHoc && !string.IsNullOrWhiteSpace(input.Country))
+        {
+            if (ListedCountry(vm, input.Country) is { } listed) input.Country = listed;
+            else ModelState.AddModelError("Input.Country", "Choose a country from the list.");
         }
         if (input.IsAdHoc || supplier != null)
         {

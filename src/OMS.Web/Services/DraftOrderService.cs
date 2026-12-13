@@ -73,7 +73,7 @@ public class DraftOrderService(AppDbContext db, InventoryService inventory)
         var errors = new List<string>();
         var cid = d.CompanyId;
         if (!await db.CompanyWebStores.AnyAsync(w => w.CompanyId == cid && w.WebStoreId == d.WebStoreId && w.Portal == WebStorePortals.Offline)) errors.Add($"Web store '{d.WebStoreId}' is not an offline web store. Edit the draft and choose one.");
-        if (!await inventory.GrantedLocationIds(cid).AnyAsync(l => l == d.LocationId)) errors.Add($"Location '{d.LocationId}' is no longer a location of this company's stores.");
+        if (!await inventory.NonMrbLocationIds(cid).AnyAsync(l => l == d.LocationId)) errors.Add($"Location '{d.LocationId}' cannot be used on a sales order of this company. Edit the draft and choose one.");
         if (new[] { d.CustomerName1, d.Address1, d.PostalCode, d.Country }.Any(string.IsNullOrWhiteSpace)) errors.Add("Customer name, address line 1, postal code and country are required.");
         if (d.Lines.Count == 0) errors.Add("There are no item lines.");
 

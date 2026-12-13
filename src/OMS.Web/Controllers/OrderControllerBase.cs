@@ -56,7 +56,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         vm.WebStoreOptions = vm.WebStoreOptions.Where(AllowsWebStore).ToList();
         vm.ShipToOptions = await Db.ShipTos.AsNoTracking().Where(s => s.CompanyId == cid).OrderBy(s => s.ShipToId).ToListAsync();
         vm.Countries = await Db.Countries.AsNoTracking().OrderBy(c => c.Country).Select(c => c.Country).ToListAsync();
-        vm.LocationOptions = await inventory.GrantedLocationIds(cid).Distinct().OrderBy(l => l).ToListAsync();
+        vm.LocationOptions = await inventory.NonMrbLocationIds(cid).Distinct().OrderBy(l => l).ToListAsync();
         var stock = await Db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid)
             .GroupBy(r => r.ItemId).Select(g => new { g.Key, Total = g.Sum(r => r.Quantity) }).ToDictionaryAsync(x => x.Key, x => x.Total);
         var conversions = (await Db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == cid).OrderBy(u => u.Factor).ToListAsync()).ToLookup(u => u.ItemId);
@@ -73,6 +73,10 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
                 lotRefs?[i.ItemId].Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList() ?? [])).ToList();
     }
 
+    /// <summary>The country as the list spells it, or null when it is not in the list.</summary>
+    private static string? ListedCountry(OrderEditViewModel vm, string? country) =>
+        vm.Countries.FirstOrDefault(c => c.Equals(country?.Trim(), StringComparison.OrdinalIgnoreCase));
+
     [HttpGet("Edit/{id?}")]
     public async Task<IActionResult> Edit(string? id, string? from)
     {
@@ -85,13 +89,13 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         vm.DocumentNo = h.DocumentNo;
         vm.Order = h;
         // A saved location stays selectable even if no store uses it any more.
-        if (h.LocationId != "" && !vm.LocationOptions.Contains(h.LocationId)) vm.LocationOptions.Add(h.LocationId);
+        if (h.LocationId != "" && !h.LocationId.StartsWith("MRB", StringComparison.OrdinalIgnoreCase) && !vm.LocationOptions.Contains(h.LocationId)) vm.LocationOptions.Add(h.LocationId);
         var so = h as SalesHeader;
         vm.Input = new OrderEditViewModel.InputModel
         {
             WebStoreId = h.WebStoreId, OrderDate = h.OrderDate, ExternalDocumentNo = h.ExternalDocumentNo,
             CustomerName1 = h.CustomerName1, CustomerName2 = h.CustomerName2, Phone = h.Phone, Email = h.Email, Address1 = h.Address1, Address2 = h.Address2, City = h.City, State = h.State,
-            PostalCode = h.PostalCode, Country = h.Country, Remarks = h.Remarks, OrderNotes = h.OrderNotes, LocationId = h.LocationId,
+            PostalCode = h.PostalCode, Country = ListedCountry(vm, h.Country) ?? h.Country, Remarks = h.Remarks, OrderNotes = h.OrderNotes, LocationId = h.LocationId,
             CarrierName = h.CarrierName, PackageTrackingNo = h.PackageTrackingNo, IsAdHoc = so?.IsAdHoc ?? true, ShipToId = so?.ShipToId
         };
         vm.Lines = LinesOf(h).OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, UnitPrice = l.UnitPrice, CustomerLotRef = (l as SalesLineDraft)?.CustomerLotRef, SourceLineNo = l.DocumentLineNo }).ToList();
@@ -114,7 +118,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             if (existing.Status != "OPEN") { TempData["Error"] = $"Order {id} is {existing.Status} and can no longer be edited."; return RedirectToAction("View", new { id, from = vm.From }); }
             vm.DocumentNo = existing.DocumentNo;
             vm.Order = existing;
-            if (existing.LocationId != "" && !vm.LocationOptions.Contains(existing.LocationId)) vm.LocationOptions.Add(existing.LocationId);
+            if (existing.LocationId != "" && !existing.LocationId.StartsWith("MRB", StringComparison.OrdinalIgnoreCase) && !vm.LocationOptions.Contains(existing.LocationId)) vm.LocationOptions.Add(existing.LocationId);
         }
 
         if (string.IsNullOrEmpty(input.WebStoreId) || vm.WebStoreOptions.All(w => w.WebStoreId != input.WebStoreId))
@@ -130,6 +134,13 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         {
             shipTo = vm.ShipToOptions.FirstOrDefault(s => s.ShipToId == input.ShipToId);
             if (shipTo == null) ModelState.AddModelError("Input.ShipToId", "Choose a Ship-To, or tick Ad hoc to enter the address manually.");
+        }
+
+        // A typed-in address takes its country from the list only (a dropdown on the form).
+        if (input.IsAdHoc && !string.IsNullOrWhiteSpace(input.Country))
+        {
+            if (ListedCountry(vm, input.Country) is { } listed) input.Country = listed;
+            else ModelState.AddModelError("Input.Country", "Choose a country from the list.");
         }
 
         // Compulsory customer fields, whether typed in (ad hoc) or copied from the Ship-To.

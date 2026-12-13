@@ -241,7 +241,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
         const manual = adhoc.checked;
         form.querySelector('[data-so-shipto-label]').classList.toggle('oms-req', !manual);   // not needed for an ad hoc address
         shipSel.disabled = manual;
-        addr.forEach(f => { f.readOnly = !manual; });
+        addr.forEach(f => { if (f.tagName === 'SELECT') f.disabled = !manual; else f.readOnly = !manual; });   // a select has no read-only
         if (!manual && fill) {
             const s = shipTos.get(shipSel.value);
             addr.forEach(f => { f.value = s ? (s[f.dataset.soAddr] || '') : ''; });
@@ -647,3 +647,50 @@ document.querySelectorAll('select[data-options-for]').forEach(sel => {
     source.addEventListener('change', sync);
     sync();
 });
+
+// "Processing" prompt (form[data-progress] = the URL to ask): while the posted form is being worked on, shows which API is being called and
+// what is happening, asked every half second under the id put into the form's progressId. The page is replaced when the answer arrives.
+(() => {
+    const box = document.getElementById('import-progress');
+    if (!box) return;
+    const part = name => box.querySelector(`[data-progress-${name}]`);
+    let timer = null, id = '';
+    function close() {
+        clearTimeout(timer); id = ''; box.hidden = true;
+        document.querySelectorAll('form[data-progress] button').forEach(b => { b.disabled = false; });
+    }
+    function show(steps) {
+        const last = steps[steps.length - 1];
+        part('api').textContent = !last ? 'Starting' : last.api || 'No API call at this moment (working inside OMS)';
+        part('now').textContent = last ? last.text : 'Sending your request';
+        const log = part('log');
+        for (let i = log.children.length; i < steps.length; i++) {
+            const li = document.createElement('li');
+            li.textContent = steps[i].api ? `${steps[i].api}: ${steps[i].text}` : steps[i].text;
+            log.append(li);
+            log.scrollTop = log.scrollHeight;
+        }
+    }
+    document.querySelectorAll('form[data-progress]').forEach(form => form.addEventListener('submit', e => {
+        if (e.defaultPrevented) return;   // the confirm was cancelled
+        const run = id = crypto.randomUUID(), url = form.dataset.progress, started = Date.now();
+        form.elements.progressId.value = run;
+        part('log').textContent = '';
+        part('time').textContent = '0 s';
+        show([]);
+        box.hidden = false;
+        box.firstElementChild.focus();
+        document.querySelectorAll('form[data-progress] button').forEach(b => { b.disabled = true; });
+        const ask = async () => {
+            try {
+                const r = await fetch(`${url}?id=${run}`, { cache: 'no-store' });
+                if (r.ok) { const steps = await r.json(); if (id === run && steps.length) show(steps); }
+            } catch { /* the next try will do */ }
+            if (id !== run) return;
+            part('time').textContent = `${Math.round((Date.now() - started) / 1000)} s`;
+            timer = setTimeout(ask, 500);
+        };
+        timer = setTimeout(ask, 300);
+    }));
+    window.addEventListener('pageshow', e => { if (e.persisted) close(); });   // back button: not still processing
+})();

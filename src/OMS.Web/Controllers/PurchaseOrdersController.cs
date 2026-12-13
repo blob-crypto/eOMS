@@ -71,8 +71,15 @@ public class PurchaseOrdersController(AppDbContext db, CurrentUserContext cu, In
         else if (h.Status != "OPEN") Flash($"Order '{id}' is {h.Status} and can no longer be deleted.", true);
         else
         {
+            // An order made from a draft hands the draft back: OPEN again, in the same save as the delete.
+            var draft = await Db.PurchaseHeaderDrafts.FirstOrDefaultAsync(d => d.CompanyId == cid && d.DocumentNo == h.DraftDocumentNo && d.PurchaseDocumentNo == h.DocumentNo);
+            if (draft != null)
+            {
+                draft.Status = "OPEN"; draft.PurchaseDocumentNo = ""; draft.ActionTaken = "Delete PO";
+                draft.UpdatedOn = DateTime.UtcNow; draft.UpdatedBy = Cu.User?.Id ?? "";
+            }
             Db.PurchaseHeaders.Remove(h);
-            try { await Db.SaveChangesAsync(); Flash($"Purchase order '{id}' deleted."); }
+            try { await Db.SaveChangesAsync(); Flash($"Purchase order '{id}' deleted." + (draft == null ? "" : $" Draft {draft.DocumentNo} is OPEN again.")); }
             catch (DbUpdateConcurrencyException) { Flash($"Order '{id}' was changed by someone else and was not deleted.", true); }
         }
         return RedirectToAction(nameof(Index));
@@ -101,7 +108,7 @@ public class PurchaseOrdersController(AppDbContext db, CurrentUserContext cu, In
         if (order == null) return null;
         vm.Order = order;
         // Every bin of the locations granted to the company's stores: the user picks the location, then the bin.
-        var granted = inventory.GrantedLocationIds(cid);
+        var granted = inventory.NonMrbLocationIds(cid);
         vm.BinsByLocation = (await Db.LocationBins.AsNoTracking().Where(b => granted.Contains(b.LocationId))
                 .OrderBy(b => b.LocationId).ThenBy(b => b.BinCode).Select(b => new { b.LocationId, b.BinCode }).ToListAsync())
             .GroupBy(b => b.LocationId, StringComparer.OrdinalIgnoreCase)

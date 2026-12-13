@@ -13,7 +13,7 @@ namespace OMS.Web.Services.Marketplace;
 /// (after discounts, tax included). The product SKU must be the Item ID. The shipping address is used, or the billing address when the order has
 /// no shipping one. The carrier is left blank. tblConfigWooCommerce (the user's table): HostURL = the .../wp-json/wc/v3 base,
 /// APIUserID/APIPassword = consumer key and secret, sent as Basic authentication.</summary>
-public class WooCommerceImport(AppDbContext db, ILogger<WooCommerceImport> log) : MarketplaceImport(db, log)
+public class WooCommerceImport(AppDbContext db, ILogger<WooCommerceImport> log, ImportProgress progress) : MarketplaceImport(db, log, progress)
 {
     private const int PageSize = 100;
 
@@ -70,6 +70,7 @@ public class WooCommerceImport(AppDbContext db, ILogger<WooCommerceImport> log) 
                 var order = Map(o);
                 if (order.Id != "" && seen.Add(order.Id)) list.Add(order);
             }
+            Progress.Work($"{list.Count} order(s) read so far");
             if (orders.Count < PageSize) break;
         }
         return list;

@@ -50,12 +50,13 @@ public sealed class MpOrder
 /// order not imported yet, in the location chosen at Import. A line's SKU must be the OMS Item ID of an active item; an order with another SKU or
 /// without the address fields a sales order needs is skipped and reported (the others still go in, all in one save).
 /// Every call is logged in tblAPILog.</summary>
-public abstract class MarketplaceImport(AppDbContext db, ILogger log)
+public abstract class MarketplaceImport(AppDbContext db, ILogger log, ImportProgress progress)
 {
     public const int LookBackDays = 14;
     protected const int MaxOrders = 5000;
     protected AppDbContext Db => db;
     protected ILogger Log => log;
+    protected ImportProgress Progress => progress;
 
     /// <summary>The web store portal (<see cref="WebStorePortals"/>) and its display name.</summary>
     public abstract string Portal { get; }
@@ -70,6 +71,7 @@ public abstract class MarketplaceImport(AppDbContext db, ILogger log)
 
     public async Task<MarketplaceImportResult> ImportAsync(string companyId, string userId, CompanyWebStore webStore, string locationId)
     {
+        progress.Work("Reading the web store's API settings");
         await OpenAsync(webStore.WebStoreId, userId);
         return await SaveAsync(companyId, userId, webStore, locationId, await FetchAsync());
     }
@@ -78,6 +80,7 @@ public abstract class MarketplaceImport(AppDbContext db, ILogger log)
     {
         var result = new MarketplaceImportResult { Found = orders.Count };
         if (orders.Count == 0) return result;
+        progress.Work($"Checking which of the {orders.Count} order(s) are already in OMS");
 
         // Already imported, in any status: same order ID or External Document No on this web store (or the same ID anywhere on the portal).
         var ids = orders.Select(o => o.Id).ToList();
@@ -98,6 +101,7 @@ public abstract class MarketplaceImport(AppDbContext db, ILogger log)
         var countries = await Lookups.CountriesAsync(db);
         var localExport = await LocalExport.LoadAsync(db);
 
+        progress.Work($"Preparing {fresh.Count} new order(s): items, addresses and countries");
         var plans = new List<SalesHeader>();
         foreach (var o in fresh)
         {
@@ -107,6 +111,7 @@ public abstract class MarketplaceImport(AppDbContext db, ILogger log)
             plans.Add(order);
         }
         if (plans.Count == 0) return result;
+        progress.Work($"Saving {plans.Count} sales order(s)");
 
         for (var attempt = 0; ; attempt++)
         {
@@ -206,6 +211,7 @@ public abstract class MarketplaceImport(AppDbContext db, ILogger log)
     protected async Task<(int Status, string Text)> SendAsync(HttpRequestMessage request, string logUrl, string payload, string userId)
     {
         int status; string text;
+        progress.Calling($"{Name} {request.Method} {new Uri(logUrl).AbsolutePath}");
         try
         {
             using var response = await Http.SendAsync(request);
@@ -214,10 +220,12 @@ public abstract class MarketplaceImport(AppDbContext db, ILogger log)
         }
         catch (Exception ex)
         {
+            progress.Call("No response");
             await WriteLogAsync(logUrl, payload, $"(no response) {ex.GetType().Name}", userId);
             log.LogWarning("{Portal} call failed: {Error}", Name, ex.GetType().Name);   // the message could repeat the address with its query
             throw new MarketplaceException($"{Name} could not be reached. Try again.");
         }
+        progress.Call($"Response received (HTTP {status}); reading the response JSON");
         await WriteLogAsync(logUrl, payload, text == "" ? $"(empty) HTTP {status}" : text, userId);
         return (status, text);
     }

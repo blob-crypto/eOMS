@@ -46,7 +46,7 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
     /// as sales orders into the chosen location (<see cref="OMS.Web.Services.Lazada.LazadaOrderImport"/>, <see cref="OMS.Web.Services.Shopee.ShopeeOrderImport"/>);
     /// ZALORA, WOOCOMMERCE and TIKTOK go through <see cref="MarketplaceImport"/>.</summary>
     [HttpPost("Import"), Authorize(Policy = "SOOverviewMarketplaces")]
-    public async Task<IActionResult> Import(string? webStoreId, string? locationId, string? companyId,
+    public async Task<IActionResult> Import(string? webStoreId, string? locationId, string? companyId, Guid? progressId, [FromServices] ImportProgress progress,
         [FromServices] OMS.Web.Services.Lazada.LazadaOrderImport lazadaImport, [FromServices] OMS.Web.Services.Shopee.ShopeeOrderImport shopeeImport, [FromServices] OMS.Web.Services.Shopify.ShopifyOrderImport shopifyImport,
         [FromServices] ZaloraImport zaloraImport, [FromServices] WooCommerceImport wooImport, [FromServices] TikTokImport tikTokImport)
     {
@@ -68,6 +68,7 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
         if (location == null) { TempData["Errors"] = new[] { $"Choose a location of web store {w.WebStoreId}'s store." }; return RedirectToAction(nameof(Index), back); }
 
         var name = other != null ? other.Name : w.Portal == WebStorePortals.Shopee ? "Shopee" : w.Portal == WebStorePortals.Shopify ? "Shopify" : "Lazada";
+        if (progressId is Guid run) progress.Start(cu.User!.Id, run);   // the page's "Processing" prompt reads it while this request runs
         try
         {
             string label; int found, already; List<string> created, skipped;
@@ -109,6 +110,15 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
             TempData["Errors"] = new[] { $"The {name} import failed: something went wrong. Nothing was imported. Try again." };
         }
         return RedirectToAction(nameof(Index), back);
+    }
+
+    /// <summary>The steps so far of one of the signed-in user's running imports, for the "Processing" prompt.</summary>
+    [HttpGet("ImportProgress"), Authorize(Policy = "SOOverviewMarketplaces")]
+    public async Task<IActionResult> Progress(Guid id, [FromServices] ImportProgressStore store)
+    {
+        await cu.LoadAsync();
+        Response.Headers.CacheControl = "no-store";
+        return Json(store.Read(cu.User!.Id, id).Select(s => new { api = s.Api, text = s.Text }));
     }
 
     [HttpPost("Run")]

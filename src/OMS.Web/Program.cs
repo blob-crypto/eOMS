@@ -46,6 +46,8 @@ builder.Services.AddScoped<OMS.Web.Services.Import.ImportRunner>();   // shared 
 builder.Services.AddScoped<CompanyMasterStore>();   // tblCompanyMaster: master company and the app-wide currency
 builder.Services.AddScoped<DraftOrderService>();
 builder.Services.AddScoped<DraftPurchaseService>();
+builder.Services.AddSingleton<OMS.Web.Services.Marketplace.ImportProgressStore>();   // what running imports are doing ("Processing" prompt)
+builder.Services.AddScoped<OMS.Web.Services.Marketplace.ImportProgress>();
 builder.Services.AddScoped<OMS.Web.Services.Lazada.LazadaClient>();   // Lazada Open Platform through the official LazopSdk; credentials from tblConfigLazada
 builder.Services.AddScoped<OMS.Web.Services.Lazada.LazadaOrderImport>();
 builder.Services.AddScoped<OMS.Web.Services.Shopee.ShopeeClient>();   // Shopee Open Platform v2; credentials from tblConfigShopee

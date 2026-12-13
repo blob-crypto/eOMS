@@ -103,7 +103,7 @@ public class SalesOrderImporter(AppDbContext db, InventoryService inventory, boo
         var items = await ActiveItemsAsync(db, companyId);
         var webStores = (await db.CompanyWebStores.AsNoTracking().Where(w => w.CompanyId == companyId).ToListAsync())
             .Where(w => !draft || w.Portal == WebStorePortals.Offline).ToList();
-        var locations = await inventory.GrantedLocationIds(companyId).Distinct().ToListAsync();
+        var locations = await inventory.NonMrbLocationIds(companyId).Distinct().ToListAsync();
         var shipTos = draft ? [] : await db.ShipTos.AsNoTracking().Where(s => s.CompanyId == companyId).ToListAsync();
         var countries = await Lookups.CountriesAsync(db);
         var exts = rows.Select(r => r[ExtKey]).Where(x => x.Length > 0).Distinct().ToList();
@@ -134,7 +134,7 @@ public class SalesOrderImporter(AppDbContext db, InventoryService inventory, boo
             var loc = H("LocationId", "Location");
             var location = locations.FirstOrDefault(l => l.Equals(loc, StringComparison.OrdinalIgnoreCase));
             if (loc.Length == 0) ge.Add("Location is missing.");
-            else if (location == null) ge.Add($"'{loc}' is not a location of this company's stores.");
+            else if (location == null) ge.Add($"'{loc}' is not a sales location of this company's stores.");
             p.LocationId = location ?? loc;
 
             p.OrderDate = Date(H("OrderDate", "Order date"), "Order date", DateTime.Today, ge) ?? DateTime.Today;

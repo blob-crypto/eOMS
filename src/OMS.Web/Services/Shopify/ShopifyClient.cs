@@ -21,7 +21,7 @@ public sealed class ShopifyConfig
 /// <summary>Calls the Shopify Admin GraphQL API for one web store: POST {tblConfigShopify.HostURL}/graphql.json (HostURL is the shop's Admin API base,
 /// e.g. https://shop.myshopify.com/admin/api/2024-04; compulsory, https only) with the access token (PassCode) in the X-Shopify-Access-Token header.
 /// A throttled query is repeated after a short wait. Every call is logged in tblAPILog (the query and variables as payload, the answer as response; the token is never logged).</summary>
-public class ShopifyClient(AppDbContext db, ILogger<ShopifyClient> log)
+public class ShopifyClient(AppDbContext db, ILogger<ShopifyClient> log, OMS.Web.Services.Marketplace.ImportProgress progress)
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(60) };
     private ShopifyConfig config = null!;
@@ -52,6 +52,7 @@ public class ShopifyClient(AppDbContext db, ILogger<ShopifyClient> log)
         for (var attempt = 0; ; attempt++)
         {
             string text; int status;
+            progress.Calling("Shopify GraphQL POST /graphql.json (orders query)");
             try
             {
                 using var req = new HttpRequestMessage(HttpMethod.Post, endpoint) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
@@ -62,10 +63,12 @@ public class ShopifyClient(AppDbContext db, ILogger<ShopifyClient> log)
             }
             catch (Exception ex)
             {
+                progress.Call("No response");
                 await WriteLogAsync(body, $"(no response) {ex.GetType().Name}: {ex.Message}");
                 log.LogWarning(ex, "Shopify call failed");
                 throw new ShopifyException("Shopify could not be reached. Try again.");
             }
+            progress.Call("Response received; reading the response JSON");
             await WriteLogAsync(body, text);
             if (status is 401 or 403) throw new ShopifyException($"Shopify rejected the access token of {config.WebStoreId} (HTTP {status}). Check tblConfigShopify.PassCode and the app's read_orders permission.");
             if (status == 404) throw new ShopifyException($"Shopify did not find the shop or API version in the HostURL of {config.WebStoreId} (HTTP 404).");
@@ -78,7 +81,7 @@ public class ShopifyClient(AppDbContext db, ILogger<ShopifyClient> log)
                     ? string.Join("; ", errors.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.Object ? LazadaClient.Str(e, "message") : e.ToString()))
                     : errors.ToString();
                 var throttled = msg.Contains("throttled", StringComparison.OrdinalIgnoreCase);
-                if (throttled && attempt < 3) { await Task.Delay(2000 * (attempt + 1)); continue; }
+                if (throttled && attempt < 3) { progress.Call($"Shopify asked to slow down; waiting {2 * (attempt + 1)} seconds before repeating"); await Task.Delay(2000 * (attempt + 1)); continue; }
                 throw new ShopifyException($"Shopify refused the query: {Cut(msg, 300)}");
             }
             if (status >= 400) throw new ShopifyException($"Shopify answered HTTP {status}.");

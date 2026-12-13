@@ -121,3 +121,9 @@ h1 .nav-icon { width: 1.5rem; height: 1.5rem; margin-right: .5rem; vertical-alig
 
 /* A validation summary with no errors (asp-validation-summary="All" still renders it) must not show as an empty alert box. */
 .validation-summary-valid { display: none; }
+
+/* "Processing" prompt of a marketplace import (SO Overview). */
+.oms-progress { position: fixed; inset: 0; z-index: 1080; background: rgba(15, 23, 42, .55); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.oms-progress[hidden] { display: none; }
+.oms-progress-box { width: 100%; max-width: 34rem; max-height: 100%; overflow: auto; }
+.oms-progress-log { max-height: 12rem; overflow: auto; border-top: 1px solid #e2e8f0; padding: .5rem 0 0 1.5rem; }
