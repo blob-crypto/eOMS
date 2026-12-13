@@ -2,10 +2,12 @@
 @{ ViewData["Title"] = "Picklist";
    // The list's filter and page, so Back returns to it.
    var keep = Context.Request.Query.Where(x => x.Key is not ("ids" or "companyId")).ToDictionary(x => x.Key, x => x.Value.ToString()); }
-<div class="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-3">
+<div class="oms-picklist">
+<div class="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-3 d-print-none">
     <div><h1 class="h4 mb-0">Picklist</h1><div class="text-muted small">@Model.Company.Name · @Model.List.Orders.Count order@(Model.List.Orders.Count == 1 ? "" : "s")</div></div>
     <div class="d-flex gap-2">
         <a asp-action="Index" asp-all-route-data="keep" class="btn btn-sm btn-outline-secondary">Back to list</a>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-print>Print</button>
         <form method="post" asp-action="ExportPicklist">
             <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
             @foreach (var o in Model.List.Orders) { <input type="hidden" name="ids" value="@o.Order.DocumentNo" /> }
@@ -13,9 +15,10 @@
         </form>
     </div>
 </div>
-@if (Model.List.Problems.Count > 0) { <div class="alert alert-warning py-2">@foreach (var p in Model.List.Problems) { <div>Left out: @p</div> }</div> }
-<div class="oms-card p-3 mb-3">
+@if (Model.List.Problems.Count > 0) { <div class="alert alert-warning py-2 d-print-none">@foreach (var p in Model.List.Problems) { <div>Left out: @p</div> }</div> }
+<div class="oms-card p-3 mb-3 oms-sheet">
     <h2 class="h5 mb-1">Picklist summary</h2>
+    <div class="d-none d-print-block mb-1">@Model.Company.Name · @Model.List.Orders.Count order@(Model.List.Orders.Count == 1 ? "" : "s"): @string.Join(", ", Model.List.Orders.Select(o => o.Order.DocumentNo))</div>
     <div class="small text-muted mb-3">Everything to pick for the orders below, one row per item, location, bin, lot and customer lot ref. Quantities are in each item&rsquo;s base unit.</div>
     <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
@@ -43,7 +46,7 @@
 @foreach (var o in Model.List.Orders)
 {
     var h = o.Order;
-    <div class="oms-card p-3 mb-3">
+    <div class="oms-card p-3 mb-3 oms-sheet">
         <h2 class="h5 mb-1"><a asp-controller="SalesOrders" asp-action="View" asp-route-id="@h.DocumentNo" asp-route-from="overview" class="text-decoration-none">@h.DocumentNo</a></h2>
         <div class="small text-muted mb-3">
             Order date @h.OrderDate.ToString("d MMM yyyy") · Web store @h.WebStoreId · Location @h.LocationId · External Document No @h.ExternalDocumentNo<br />
@@ -52,8 +55,8 @@
         @foreach (var l in o.Lines)
         {
             var line = l.Line;
-            <div class="fw-semibold">Line @line.DocumentLineNo: @line.ItemId @line.ItemName</div>
-            <div class="small text-muted mb-1">
+            <div class="fw-semibold oms-line">Line @line.DocumentLineNo: @line.ItemId @line.ItemName</div>
+            <div class="small text-muted mb-1 oms-line">
                 Order qty @line.Quantity @line.UOM@(line.UOM == line.BaseUOM ? "" : $" = {line.BaseQuantity} {line.BaseUOM}") · Lot quantities in @line.BaseUOM
                 @if (l.Barcode != "") { <text>· Barcode @l.Barcode</text> }
             </div>
@@ -81,3 +84,4 @@
         }
     </div>
 }
+</div>

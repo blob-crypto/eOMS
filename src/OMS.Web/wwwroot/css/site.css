@@ -127,3 +127,26 @@ h1 .nav-icon { width: 1.5rem; height: 1.5rem; margin-right: .5rem; vertical-alig
 .oms-progress[hidden] { display: none; }
 .oms-progress-box { width: 100%; max-width: 34rem; max-height: 100%; overflow: auto; }
 .oms-progress-log { max-height: 12rem; overflow: auto; border-top: 1px solid #e2e8f0; padding: .5rem 0 0 1.5rem; }
+
+/* Picklist printed from the browser: A4 portrait, the summary on its own page(s) and every sales order starting a new page. */
+@page picklist { size: A4 portrait; margin: 8mm; }
+@media print {
+    body:has(.oms-picklist) { background: #fff; }
+    body:has(.oms-picklist) :is(.oms-sidebar, .oms-topbar) { display: none; }
+    body:has(.oms-picklist) :is(.oms-shell, .oms-main) { display: block; min-height: 0; }
+    body:has(.oms-picklist) .oms-content { padding: 0; }
+    .oms-picklist { page: picklist; font-size: 7.5pt; line-height: 1.25; }
+    .oms-picklist h2 { font-size: 11pt; margin-bottom: 2px !important; }
+    .oms-picklist .table { font-size: inherit; margin-bottom: 0; }
+    .oms-picklist .table > :not(caption) > * > * { padding: 1px 3px; overflow-wrap: anywhere; }
+    .oms-picklist .mb-3 { margin-bottom: 6px !important; }
+    .oms-picklist .form-check-input { width: 8pt; height: 8pt; margin: 0; }
+    .oms-picklist .oms-sheet { border: 0; margin: 0 !important; padding: 0 !important; }
+    .oms-picklist .oms-sheet ~ .oms-sheet { break-before: page; }
+    .oms-picklist .table-responsive { overflow: visible; }
+    .oms-picklist tr { break-inside: avoid; }
+    .oms-picklist .oms-line { break-after: avoid; }
+    /* Keep the shading of the lots to pick and their ticks on paper. */
+    .oms-picklist :is(table, .form-check-input) { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .oms-picklist .form-check-input:disabled { opacity: 1; }
+}

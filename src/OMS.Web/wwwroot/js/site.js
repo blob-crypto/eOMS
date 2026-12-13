@@ -694,3 +694,6 @@ document.querySelectorAll('select[data-options-for]').forEach(sel => {
     }));
     window.addEventListener('pageshow', e => { if (e.persisted) close(); });   // back button: not still processing
 })();
+
+// Print button (the picklist).
+document.querySelectorAll('[data-print]').forEach(b => b.addEventListener('click', () => window.print()));

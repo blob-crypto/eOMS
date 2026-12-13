@@ -3,11 +3,11 @@ using System.Text;
 
 namespace OMS.Web.Services;
 
-/// <summary>A very small PDF writer: A4 landscape pages with Helvetica text, lines and grey fills; no library and no fonts to install.
+/// <summary>A very small PDF writer: A4 portrait pages with Helvetica text, lines and grey fills; no library and no fonts to install.
 /// Positions are in points from the top left. Only Western European characters can be shown (the built-in PDF fonts); others print as "?".</summary>
 public class SimplePdf
 {
-    public const float PageWidth = 842, PageHeight = 595;
+    public const float PageWidth = 595, PageHeight = 842;
 
     private readonly List<StringBuilder> pages = new();
     private StringBuilder page = null!;
@@ -57,8 +57,8 @@ public class SimplePdf
         for (var i = 0; i < pages.Count; i++)
         {
             page = pages[i];
-            Text(36, PageHeight - 20, footer, 8);
-            TextRight(PageWidth - 36, PageHeight - 20, $"Page {i + 1} of {pages.Count}", 8);
+            Text(28, PageHeight - 18, footer, 7);
+            TextRight(PageWidth - 28, PageHeight - 18, $"Page {i + 1} of {pages.Count}", 7);
         }
 
         // Objects: 1 catalog, 2 page tree, 3 and 4 fonts, then a page and its content stream for every page.
