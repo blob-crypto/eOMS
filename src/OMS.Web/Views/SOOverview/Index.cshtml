@@ -4,12 +4,16 @@
    // The current filter and page, so Run comes back to the same list.
    var keep = Context.Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString()); }
 <div class="mb-3"><h1 class="h4 mb-0">SO Overview</h1><div class="text-muted small">@Model.Company.Name</div></div>
-@if (Model.Message != null) { <div class="alert alert-success py-2">@Model.Message</div> }
+@if (Model.Message != null)
+{
+    var bold = string.IsNullOrEmpty(Model.MessageBold) ? -1 : Model.Message.IndexOf(Model.MessageBold, StringComparison.Ordinal);
+    <div class="alert alert-success py-2">@if (bold < 0) { @Model.Message } else { @Model.Message[..bold]<strong>@Model.MessageBold</strong>@Model.Message[(bold + Model.MessageBold!.Length)..] }</div>
+}
 @if (Model.Errors is { Length: > 0 }) { <div class="alert alert-danger py-2">@foreach (var e in Model.Errors) { <div>@e</div> }</div> }
 @* Marketplace section: one tab per portal except OFFLINE, each with that portal's web stores and an Import button. Shown only with SOV005 (SO Overview - Marketplaces). *@
 @if (Cu.HasModule(Modules.SOOverviewMarketplaces))
 {
-<div class="oms-card mb-3">
+<div class="oms-card mb-5">
     <div class="px-3 pt-3"><h2 class="h6 mb-2">Marketplaces</h2></div>
     <ul class="nav nav-tabs px-3" role="tablist">
         @foreach (var (portal, _) in Model.PortalTabs)
@@ -112,7 +116,7 @@
     @{ var sortBy = Model.Sort; }
     <thead><tr>
         <th style="width:1%"><input type="checkbox" class="form-check-input" data-check-all="selected" aria-label="Select all orders on this page" autocomplete="off" /></th>
-        <partial name="_SortHeader" model='new SortHeader("picklist", "Picklist Gen Count", sortBy, "text-end", true)' />
+        <partial name="_SortHeader" model='new SortHeader("picklist", "PL Count", sortBy, "text-end", true)' />
         <partial name="_SortHeader" model='new SortHeader("documentno", "Document No", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("date", "Order Date", sortBy, null, true)' />
         <partial name="_SortHeader" model='new SortHeader("documentdate", "Document Date", sortBy, null, true)' />

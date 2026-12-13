@@ -22,7 +22,7 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
     {
         await cu.LoadAsync();
         var vm = new SOOverviewViewModel { Company = cu.CurrentCompany!, Q = q, WebStore = webStore, Sort = SalesOrderList.Sort(sort, dir),
-            Message = TempData["Message"] as string, Errors = TempData["Errors"] as string[] };
+            Message = TempData["Message"] as string, MessageBold = TempData["MessageBold"] as string, Errors = TempData["Errors"] as string[] };
         (vm.Items, vm.Pager, vm.WebStoreOptions) = await SalesOrderList.LoadAsync(db, vm.Company.CompanyId, q, webStore, pageNo, pageSize, ["OPEN", "RELEASED"], vm.Sort);
         if (cu.HasModule(Modules.SOOverviewMarketplaces))   // the Marketplaces section is shown only with SOV005
         {
@@ -94,8 +94,10 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
             }
             var parts = new List<string> { $"{name} {w.WebStoreId}: {found} {label}" };
             if (already > 0) parts.Add($"{already} already imported");
+            var createdText = $"{created.Count} sales order{(created.Count == 1 ? "" : "s")} created";
+            if (created.Count > 0) TempData["MessageBold"] = createdText;   // the view shows this part of the message in bold
             parts.Add(created.Count == 0 ? "no new sales orders"
-                : $"{created.Count} sales order{(created.Count == 1 ? "" : "s")} created: {string.Join(", ", created.Take(MaxMessages))}{(created.Count > MaxMessages ? ", ..." : "")}");
+                : $"{createdText}: {string.Join(", ", created.Take(MaxMessages))}{(created.Count > MaxMessages ? ", ..." : "")}");
             TempData["Message"] = string.Join("; ", parts) + ".";
             if (skipped.Count > 0)
                 TempData["Errors"] = skipped.Count > MaxMessages ? [.. skipped.Take(MaxMessages), $"... and {skipped.Count - MaxMessages} more."] : skipped.ToArray();

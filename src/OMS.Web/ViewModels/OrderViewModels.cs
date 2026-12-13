@@ -26,6 +26,8 @@ public class SalesOrderIndexViewModel
 
 public class SOOverviewViewModel
 {
+    /// <summary>A part of <c>Message</c> to show in bold (the orders created by a marketplace import).</summary>
+    public string? MessageBold { get; set; }
     /// <summary>Current grid sort (?sort=&dir=).</summary>
     public SortState Sort { get; set; } = null!;
     public const string Release = "Release", ReleasePrimaryBin = "Release (Primary Bin)", ReleaseActiveBin = "Release (Active Bin)", ReleaseDraftExpiry = "Release (Draft Expiry)", ReOpen = "Re-Open", GeneratePicklist = "Generate Picklist";
