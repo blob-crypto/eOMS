@@ -53,7 +53,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<CompanyStore>().ToTable("tblCompanyStore").HasKey(s => s.StoreId);
         b.Entity<CompanyWebStore>().ToTable("tblCompanyWebStore").HasKey(s => s.WebStoreId);
         // The user's own table; HostURL is nchar(10) there.
-        b.Entity<RemainingQuantity>().ToTable("tblQuantityRemaining").HasKey(x => new { x.CompanyId, x.ItemId, x.LocationId, x.BinCode, x.LotNo });
+        b.Entity<RemainingQuantity>().ToTable("tblQuantityRemaining").HasKey(x => new { x.CompanyId, x.ItemId, x.LocationId, x.BinCode, x.LotNo, x.CustomerLotRef });
         b.Entity<ReservedQuantity>().ToTable("tblQuantityReserved").HasKey(x => x.ReservedId);
         b.Entity<ReservedQuantity>().HasIndex(x => new { x.CompanyId, x.DocumentNo });
         b.Entity<IssuedQuantity>().ToTable("tblQuantityIssued").HasKey(x => x.ReservedId);
@@ -192,6 +192,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         activeBin.SetDefaultValue(false); activeBin.ValueGenerated = ValueGenerated.Never;
         // No expiry is stored as 1900-01-01, matching the hand-made table's default.
         b.Entity<RemainingQuantity>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
+        // Part of the key (so ApplyColumnDefaults skips it), but rows inserted outside the app still get ''.
+        var lotRef = b.Entity<RemainingQuantity>().Property(x => x.CustomerLotRef).Metadata;
+        lotRef.SetDefaultValue(""); lotRef.ValueGenerated = ValueGenerated.Never;
         b.Entity<ItemLedger>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
         b.Entity<ReservedQuantity>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
         b.Entity<IssuedQuantity>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");

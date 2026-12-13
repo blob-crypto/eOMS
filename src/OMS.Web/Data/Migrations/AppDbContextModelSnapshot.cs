@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261210140331_DraftSalesCustomerLotRef";
+    public override string LastMigrationId => "20261213140911_RemoveSalesPickListPrintCount";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1539,7 +1539,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(50)");
 
                 b.Property<string>("CustomerLotRef")
-                    .IsRequired()
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
@@ -1562,7 +1561,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2")
                     .HasDefaultValueSql("GETDATE()");
 
-                b.HasKey("CompanyId", "ItemId", "LocationId", "BinCode", "LotNo");
+                b.HasKey("CompanyId", "ItemId", "LocationId", "BinCode", "LotNo", "CustomerLotRef");
 
                 b.ToTable("tblQuantityRemaining");
             });
@@ -1807,7 +1806,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
-                b.Property<int>("PickListPrintCount")
+                b.Property<int>("PickListGenCount")
                     .HasColumnType("int")
                     .HasDefaultValue(0);
 

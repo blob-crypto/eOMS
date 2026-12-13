@@ -112,6 +112,7 @@
     @{ var sortBy = Model.Sort; }
     <thead><tr>
         <th style="width:1%"><input type="checkbox" class="form-check-input" data-check-all="selected" aria-label="Select all orders on this page" autocomplete="off" /></th>
+        <partial name="_SortHeader" model='new SortHeader("picklist", "Picklist Gen Count", sortBy, "text-end", true)' />
         <partial name="_SortHeader" model='new SortHeader("documentno", "Document No", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("date", "Order Date", sortBy, null, true)' />
         <partial name="_SortHeader" model='new SortHeader("documentdate", "Document Date", sortBy, null, true)' />
@@ -133,6 +134,7 @@
         var tone = StatusTone.For(o.Status);
         <tr class="table-@tone">
             <td><input type="checkbox" class="form-check-input" name="selected" value="@o.DocumentNo" aria-label="Select @o.DocumentNo" autocomplete="off" /></td>
+            <td class="text-end">@o.PickListGenCount</td>
             <td class="fw-semibold"><a asp-controller="SalesOrders" asp-action="View" asp-route-id="@o.DocumentNo" asp-route-from="overview" class="text-decoration-none">@o.DocumentNo</a></td>
             <td class="text-nowrap">@o.OrderDate.ToString("d MMM yyyy")</td>
             <td class="text-nowrap">@o.DocumentDate.ToString("d MMM yyyy")</td>
@@ -152,7 +154,7 @@
             </td>
         </tr>
     }
-    @if (!Model.Items.Any()) { <tr><td colspan="14" class="text-center text-muted py-4">No sales orders found.</td></tr> }
+    @if (!Model.Items.Any()) { <tr><td colspan="15" class="text-center text-muted py-4">No sales orders found.</td></tr> }
     </tbody>
 </table>
 </div>

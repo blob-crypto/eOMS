@@ -42,6 +42,7 @@ builder.Services.AddScoped<UomService>();
 builder.Services.AddSingleton<ImageStore>();
 builder.Services.AddSingleton<DraftStore>();
 builder.Services.AddScoped<InventoryService>();
+builder.Services.AddScoped<PicklistService>();
 builder.Services.AddScoped<OMS.Web.Services.Import.ImportRunner>();   // shared Excel import flow (template, review, accept)
 builder.Services.AddScoped<CompanyMasterStore>();   // tblCompanyMaster: master company and the app-wide currency
 builder.Services.AddScoped<DraftOrderService>();

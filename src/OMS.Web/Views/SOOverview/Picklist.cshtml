@@ -1,0 +1,83 @@
+@model PicklistViewModel
+@{ ViewData["Title"] = "Picklist";
+   // The list's filter and page, so Back returns to it.
+   var keep = Context.Request.Query.Where(x => x.Key is not ("ids" or "companyId")).ToDictionary(x => x.Key, x => x.Value.ToString()); }
+<div class="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-3">
+    <div><h1 class="h4 mb-0">Picklist</h1><div class="text-muted small">@Model.Company.Name · @Model.List.Orders.Count order@(Model.List.Orders.Count == 1 ? "" : "s")</div></div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" asp-all-route-data="keep" class="btn btn-sm btn-outline-secondary">Back to list</a>
+        <form method="post" asp-action="ExportPicklist">
+            <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
+            @foreach (var o in Model.List.Orders) { <input type="hidden" name="ids" value="@o.Order.DocumentNo" /> }
+            <button type="submit" class="btn btn-sm btn-primary">Export to PDF</button>
+        </form>
+    </div>
+</div>
+@if (Model.List.Problems.Count > 0) { <div class="alert alert-warning py-2">@foreach (var p in Model.List.Problems) { <div>Left out: @p</div> }</div> }
+<div class="oms-card p-3 mb-3">
+    <h2 class="h5 mb-1">Picklist summary</h2>
+    <div class="small text-muted mb-3">Everything to pick for the orders below, one row per item, location, bin, lot and customer lot ref. Quantities are in each item&rsquo;s base unit.</div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Location</th><th>Bin</th><th>Item ID</th><th>Item name</th><th>Lot No</th><th>Expiry</th><th>Customer lot ref</th><th class="text-end">Pick qty</th><th>UOM</th><th>Orders (qty)</th></tr></thead>
+            <tbody>
+            @foreach (var t in Model.List.Totals())
+            {
+                <tr>
+                    <td class="text-nowrap">@t.LocationId</td>
+                    <td class="text-nowrap">@t.BinCode</td>
+                    <td class="fw-semibold text-nowrap">@t.ItemId</td>
+                    <td>@t.ItemName</td>
+                    <td>@t.LotNo</td>
+                    <td class="text-nowrap">@(t.ExpirationDate.Year <= 1900 ? "" : t.ExpirationDate.ToString("d MMM yyyy"))</td>
+                    <td>@t.CustomerLotRef</td>
+                    <td class="text-end fw-semibold">@t.Quantity.ToString("N0")</td>
+                    <td>@t.Uom</td>
+                    <td>@foreach (var (no, qty) in t.Orders) { <div class="text-nowrap small">@no (@qty.ToString("N0"))</div> }</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+@foreach (var o in Model.List.Orders)
+{
+    var h = o.Order;
+    <div class="oms-card p-3 mb-3">
+        <h2 class="h5 mb-1"><a asp-controller="SalesOrders" asp-action="View" asp-route-id="@h.DocumentNo" asp-route-from="overview" class="text-decoration-none">@h.DocumentNo</a></h2>
+        <div class="small text-muted mb-3">
+            Order date @h.OrderDate.ToString("d MMM yyyy") · Web store @h.WebStoreId · Location @h.LocationId · External Document No @h.ExternalDocumentNo<br />
+            Customer @h.CustomerName1 @h.CustomerName2 · @h.Country · Carrier @h.CarrierName · Package Tracking No @h.PackageTrackingNo
+        </div>
+        @foreach (var l in o.Lines)
+        {
+            var line = l.Line;
+            <div class="fw-semibold">Line @line.DocumentLineNo: @line.ItemId @line.ItemName</div>
+            <div class="small text-muted mb-1">
+                Order qty @line.Quantity @line.UOM@(line.UOM == line.BaseUOM ? "" : $" = {line.BaseQuantity} {line.BaseUOM}") · Lot quantities in @line.BaseUOM
+                @if (l.Barcode != "") { <text>· Barcode @l.Barcode</text> }
+            </div>
+            <div class="table-responsive mb-3">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th style="width:4rem">Pick</th><th>Location</th><th>Bin</th><th>Lot No</th><th>Expiry</th><th>Customer lot ref</th><th class="text-end">Pick qty</th><th class="text-end">Available</th></tr></thead>
+                    <tbody>
+                    @foreach (var lot in l.Lots)
+                    {
+                        <tr class="@(lot.Pick ? "table-success fw-semibold" : "")">
+                            <td><input type="checkbox" class="form-check-input" checked="@lot.Pick" disabled aria-label="@(lot.Pick ? "Pick this lot" : "Not to be picked")" /></td>
+                            <td>@lot.LocationId</td>
+                            <td>@lot.BinCode</td>
+                            <td>@lot.LotNo</td>
+                            <td class="text-nowrap">@(lot.ExpirationDate.Year <= 1900 ? "" : lot.ExpirationDate.ToString("d MMM yyyy"))</td>
+                            <td>@lot.CustomerLotRef</td>
+                            <td class="text-end">@(lot.Pick ? lot.PickQty.ToString("N0") : "")</td>
+                            <td class="text-end">@lot.AvailableQty.ToString("N0")</td>
+                        </tr>
+                    }
+                    @if (l.Lots.Count == 0) { <tr><td colspan="8" class="text-muted">No lots found.</td></tr> }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

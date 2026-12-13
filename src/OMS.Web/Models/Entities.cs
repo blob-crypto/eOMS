@@ -250,7 +250,7 @@ public static class WebStorePortals
     public static readonly string[] All = { Offline, Lazada, Shopee, Shopify, WooCommerce, Zalora, TikTok };
 }
 
-/// <summary>Stock on hand (tblQuantityRemaining, created by hand): quantity of an item per location, bin and lot. Key = (CompanyId, ItemId, LocationId, BinCode, LotNo). Quantity is in the item's base unit.</summary>
+/// <summary>Stock on hand (tblQuantityRemaining, created by hand): quantity of an item per location, bin, lot and customer lot ref. Key = (CompanyId, ItemId, LocationId, BinCode, LotNo, CustomerLotRef; "" = no ref). Quantity is in the item's base unit.</summary>
 public class RemainingQuantity
 {
     [MaxLength(50)] public string CompanyId { get; set; } = "";
@@ -355,7 +355,8 @@ public class SalesHeader : SalesHeaderBase
     [MaxLength(10)] public string LocalExport { get; set; } = "";
     [MaxLength(50)] public string ShipmentDocID { get; set; } = "";
     public bool IsAWBCreated { get; set; }
-    public int PickListPrintCount { get; set; }
+    /// <summary>How many times this order's picklist page was loaded (SO Overview → Generate Picklist, reloads included).</summary>
+    public int PickListGenCount { get; set; }
     /// <summary>Weights in kg, set when the order is saved: sum over lines of the item weight x BaseQuantity.</summary>
     [Precision(18, 2)] public decimal TotalItemWeightKg { get; set; }
     [Precision(18, 2)] public decimal TotalShipWeight { get; set; }

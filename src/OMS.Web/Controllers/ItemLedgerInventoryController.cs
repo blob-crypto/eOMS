@@ -9,7 +9,7 @@ using Row = OMS.Web.ViewModels.ItemLedgerInventoryViewModel.Row;
 namespace OMS.Web.Controllers;
 
 /// <summary>Item Ledger Inventory report (module RPT002): stock of the current company at the end of a chosen local day, rebuilt by
-/// summing tblItemLedger.Quantity (signed) per item, location, bin and lot for entries up to that day; lines that net to zero are left out.
+/// summing tblItemLedger.Quantity (signed) per item, location, bin, lot and customer lot ref for entries up to that day; lines that net to zero are left out.
 /// Stock reserved by a released sales order counts as gone (its RESERVED entry is negative), as in tblQuantityRemaining.
 /// Export gives the same rows, in the same order, as an .xlsx (all pages).</summary>
 [Route("ItemLedgerInventory"), Authorize(Policy = "ItemLedgerInventory")]
@@ -71,19 +71,19 @@ public class ItemLedgerInventoryController(AppDbContext db, CurrentUserContext c
         var ledger = db.ItemLedgers.AsNoTracking().Where(l => l.CompanyId == cid && l.UpdatedOn < end);
         if (!string.IsNullOrEmpty(vm.Q))
             ledger = ledger.Where(l => l.ItemId.Contains(vm.Q) || l.LocationId.Contains(vm.Q) || l.BinCode.Contains(vm.Q) || l.LotNo.Contains(vm.Q));
-        var rows = ledger.GroupBy(l => new { l.ItemId, l.LocationId, l.BinCode, l.LotNo })
+        var rows = ledger.GroupBy(l => new { l.ItemId, l.LocationId, l.BinCode, l.LotNo, l.CustomerLotRef })
             .Select(g => new Row
             {
                 ItemId = g.Key.ItemId, LocationId = g.Key.LocationId, BinCode = g.Key.BinCode, LotNo = g.Key.LotNo,
-                Quantity = g.Sum(l => (long)l.Quantity), ExpirationDate = g.Max(l => l.ExpirationDate), CustomerLotRef = g.Max(l => l.CustomerLotRef)
+                Quantity = g.Sum(l => (long)l.Quantity), ExpirationDate = g.Max(l => l.ExpirationDate), CustomerLotRef = g.Key.CustomerLotRef
             })
             .Where(r => r.Quantity != 0);
         return (vm, rows);
     }
 
-    /// <summary>The chosen sort, then item + location + bin (with the lot tie-break, unique) so paging is stable.</summary>
+    /// <summary>The chosen sort, then item + location + bin + customer lot ref (with the lot tie-break, unique) so paging is stable.</summary>
     private static IQueryable<Row> Order(IQueryable<Row> rows, SortState sort) =>
-        Sorts.Apply(rows, sort).ThenBy(r => r.ItemId).ThenBy(r => r.LocationId).ThenBy(r => r.BinCode);
+        Sorts.Apply(rows, sort).ThenBy(r => r.ItemId).ThenBy(r => r.LocationId).ThenBy(r => r.BinCode).ThenBy(r => r.CustomerLotRef);
 
     /// <summary>Item names and base units for the given lines.</summary>
     private async Task<Dictionary<string, (string Name, string Uom)>> ItemInfoAsync(string cid, List<Row> lines)

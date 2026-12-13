@@ -13,17 +13,19 @@ public class AdjustmentLine
     public string? LocationId { get; set; }
     public string? BinCode { get; set; }
     public string? LotNo { get; set; }       // always an existing lot: adjustments never create one
+    public string? CustomerLotRef { get; set; }   // part of the stock row's key; "" = no ref
     public int? Quantity { get; set; }
     public string? Remarks { get; set; }
 }
 
-/// <summary>One line of a transfer: Quantity (base unit) of the stock row (item, LocationId, BinCode, LotNo) moves to ToLocationId / ToBinCode.</summary>
+/// <summary>One line of a transfer: Quantity (base unit) of the stock row (item, LocationId, BinCode, LotNo, CustomerLotRef) moves to ToLocationId / ToBinCode.</summary>
 public class TransferLine
 {
     public string? ItemId { get; set; }
     public string? LocationId { get; set; }
     public string? BinCode { get; set; }
     public string? LotNo { get; set; }
+    public string? CustomerLotRef { get; set; }
     public string? ToLocationId { get; set; }
     public string? ToBinCode { get; set; }
     public int? Quantity { get; set; }
@@ -84,17 +86,18 @@ public class InventoryService(AppDbContext db)
             var location = (l.LocationId ?? "").Trim();
             var bin = (l.BinCode ?? "").Trim();
             var lot = (l.LotNo ?? "").Trim();
+            var lotRef = (l.CustomerLotRef ?? "").Trim();
             var remarks = (l.Remarks ?? "").Trim();
             if (location.Length == 0 || bin.Length == 0 || lot.Length == 0) { Fail("choose an existing lot."); continue; }
             if (remarks.Length > 50) { Fail("remarks are limited to 50 characters."); continue; }
 
-            var row = stock.FirstOrDefault(r => Same(r.ItemId, item.ItemId) && Same(r.LocationId, location) && Same(r.BinCode, bin) && Same(r.LotNo, lot));
+            var row = stock.FirstOrDefault(r => Same(r.ItemId, item.ItemId) && Same(r.LocationId, location) && Same(r.BinCode, bin) && Same(r.LotNo, lot) && Same(r.CustomerLotRef, lotRef));
             // Only stock that is already there can be adjusted, up or down.
-            if (row == null) { Fail($"there is no stock of {item.ItemId} in {location} / {bin} / lot {lot}."); continue; }
+            if (row == null) { Fail(NoStock(stock, item.ItemId, location, bin, lot, lotRef)); continue; }
 
             if (l.Direction == "-")
             {
-                if (qty > row.Quantity) { Fail($"only {row.Quantity} {item.UOM} of {item.ItemId} in {location} / {bin} / lot {lot}; cannot remove {qty}."); continue; }
+                if (qty > row.Quantity) { Fail($"only {row.Quantity} {item.UOM} of {item.ItemId} in {location} / {bin} / {LotName(lot, lotRef)}; cannot remove {qty}."); continue; }
                 row.Quantity -= qty;
             }
             else
@@ -154,6 +157,7 @@ public class InventoryService(AppDbContext db)
             var fromLocation = (l.LocationId ?? "").Trim();
             var fromBin = (l.BinCode ?? "").Trim();
             var lot = (l.LotNo ?? "").Trim();
+            var lotRef = (l.CustomerLotRef ?? "").Trim();
             var toLocation = (l.ToLocationId ?? "").Trim();
             var toBin = (l.ToBinCode ?? "").Trim();
             var remarks = (l.Remarks ?? "").Trim();
@@ -164,10 +168,10 @@ public class InventoryService(AppDbContext db)
             if (!granted.Any(g => Same(g, toLocation))) { Fail($"{toLocation} is not a location of this company's stores."); continue; }
 
             RemainingQuantity? Find(string location, string bin) =>
-                stock.FirstOrDefault(r => Same(r.ItemId, item.ItemId) && Same(r.LocationId, location) && Same(r.BinCode, bin) && Same(r.LotNo, lot));
+                stock.FirstOrDefault(r => Same(r.ItemId, item.ItemId) && Same(r.LocationId, location) && Same(r.BinCode, bin) && Same(r.LotNo, lot) && Same(r.CustomerLotRef, lotRef));
             var from = Find(fromLocation, fromBin);
-            if (from == null) { Fail(lot.Length == 0 ? "choose the lot to move." : $"there is no stock of {item.ItemId} in {fromLocation} / {fromBin} / lot {lot}."); continue; }
-            if (qty > from.Quantity) { Fail($"only {from.Quantity} {item.UOM} of {item.ItemId} in {fromLocation} / {fromBin} / lot {lot}; cannot move {qty}."); continue; }
+            if (from == null) { Fail(lot.Length == 0 ? "choose the lot to move." : NoStock(stock, item.ItemId, fromLocation, fromBin, lot, lotRef)); continue; }
+            if (qty > from.Quantity) { Fail($"only {from.Quantity} {item.UOM} of {item.ItemId} in {fromLocation} / {fromBin} / {LotName(lot, lotRef)}; cannot move {qty}."); continue; }
 
             var to = Find(toLocation, toBin);
             if (to == null)
@@ -183,8 +187,8 @@ public class InventoryService(AppDbContext db)
                 db.RemainingQuantities.Add(to);
             }
             else if (to.Quantity > 0 && to.ExpirationDate.Date != from.ExpirationDate.Date)
-            { Fail($"lot {lot} in {toLocation} / {toBin} has a different expiry date, so the two cannot be combined."); continue; }
-            else if (to.Quantity == 0) { to.ExpirationDate = from.ExpirationDate; to.CustomerLotRef = from.CustomerLotRef; }
+            { Fail($"{LotName(lot, lotRef)} in {toLocation} / {toBin} has a different expiry date, so the two cannot be combined."); continue; }
+            else if (to.Quantity == 0) to.ExpirationDate = from.ExpirationDate;
             if ((long)to.Quantity + qty > int.MaxValue) { Fail("quantity is too large."); continue; }
 
             from.Quantity -= qty;
@@ -245,7 +249,8 @@ public class InventoryService(AppDbContext db)
         var oldestFirst = stock
             .OrderByDescending(Preferred)
             .ThenBy(r => !expiring.Contains(r.ItemId) ? DateTime.MinValue : r.ExpirationDate.Year <= 1900 ? DateTime.MaxValue : r.ExpirationDate.Date)
-            .ThenBy(r => r.LotNo, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.BinCode, StringComparer.OrdinalIgnoreCase).ToList();
+            .ThenBy(r => r.LotNo, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.BinCode, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(r => r.CustomerLotRef, StringComparer.OrdinalIgnoreCase).ToList();
         // Release (Draft Expiry) only: a line finalized from a draft line with a customer lot ref may take only stock carrying that ref.
         // Lines without one release as usual; no other release looks at the ref.
         var lotRefs = new Dictionary<int, string>();
@@ -329,7 +334,7 @@ public class InventoryService(AppDbContext db)
 
         foreach (var r in reserved)
         {
-            var row = stock.FirstOrDefault(s => Same(s.ItemId, r.ItemId) && Same(s.LocationId, r.LocationId) && Same(s.BinCode, r.BinCode) && Same(s.LotNo, r.LotNo));
+            var row = stock.FirstOrDefault(s => Same(s.ItemId, r.ItemId) && Same(s.LocationId, r.LocationId) && Same(s.BinCode, r.BinCode) && Same(s.LotNo, r.LotNo) && Same(s.CustomerLotRef, r.CustomerLotRef));
             if (row == null)
             {
                 row = new RemainingQuantity
@@ -341,7 +346,7 @@ public class InventoryService(AppDbContext db)
                 db.RemainingQuantities.Add(row);
             }
             else if (row.ExpirationDate.Date != r.ExpirationDate.Date)
-            { errors.Add($"line {r.DocumentLineNo} ({r.ItemId}): lot {r.LotNo} in {r.LocationId} / {r.BinCode} now has a different expiry date, so the stock cannot be put back."); continue; }
+            { errors.Add($"line {r.DocumentLineNo} ({r.ItemId}): {LotName(r.LotNo, r.CustomerLotRef)} in {r.LocationId} / {r.BinCode} now has a different expiry date, so the stock cannot be put back."); continue; }
             if ((long)row.Quantity + r.Quantity > int.MaxValue) { errors.Add($"line {r.DocumentLineNo} ({r.ItemId}): quantity is too large."); continue; }
 
             row.Quantity += r.Quantity;
@@ -462,6 +467,17 @@ public class InventoryService(AppDbContext db)
         }
         db.ItemLedgers.AddRange(ledger);
         await db.SaveChangesAsync();
+    }
+
+    private static string LotName(string lot, string lotRef) => lotRef.Length == 0 ? $"lot {lot}" : $"lot {lot} (customer lot ref {lotRef})";
+
+    // The message for a stock row that does not exist; names the refs the lot does have there, as the ref is part of what identifies it.
+    private static string NoStock(IEnumerable<RemainingQuantity> stock, string itemId, string location, string bin, string lot, string lotRef)
+    {
+        var refs = stock.Where(r => r.Quantity > 0 && Same(r.ItemId, itemId) && Same(r.LocationId, location) && Same(r.BinCode, bin) && Same(r.LotNo, lot))
+            .Select(r => r.CustomerLotRef.Length == 0 ? "(blank)" : r.CustomerLotRef).OrderBy(x => x).ToList();
+        var message = $"there is no stock of {itemId} in {location} / {bin} / {LotName(lot, lotRef)}" + (lotRef.Length == 0 && refs.Count > 0 ? " without a customer lot ref" : "") + ".";
+        return refs.Count == 0 ? message : $"{message} Customer lot ref there: {string.Join(", ", refs)}.";
     }
 
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);

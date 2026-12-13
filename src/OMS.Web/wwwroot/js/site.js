@@ -301,15 +301,15 @@ function omsDraftForm(form, discardForm, status, allLines) {
     document.getElementById('adj-items').append(...data.items.map(i => { const o = new Option('', i.id); o.label = i.name; return o; }));
 
     const $ = (tr, c) => tr.querySelector(c);
-    const key = s => JSON.stringify([s.locationId, s.binCode, s.lotNo || '']);
+    const key = s => JSON.stringify([s.locationId, s.binCode, s.lotNo || '', s.customerLotRef || '']);
 
     function read(tr) {
         const dir = $(tr, '.adj-dir').value;
-        const place = $(tr, '.adj-place').value ? JSON.parse($(tr, '.adj-place').value) : ['', '', ''];
+        const place = $(tr, '.adj-place').value ? JSON.parse($(tr, '.adj-place').value) : ['', '', '', ''];
         const qty = parseInt($(tr, '.adj-qty').value, 10);
         return {
             itemId: $(tr, '.adj-item').value.trim(), direction: dir, locationId: place[0], binCode: place[1],
-            lotNo: place[2],
+            lotNo: place[2], customerLotRef: place[3],
             quantity: Number.isFinite(qty) ? qty : null, remarks: $(tr, '.adj-remarks').value.trim()
         };
     }
@@ -321,7 +321,7 @@ function omsDraftForm(form, discardForm, status, allLines) {
         const sel = $(tr, '.adj-place');
         const keep = wanted ? key(wanted) : sel.value;
         const stock = it ? data.stock.filter(s => upper(s.itemId) === upper(it.id)) : [];
-        const options = stock.map(s => new Option(`${s.locationId} / ${s.binCode} / ${s.lotNo} (${s.quantity} on hand)`, key(s)));
+        const options = stock.map(s => new Option(`${s.locationId} / ${s.binCode} / ${s.lotNo}${s.customerLotRef ? ' / ref ' + s.customerLotRef : ''} (${s.quantity} on hand)`, key(s)));
         sel.replaceChildren(new Option(options.length ? '(choose)' : 'No stock for this item', ''), ...options);
         // Only lots with stock are listed: a saved choice that no longer has any falls back to "(choose)".
         if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
@@ -383,15 +383,15 @@ function omsDraftForm(form, discardForm, status, allLines) {
 
     const $ = (tr, c) => tr.querySelector(c);
     // Option values are JSON, so "nothing chosen" (undefined) stays distinct from any real value.
-    const key = s => JSON.stringify([s.locationId, s.binCode, s.lotNo || '']);
+    const key = s => JSON.stringify([s.locationId, s.binCode, s.lotNo || '', s.customerLotRef || '']);
     const val = sel => sel.value ? JSON.parse(sel.value) : undefined;
 
     function read(tr) {
         const get = c => val($(tr, c)) || '';
         const qty = parseInt($(tr, '.trf-qty').value, 10);
-        const from = val($(tr, '.trf-from')) || ['', '', ''];
+        const from = val($(tr, '.trf-from')) || ['', '', '', ''];
         return {
-            itemId: $(tr, '.trf-item').value.trim(), locationId: from[0], binCode: from[1], lotNo: from[2],
+            itemId: $(tr, '.trf-item').value.trim(), locationId: from[0], binCode: from[1], lotNo: from[2], customerLotRef: from[3],
             toLocationId: get('.trf-toloc'), toBinCode: get('.trf-tobin'), quantity: Number.isFinite(qty) ? qty : null, remarks: $(tr, '.trf-remarks').value.trim()
         };
     }
@@ -419,7 +419,7 @@ function omsDraftForm(form, discardForm, status, allLines) {
         // Only lots with stock are listed: a saved choice that no longer has any falls back to "(choose)".
         const from = $(tr, '.trf-from'), keep = line ? key(line) : from.value;
         from.replaceChildren(new Option(stock.length ? '(choose)' : 'No stock for this item', ''),
-            ...stock.map(s => new Option(`${s.locationId} / ${s.binCode} / ${s.lotNo || '(no lot)'} (${s.quantity} on hand${s.expiry ? ', exp ' + s.expiry : ''})`, key(s))));
+            ...stock.map(s => new Option(`${s.locationId} / ${s.binCode} / ${s.lotNo || '(no lot)'}${s.customerLotRef ? ' / ref ' + s.customerLotRef : ''} (${s.quantity} on hand${s.expiry ? ', exp ' + s.expiry : ''})`, key(s))));
         if ([...from.options].some(o => o.value === keep)) from.value = keep;
         from.disabled = !stock.length;
         const chosen = from.value ? stock.find(s => key(s) === from.value) : null;

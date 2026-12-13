@@ -30,7 +30,7 @@ public class ItemLedgerReportViewModel
 /// <summary>Item Ledger Inventory report: stock as at the end of a chosen day, rebuilt from tblItemLedger.</summary>
 public class ItemLedgerInventoryViewModel
 {
-    /// <summary>One item / location / bin / lot with its ledger total. A class (not a record) so EF can sort and page the grouped query.</summary>
+    /// <summary>One item / location / bin / lot / customer lot ref with its ledger total. A class (not a record) so EF can sort and page the grouped query.</summary>
     public class Row
     {
         public string ItemId { get; set; } = "";

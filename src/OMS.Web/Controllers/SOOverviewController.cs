@@ -10,7 +10,7 @@ using static OMS.Web.ViewModels.SOOverviewViewModel;
 
 namespace OMS.Web.Controllers;
 
-/// <summary>Open and released sales orders with bulk actions (Release, Re-Open) and the Scan page of a released order. Uses the Sales Orders module.</summary>
+/// <summary>Open and released sales orders with bulk actions (Release, Re-Open, Generate Picklist) and the Scan page of a released order. Uses the Sales Orders module.</summary>
 // Own rights: SOV001 opens the screen (and order View pages); Release, Re-Open and Scan each need their own module.
 [Route("SOOverview"), Authorize(Policy = "SOOverview")]
 public class SOOverviewController(AppDbContext db, CurrentUserContext cu, InventoryService inventory, ILogger<SOOverviewController> log) : OmsController
@@ -134,6 +134,13 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
         if (companyId != cid) errorList = ["The selected company changed. Tick the orders again."];
         else if (!Actions.Contains(bulkAction)) errorList = ["Choose an action."];
         else if (orders.Count == 0) errorList = ["Tick at least one order."];
+        else if (bulkAction == GeneratePicklist)   // the picklist page, with the list's filter for its Back link
+        {
+            var route = new RouteValueDictionary(Request.Query.ToDictionary(x => x.Key, x => (object?)x.Value.ToString()));
+            route["ids"] = orders.ToArray();
+            route["companyId"] = cid;
+            return RedirectToAction(nameof(Picklist), route);
+        }
         else if (!IsRelease(bulkAction) && bulkAction != ReOpen) errorList = [$"{bulkAction} is not available yet."];
         else if (!cu.HasModule(IsRelease(bulkAction) ? Modules.SOOverviewRelease : Modules.SOOverviewReopen))
             errorList = [$"You do not have the right to {bulkAction} orders."];
@@ -168,6 +175,47 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
         // Back to the same filter and page (the form posts them in its query string).
         var back = new RouteValueDictionary(Request.Query.ToDictionary(x => x.Key, x => (object?)x.Value.ToString()));
         return RedirectToAction(nameof(Index), back);
+    }
+
+    // ---- Picklist: the lots to pick for released orders, on screen and as a PDF.
+
+    [HttpGet("Picklist")]
+    public async Task<IActionResult> Picklist(string[] ids, string? companyId, [FromServices] PicklistService picklists)
+    {
+        await cu.LoadAsync();
+        var company = cu.CurrentCompany!;
+        var back = new RouteValueDictionary(Request.Query.Where(x => x.Key is not ("ids" or "companyId")).ToDictionary(x => x.Key, x => (object?)x.Value.ToString()));
+        // Document numbers repeat across companies, so never show another company's order under the same number.
+        if (companyId != company.CompanyId) { TempData["Errors"] = new[] { "The selected company changed. Tick the orders again." }; return RedirectToAction(nameof(Index), back); }
+        var list = await picklists.LoadAsync(company.CompanyId, ids);
+        if (list.Orders.Count == 0)
+        {
+            TempData["Errors"] = list.Problems.Count == 0 ? ["Tick at least one order."] : list.Problems.Take(MaxMessages).ToArray();
+            return RedirectToAction(nameof(Index), back);
+        }
+        // Every load of the picklist counts, a reload too. Only the count: UpdatedOn stays, so a scan in progress is not thrown out.
+        var listed = list.Orders.Select(o => o.Order.DocumentNo).ToList();
+        await db.SalesHeaders.Where(h => h.CompanyId == company.CompanyId && listed.Contains(h.DocumentNo))
+            .ExecuteUpdateAsync(s => s.SetProperty(h => h.PickListGenCount, h => h.PickListGenCount + 1));
+        return View(new PicklistViewModel { Company = company, List = list });
+    }
+
+    [HttpPost("Picklist/Export")]
+    public async Task<IActionResult> ExportPicklist(string[] ids, string? companyId, [FromServices] PicklistService picklists)
+    {
+        await cu.LoadAsync();
+        var company = cu.CurrentCompany!;
+        var list = companyId == company.CompanyId ? await picklists.LoadAsync(company.CompanyId, ids) : null;
+        if (list == null || list.Orders.Count == 0 || list.Problems.Count > 0)   // never a PDF that silently lacks an order
+        {
+            TempData["Errors"] = list == null ? ["The selected company changed. Tick the orders again."]
+                : list.Problems.Append("No PDF was made. Generate the picklist again.").ToArray();
+            return RedirectToAction(nameof(Index));
+        }
+        var now = DateTime.Now;
+        var pdf = PicklistPdf.Build(list, company.Name, $"Printed {now:d MMM yyyy HH:mm} by {cu.User!.Id}");
+        var numbers = list.Orders.Select(o => o.Order.DocumentNo).ToList();
+        return File(pdf, "application/pdf", $"Picklist-{(numbers.Count == 1 ? numbers[0] : now.ToString("yyyyMMdd-HHmm"))}.pdf");
     }
 
     // ---- Scan: count the physical items of a RELEASED order by barcode (camera, scanner or typed), then Post.

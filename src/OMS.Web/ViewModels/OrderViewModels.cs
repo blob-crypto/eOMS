@@ -28,11 +28,11 @@ public class SOOverviewViewModel
 {
     /// <summary>Current grid sort (?sort=&dir=).</summary>
     public SortState Sort { get; set; } = null!;
-    public const string Release = "Release", ReleasePrimaryBin = "Release (Primary Bin)", ReleaseActiveBin = "Release (Active Bin)", ReleaseDraftExpiry = "Release (Draft Expiry)", ReOpen = "Re-Open";
+    public const string Release = "Release", ReleasePrimaryBin = "Release (Primary Bin)", ReleaseActiveBin = "Release (Active Bin)", ReleaseDraftExpiry = "Release (Draft Expiry)", ReOpen = "Re-Open", GeneratePicklist = "Generate Picklist";
     /// <summary>The release actions: the same release, differing only in which bins are picked first, or (Draft Expiry) which stock may be taken. All need the Release right.</summary>
     public static bool IsRelease(string? action) => action is Release or ReleasePrimaryBin or ReleaseActiveBin or ReleaseDraftExpiry;
-    /// <summary>Bulk actions offered for the ticked orders. Only the three release actions and Re-Open do something so far.</summary>
-    public static readonly string[] Actions = [Release, ReleasePrimaryBin, ReleaseActiveBin, ReleaseDraftExpiry, ReOpen, "Generate Picklist", "RTS MarketPlace"];
+    /// <summary>Bulk actions offered for the ticked orders. RTS MarketPlace does nothing yet.</summary>
+    public static readonly string[] Actions = [Release, ReleasePrimaryBin, ReleaseActiveBin, ReleaseDraftExpiry, ReOpen, GeneratePicklist, "RTS MarketPlace"];
 
     public Company Company { get; set; } = null!;
     public List<SalesOrderList.Row> Items { get; set; } = new();
@@ -48,6 +48,13 @@ public class SOOverviewViewModel
     public string? Tab { get; set; }
     /// <summary>The locations of each web store's store (LAZADA Import asks for one).</summary>
     public Dictionary<string, List<string>> WebStoreLocations { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+/// <summary>SO Overview → Generate Picklist: the lots to pick for the ticked RELEASED orders.</summary>
+public class PicklistViewModel
+{
+    public Company Company { get; set; } = null!;
+    public Picklist List { get; set; } = null!;
 }
 
 /// <summary>Scanning a RELEASED sales order (SO Overview → Scan): every item barcode is counted in the item's base unit until each item's

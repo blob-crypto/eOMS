@@ -104,7 +104,7 @@ public class AdjustmentsController(AppDbContext db, CurrentUserContext cu, Draft
         var items = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid).OrderBy(i => i.ItemId)
             .Select(i => new { id = i.ItemId, name = i.Name, uom = i.UOM, expiry = i.IsExpiry }).ToListAsync();
         var stock = (await db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid && r.Quantity > 0)
-                .OrderBy(r => r.LocationId).ThenBy(r => r.BinCode).ThenBy(r => r.LotNo).ToListAsync())
+                .OrderBy(r => r.LocationId).ThenBy(r => r.BinCode).ThenBy(r => r.LotNo).ThenBy(r => r.CustomerLotRef).ToListAsync())
             .Select(r => new { itemId = r.ItemId, locationId = r.LocationId, binCode = r.BinCode, lotNo = r.LotNo, quantity = r.Quantity,
                 expiry = r.ExpirationDate.Year > 1900 ? r.ExpirationDate.ToString("yyyy-MM-dd") : "", customerLotRef = r.CustomerLotRef });
         // The default encoder escapes < and >, so the JSON cannot break out of its script element.
