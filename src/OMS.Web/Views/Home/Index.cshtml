@@ -19,9 +19,23 @@
     </form>
 </div>
 <div class="row g-3 mb-3">
-    <div class="col-md-4"><div class="oms-card p-3 h-100"><div class="kpi-label">Open Orders</div><div class="kpi-value">@Model.OpenOrderCount.ToString("N0")</div></div></div>
-    <div class="col-md-4"><div class="oms-card p-3 h-100"><div class="kpi-label">Processing Orders</div><div class="kpi-value">@Model.ProcessingOrderCount.ToString("N0")</div></div></div>
-    <div class="col-md-4"><div class="oms-card p-3 h-100"><div class="kpi-label">Completed Orders</div><div class="kpi-value">@Model.CompletedThisMonthCount.ToString("N0")</div></div></div>
+    @* Colours follow the order status colours (StatusTone): OPEN green, RELEASED yellow, COMPLETED red. *@
+    @foreach (var (label, count, tone, icon) in new[] {
+        ("Open Orders", Model.OpenOrderCount, "open", "inbox"),
+        ("Processing Orders", Model.ProcessingOrderCount, "processing", "package"),
+        ("Completed Orders", Model.CompletedThisMonthCount, "completed", "check-square") })
+    {
+        <div class="col-md-4">
+            <div class="oms-card oms-stat oms-stat-@tone h-100">
+                <span class="oms-stat-icon">@Html.Raw(NavIcons.Svg(icon))</span>
+                <div>
+                    <div class="oms-stat-label">@label</div>
+                    <div class="oms-stat-value">@count.ToString("N0")</div>
+                </div>
+                <span class="oms-stat-mark">@Html.Raw(NavIcons.Svg(icon))</span>
+            </div>
+        </div>
+    }
 </div>
 <div class="row g-3">
     <div class="col-lg-8"><div class="oms-card p-3"><h2 class="h6">Daily orders</h2><div id="chart-daily" class="chart-box"></div></div></div>

@@ -20,6 +20,23 @@ body { background: var(--oms-bg); font-size: .925rem; }
 .oms-grid-scroll thead th { position: sticky; top: 0; z-index: 1; background: #fff; box-shadow: inset 0 -1px 0 #dee2e6; }
 .kpi-label { color: #64748b; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
 .kpi-value { font-size: 1.8rem; font-weight: 700; color: var(--oms-navy); }
+
+/* Dashboard order count cards: a tinted card per status with an icon tile and a faded watermark of the same icon. */
+.oms-stat { position: relative; overflow: hidden; display: flex; align-items: center; gap: 1rem; padding: 1.25rem 1.25rem 1.25rem 1.5rem;
+    border-radius: 14px; border-color: rgba(var(--stat-rgb), .28); box-shadow: 0 6px 18px rgba(var(--stat-rgb), .14);
+    background: linear-gradient(135deg, #fff 30%, rgba(var(--stat-rgb), .16) 100%); }
+.oms-stat::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: rgb(var(--stat-rgb)); }
+.oms-stat-icon { flex-shrink: 0; width: 3.5rem; height: 3.5rem; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; color: #fff;
+    background: linear-gradient(135deg, rgb(var(--stat-rgb)), var(--stat-dark)); box-shadow: 0 6px 14px rgba(var(--stat-rgb), .4); }
+.oms-stat-icon .nav-icon { width: 1.75rem; height: 1.75rem; }
+.oms-stat-label { color: #475569; font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.oms-stat-value { font-size: 2.6rem; font-weight: 800; line-height: 1.1; color: var(--stat-dark); font-variant-numeric: tabular-nums; }
+.oms-stat-mark { position: absolute; right: -.75rem; bottom: -1.5rem; color: rgb(var(--stat-rgb)); opacity: .13; pointer-events: none; }
+.oms-stat-mark .nav-icon { width: 7rem; height: 7rem; }
+.oms-stat-open { --stat-rgb: 22, 163, 74; --stat-dark: #166534; }
+.oms-stat-processing { --stat-rgb: 234, 179, 8; --stat-dark: #854d0e; }
+.oms-stat-completed { --stat-rgb: 220, 38, 38; --stat-dark: #991b1b; }
+
 .oms-login-bg { background: linear-gradient(135deg, #14213d 0%, #1e3a8a 100%); min-height: 100vh; }
 .oms-login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .oms-login-card { width: 100%; max-width: 400px; background: #fff; border-radius: 14px; padding: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
