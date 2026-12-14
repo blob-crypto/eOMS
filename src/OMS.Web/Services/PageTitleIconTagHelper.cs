@@ -18,7 +18,7 @@ public class PageTitleIconTagHelper : TagHelper
     }
 
     /// <summary>The screen's path as NavIcons knows it: "/Items", "/Admin/Uom"; the dashboard is "/Index".</summary>
-    static string? ScreenKey(Microsoft.AspNetCore.Routing.RouteValueDictionary route)
+    internal static string? ScreenKey(Microsoft.AspNetCore.Routing.RouteValueDictionary route)
     {
         var controller = route["controller"] as string;
         if (controller == null) return null;

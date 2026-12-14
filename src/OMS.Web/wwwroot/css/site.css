@@ -13,15 +13,19 @@ body { background: var(--oms-bg); font-size: .925rem; }
 .oms-topbar { background: #fff; border-bottom: 1px solid #e2e8f0; padding: .6rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
 .oms-company-select { min-width: 240px; }
 .oms-content { padding: 1.5rem; }
-.oms-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; }
+.oms-card { background: #fff; border: 1px solid rgba(59, 130, 246, .2); border-radius: 14px; box-shadow: 0 6px 18px rgba(59, 130, 246, .08); }
+/* Table headings in a card are tinted like the title card; the outer corners follow the card's. */
+.oms-card thead th { --bs-table-bg: #eef4fe; background-color: #eef4fe; color: #1e3a8a; }
+.oms-card > table > thead > tr:first-child > :first-child, .oms-card > .table-responsive > table > thead > tr:first-child > :first-child { border-top-left-radius: 13px; }
+.oms-card > table > thead > tr:first-child > :last-child, .oms-card > .table-responsive > table > thead > tr:first-child > :last-child { border-top-right-radius: 13px; }
 /* Wide grids: cells never wrap, the card scrolls both ways (so the horizontal bar stays on screen) and the headings stay put. */
 .oms-grid-scroll { overflow: auto; max-height: max(16rem, calc(100vh - 16rem)); }
 .oms-grid-scroll table { white-space: nowrap; }
-.oms-grid-scroll thead th { position: sticky; top: 0; z-index: 1; background: #fff; box-shadow: inset 0 -1px 0 #dee2e6; }
+.oms-grid-scroll thead th { position: sticky; top: 0; z-index: 1; background: #eef4fe; box-shadow: inset 0 -1px 0 #dee2e6; }
 .kpi-label { color: #64748b; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
 .kpi-value { font-size: 1.8rem; font-weight: 700; color: var(--oms-navy); }
 
-/* Dashboard order count cards: a tinted card per status with an icon tile and a faded watermark of the same icon. */
+/* The card with a coloured edge, icon tile and faded watermark; used by the page titles. */
 .oms-stat { position: relative; overflow: hidden; display: flex; align-items: center; gap: 1rem; padding: 1.25rem 1.25rem 1.25rem 1.5rem;
     border-radius: 14px; border-color: rgba(var(--stat-rgb), .28); box-shadow: 0 6px 18px rgba(var(--stat-rgb), .14);
     background: linear-gradient(135deg, #fff 30%, rgba(var(--stat-rgb), .16) 100%); }
@@ -29,14 +33,31 @@ body { background: var(--oms-bg); font-size: .925rem; }
 .oms-stat-icon { flex-shrink: 0; width: 3.5rem; height: 3.5rem; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; color: #fff;
     background: linear-gradient(135deg, rgb(var(--stat-rgb)), var(--stat-dark)); box-shadow: 0 6px 14px rgba(var(--stat-rgb), .4); }
 .oms-stat-icon .nav-icon { width: 1.75rem; height: 1.75rem; }
-.oms-stat-label { color: #475569; font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
-.oms-stat-value { font-size: 2.6rem; font-weight: 800; line-height: 1.1; color: var(--stat-dark); font-variant-numeric: tabular-nums; }
 .oms-stat-mark { position: absolute; right: -.75rem; bottom: -1.5rem; color: rgb(var(--stat-rgb)); opacity: .13; pointer-events: none; }
 .oms-stat-mark .nav-icon { width: 7rem; height: 7rem; }
-.oms-stat-open { --stat-rgb: 22, 163, 74; --stat-dark: #166534; }
-.oms-stat-processing { --stat-rgb: 234, 179, 8; --stat-dark: #854d0e; }
-.oms-stat-completed { --stat-rgb: 220, 38, 38; --stat-dark: #991b1b; }
 
+/* Dashboard order counts: a split tile, an icon panel in the status colour beside the centred number. */
+.oms-kpi { overflow: hidden; height: 100%; min-height: 8.5rem; display: flex; border-radius: 16px; background: #fff;
+    border: 1px solid rgba(var(--stat-rgb), .3); box-shadow: 0 10px 22px rgba(var(--stat-rgb), .16); }
+.oms-kpi-icon { flex-shrink: 0; width: 38%; display: inline-flex; align-items: center; justify-content: center; color: #fff;
+    background: linear-gradient(160deg, var(--stat-light), var(--stat-dark)); clip-path: polygon(0 0, 100% 0, 82% 100%, 0 100%); }
+.oms-kpi .nav-icon { width: 3rem; height: 3rem; margin-right: 8%; }
+.oms-kpi-body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1rem; color: var(--stat-dark); }
+.oms-kpi-value { font-size: 2.8rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.oms-kpi-label { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+.oms-kpi-open { --stat-rgb: 22, 163, 74; --stat-light: #16a34a; --stat-dark: #166534; }
+.oms-kpi-processing { --stat-rgb: 234, 179, 8; --stat-light: #eab308; --stat-dark: #854d0e; }
+.oms-kpi-completed { --stat-rgb: 220, 38, 38; --stat-light: #dc2626; --stat-dark: #991b1b; }
+
+/* Page title card (the <oms-title> tag helper): icon tile, heading and subtitle, buttons at the right, faded icon watermark. */
+.oms-title { --stat-rgb: 59, 130, 246; --stat-dark: #1e3a8a; flex-wrap: wrap; padding-top: 1rem; padding-bottom: 1rem; }
+.oms-title > :not(.oms-stat-icon, .oms-stat-mark) { position: relative; z-index: 1; }
+.oms-title > .me-auto { flex: 1 1 14rem; min-width: 0; }
+.oms-title h1 { font-size: 1.6rem; font-weight: 800; margin: 0; color: var(--stat-dark); overflow-wrap: anywhere; }
+.oms-title h1 .nav-icon { display: none; } /* The icon tile replaces the icon PageTitleIconTagHelper adds to every h1. */
+.oms-title .btn-outline-secondary:not(:hover, :active) { background: #fff; }
+.oms-title .oms-stat-mark { right: 17rem; }
+@media (max-width: 767.98px) { .oms-title .oms-stat-mark { right: -.75rem; } }
 .oms-login-bg { background: linear-gradient(135deg, #14213d 0%, #1e3a8a 100%); min-height: 100vh; }
 .oms-login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .oms-login-card { width: 100%; max-width: 400px; background: #fff; border-radius: 14px; padding: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
@@ -155,8 +176,9 @@ h1 .nav-icon { width: 1.5rem; height: 1.5rem; margin-right: .5rem; vertical-alig
     .oms-picklist .table > :not(caption) > * > * { padding: 1px 3px; overflow-wrap: anywhere; }
     .oms-picklist .mb-3 { margin-bottom: 6px !important; }
     .oms-picklist .form-check-input { width: 8pt; height: 8pt; margin: 0; }
-    .oms-picklist .oms-sheet { border: 0; margin: 0 !important; padding: 0 !important; }
+    .oms-picklist .oms-sheet { border: 0; box-shadow: none; margin: 0 !important; padding: 0 !important; }
     .oms-picklist .oms-sheet ~ .oms-sheet { break-before: page; }
+    .oms-picklist thead th { --bs-table-bg: #fff; background-color: #fff; color: inherit; }
     .oms-picklist .table-responsive { overflow: visible; }
     .oms-picklist tr { break-inside: avoid; }
     .oms-picklist .oms-line { break-after: avoid; }

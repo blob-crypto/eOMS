@@ -5,10 +5,10 @@
     var check = Model.Check;
     var bad = check?.Lines.Count(l => l.Errors.Count > 0) ?? 0;
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div><h1 class="h4 mb-0">@imp.Title</h1><div class="text-muted small">@Model.Company.Name</div></div>
+<oms-title>
+    <div class="me-auto"><h1>@imp.Title</h1><div class="text-muted small">@Model.Company.Name</div></div>
     <a href="@Model.BackUrl" class="btn btn-outline-secondary btn-sm">@Model.BackLabel</a>
-</div>
+</oms-title>
 <div class="oms-card p-4 mb-3">
     <form method="post" asp-action="Preview" enctype="multipart/form-data" class="row g-2 align-items-end">
         <div class="col-md-6">

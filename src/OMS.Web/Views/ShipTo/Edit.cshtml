@@ -1,7 +1,8 @@
 @model ShipToEditViewModel
 @{ ViewData["Title"] = Model.Creating ? "New Ship-To" : "Edit Ship-To"; }
-<h1 class="h4 mb-1">@ViewData["Title"]</h1>
-<div class="text-muted small mb-3">@Model.Company.Name@if (Model.UpdatedOn != null) { <text> · Last updated @Model.UpdatedOn.Value.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(Model.UpdatedBy) ? " by " + Model.UpdatedBy : "")</text> }</div>
+<oms-title>
+    <div class="me-auto"><h1>@ViewData["Title"]</h1><div class="text-muted small">@Model.Company.Name@if (Model.UpdatedOn != null) { <text> · Last updated @Model.UpdatedOn.Value.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(Model.UpdatedBy) ? " by " + Model.UpdatedBy : "")</text> }</div></div>
+</oms-title>
 <form method="post">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
     <partial name="_RequiredNote" />

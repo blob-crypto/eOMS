@@ -1,8 +1,8 @@
 @model DashboardViewModel
 @{ ViewData["Title"] = "Dashboard"; }
-<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
-    <div>
-        <h1 class="h4 mb-0">Dashboard</h1>
+<oms-title>
+    <div class="me-auto">
+        <h1>Dashboard</h1>
         <div class="text-muted small">@Model.Company.Name · @Model.From.ToString("d MMM yyyy") – @Model.To.ToString("d MMM yyyy")</div>
     </div>
     <form method="get" class="d-flex flex-wrap gap-2 align-items-end">
@@ -17,7 +17,7 @@
             <button class="btn btn-sm btn-primary">Apply</button>
         }
     </form>
-</div>
+</oms-title>
 <div class="row g-3 mb-3">
     @* Colours follow the order status colours (StatusTone): OPEN green, RELEASED yellow, COMPLETED red. *@
     @foreach (var (label, count, tone, icon) in new[] {
@@ -25,14 +25,13 @@
         ("Processing Orders", Model.ProcessingOrderCount, "processing", "package"),
         ("Completed Orders", Model.CompletedThisMonthCount, "completed", "check-square") })
     {
-        <div class="col-md-4">
-            <div class="oms-card oms-stat oms-stat-@tone h-100">
-                <span class="oms-stat-icon">@Html.Raw(NavIcons.Svg(icon))</span>
-                <div>
-                    <div class="oms-stat-label">@label</div>
-                    <div class="oms-stat-value">@count.ToString("N0")</div>
+        <div class="col-xl-4">
+            <div class="oms-kpi oms-kpi-@tone">
+                <span class="oms-kpi-icon">@Html.Raw(NavIcons.Svg(icon))</span>
+                <div class="oms-kpi-body">
+                    <div class="oms-kpi-value">@count.ToString("N0")</div>
+                    <div class="oms-kpi-label">@label</div>
                 </div>
-                <span class="oms-stat-mark">@Html.Raw(NavIcons.Svg(icon))</span>
             </div>
         </div>
     }

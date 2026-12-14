@@ -1,6 +1,8 @@
 @model ItemLedgerInventoryViewModel
 @{ ViewData["Title"] = "Item Ledger Inventory"; static string D(DateTime d) => d.Year <= 1900 ? "" : d.ToString("d MMM yyyy"); }
-<div class="mb-3"><h1 class="h4 mb-0">Item Ledger Inventory</h1><div class="text-muted small">@Model.Company.Name · stock at the end of a chosen day, added up from the item ledger, in the item's base unit</div></div>
+<oms-title>
+    <div class="me-auto"><h1>Item Ledger Inventory</h1><div class="text-muted small">@Model.Company.Name · stock at the end of a chosen day, added up from the item ledger, in the item's base unit</div></div>
+</oms-title>
 <form method="get" class="oms-card p-3 mb-3">
     <div class="row g-2 align-items-end">
         <div class="col-md-auto"><label class="form-label small mb-1 oms-req" for="f-asof">Inventory as at</label><input id="f-asof" type="date" name="asOf" value="@((Model.AsOf ?? DateOnly.FromDateTime(DateTime.Today)).ToString("yyyy-MM-dd"))" class="form-control form-control-sm" required /></div>

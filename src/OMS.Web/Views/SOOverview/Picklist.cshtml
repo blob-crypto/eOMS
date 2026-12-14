@@ -3,8 +3,8 @@
    // The list's filter and page, so Back returns to it.
    var keep = Context.Request.Query.Where(x => x.Key is not ("ids" or "companyId")).ToDictionary(x => x.Key, x => x.Value.ToString()); }
 <div class="oms-picklist">
-<div class="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-3 d-print-none">
-    <div><h1 class="h4 mb-0">Picklist</h1><div class="text-muted small">@Model.Company.Name · @Model.List.Orders.Count order@(Model.List.Orders.Count == 1 ? "" : "s")</div></div>
+<oms-title class="d-print-none">
+    <div class="me-auto"><h1>Picklist</h1><div class="text-muted small">@Model.Company.Name · @Model.List.Orders.Count order@(Model.List.Orders.Count == 1 ? "" : "s")</div></div>
     <div class="d-flex gap-2">
         <a asp-action="Index" asp-all-route-data="keep" class="btn btn-sm btn-outline-secondary">Back to list</a>
         <button type="button" class="btn btn-sm btn-outline-primary" data-print>Print</button>
@@ -14,7 +14,7 @@
             <button type="submit" class="btn btn-sm btn-primary">Export to PDF</button>
         </form>
     </div>
-</div>
+</oms-title>
 @if (Model.List.Problems.Count > 0) { <div class="alert alert-warning py-2 d-print-none">@foreach (var p in Model.List.Problems) { <div>Left out: @p</div> }</div> }
 <div class="oms-card p-3 mb-3 oms-sheet">
     <h2 class="h5 mb-1">Picklist summary</h2>

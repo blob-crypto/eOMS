@@ -2,7 +2,9 @@
 @inject CurrentUserContext Cu
 @{ ViewData["Title"] = "Sales Report"; var cur = await MasterCompany.CurrencyAsync();
    var canView = Cu.HasModule(Modules.Orders) || Cu.HasModule(Modules.OrdersView) || Cu.HasModule(Modules.SOOverview) || Cu.HasModule(Modules.SOAdmin); }
-<div class="mb-3"><h1 class="h4 mb-0">Sales Report</h1><div class="text-muted small">@Model.Company.Name · sales order lines by order date (draft sales orders are not included)</div></div>
+<oms-title>
+    <div class="me-auto"><h1>Sales Report</h1><div class="text-muted small">@Model.Company.Name · sales order lines by order date (draft sales orders are not included)</div></div>
+</oms-title>
 <form method="get" class="oms-card p-3 mb-3">
     <div class="row g-2 align-items-end">
         <div class="col-md-auto"><label class="form-label small mb-1 oms-req" for="f-from">Order date from</label><input id="f-from" type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>

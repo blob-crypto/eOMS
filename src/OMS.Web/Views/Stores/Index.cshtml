@@ -1,9 +1,9 @@
 @model StoreIndexViewModel
 @{ ViewData["Title"] = "Stores"; }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div><h1 class="h4 mb-0">Stores</h1><div class="text-muted small">@Model.Company.Name</div></div>
+<oms-title>
+    <div class="me-auto"><h1>Stores</h1><div class="text-muted small">@Model.Company.Name</div></div>
     <a asp-action="Edit" class="btn btn-primary btn-sm">+ New store</a>
-</div>
+</oms-title>
 @if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search store ID or name" /></div>

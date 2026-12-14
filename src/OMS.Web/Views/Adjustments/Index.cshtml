@@ -1,7 +1,9 @@
 @model AdjustmentViewModel
 @{ ViewData["Title"] = "Inventory adjustment"; }
-<div class="d-flex justify-content-between align-items-center mb-1"><h1 class="h4 mb-0">Inventory adjustment</h1><a asp-action="Import" class="btn btn-outline-secondary btn-sm">Import from Excel</a></div>
-<div class="text-muted small mb-3">@Model.Company.Name · only lots that have stock can be adjusted · quantities are in each item&rsquo;s base unit · your work is saved as a draft until you post or discard it</div>
+<oms-title>
+    <div class="me-auto"><h1>Inventory adjustment</h1><div class="text-muted small">@Model.Company.Name · only lots that have stock can be adjusted · quantities are in each item&rsquo;s base unit · your work is saved as a draft until you post or discard it</div></div>
+    <a asp-action="Import" class="btn btn-outline-secondary btn-sm">Import from Excel</a>
+</oms-title>
 @if (Model.Message != null) { <div class="alert alert-success py-2">@Model.Message</div> }
 @if (Model.Errors.Count > 0) { <div class="alert alert-danger py-2"><strong>Nothing was posted.</strong><ul class="mb-0">@foreach (var e in Model.Errors) { <li>@e</li> }</ul></div> }
 <form method="post" asp-action="Post" data-adj-form data-save-url="@Url.Action("Save")" data-confirm="Post this adjustment? Stock will change and this cannot be undone.">

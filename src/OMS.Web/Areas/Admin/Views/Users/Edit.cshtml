@@ -1,7 +1,9 @@
 @model UserEditViewModel
 @{ ViewData["Title"] = Model.IsNew ? "New user" : "Edit user"; }
-<h1 class="h4 mb-1">@ViewData["Title"]</h1>
-@if (!Model.IsNew && Model.UpdatedOn != null) { <div class="text-muted small mb-3">Last updated @Model.UpdatedOn.Value.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(Model.UpdatedBy) ? " by " + Model.UpdatedBy : "")</div> } else { <div class="mb-3"></div> }
+<oms-title>
+    <div class="me-auto"><h1>@ViewData["Title"]</h1>
+    @if (!Model.IsNew && Model.UpdatedOn != null) { <div class="text-muted small">Last updated @Model.UpdatedOn.Value.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(Model.UpdatedBy) ? " by " + Model.UpdatedBy : "")</div> }</div>
+</oms-title>
 <form method="post">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
     <partial name="_RequiredNote" />

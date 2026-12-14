@@ -3,7 +3,9 @@
 @{ ViewData["Title"] = "SO Overview";
    // The current filter and page, so Run comes back to the same list.
    var keep = Context.Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString()); }
-<div class="mb-3"><h1 class="h4 mb-0">SO Overview</h1><div class="text-muted small">@Model.Company.Name</div></div>
+<oms-title>
+    <div class="me-auto"><h1>SO Overview</h1><div class="text-muted small">@Model.Company.Name</div></div>
+</oms-title>
 @if (Model.Message != null)
 {
     var bold = string.IsNullOrEmpty(Model.MessageBold) ? -1 : Model.Message.IndexOf(Model.MessageBold, StringComparison.Ordinal);

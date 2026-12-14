@@ -7,10 +7,10 @@
     var canChange = Cu.HasModule(Modules.Orders) || Cu.HasModule(Modules.SOAdmin);
     var keep = Context.Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString());
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div><h1 class="h4 mb-0">@ViewData["Title"]</h1><div class="text-muted small">@Model.Company.Name</div></div>
+<oms-title>
+    <div class="me-auto"><h1>@ViewData["Title"]</h1><div class="text-muted small">@Model.Company.Name</div></div>
     @if (canChange) { <div class="d-flex gap-2"><a asp-controller="SalesOrders" asp-action="Import" class="btn btn-outline-secondary btn-sm">Import from Excel</a><a asp-controller="SalesOrders" asp-action="Edit" asp-route-from="@from" class="btn btn-primary btn-sm">+ New sales order</a></div> }
-</div>
+</oms-title>
 @if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search document no, external document no or customer" /></div>

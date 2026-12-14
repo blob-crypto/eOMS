@@ -1,7 +1,8 @@
 @model CompanyMasterEditViewModel
 @{ ViewData["Title"] = "Company master"; }
-<h1 class="h4 mb-1">Company master</h1>
-<div class="text-muted small mb-3">The master company that runs this system. Its currency code is used for prices and amounts throughout the app.</div>
+<oms-title>
+    <div class="me-auto"><h1>Company master</h1><div class="text-muted small">The master company that runs this system. Its currency code is used for prices and amounts throughout the app.</div></div>
+</oms-title>
 @if (Model.Message != null) { <div class="alert alert-success py-2">@Model.Message</div> }
 @if (!Model.Exists) { <div class="alert alert-warning py-2">No company master has been saved yet. Fill in the details and save to create it.</div> }
 <form method="post" class="oms-card p-4" style="max-width:900px">
