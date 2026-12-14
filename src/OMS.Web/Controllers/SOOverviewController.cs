@@ -94,9 +94,9 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
             }
             var parts = new List<string> { $"{name} {w.WebStoreId}: {found} {label}" };
             if (already > 0) parts.Add($"{already} already imported");
-            var createdText = $"{created.Count} sales order{(created.Count == 1 ? "" : "s")} created";
-            if (created.Count > 0) TempData["MessageBold"] = createdText;   // the view shows this part of the message in bold
-            parts.Add(created.Count == 0 ? "no new sales orders"
+            var createdText = created.Count == 0 ? "no new sales orders" : $"{created.Count} sales order{(created.Count == 1 ? "" : "s")} created";
+            TempData["MessageBold"] = createdText;   // the view shows this part of the message in bold
+            parts.Add(created.Count == 0 ? createdText
                 : $"{createdText}: {string.Join(", ", created.Take(MaxMessages))}{(created.Count > MaxMessages ? ", ..." : "")}");
             TempData["Message"] = string.Join("; ", parts) + ".";
             if (skipped.Count > 0)
