@@ -50,7 +50,7 @@ public class ItemLedgerInventoryController(AppDbContext db, CurrentUserContext c
         info.Add(("Note", "Stock reserved by released sales orders is not included."));
         ExcelExport.Column<Row>[] cols =
         [
-            new("Item ID", r => r.ItemId), new("Item Name", r => items.GetValueOrDefault(r.ItemId).Name ?? ""), new("Location", r => r.LocationId),
+            new("Item ID", r => r.ItemId), new("Description", r => items.GetValueOrDefault(r.ItemId).Name ?? ""), new("Location", r => r.LocationId),
             new("Bin", r => r.BinCode), new("Lot No", r => r.LotNo), new("Quantity", r => r.Quantity, "#,##0;-#,##0"),
             new("Base UOM", r => items.GetValueOrDefault(r.ItemId).Uom ?? ""), new("Expiry Date", r => ExcelExport.Date(r.ExpirationDate), "d mmm yyyy"),
             new("Customer Lot Ref", r => r.CustomerLotRef)
@@ -89,7 +89,7 @@ public class ItemLedgerInventoryController(AppDbContext db, CurrentUserContext c
     private async Task<Dictionary<string, (string Name, string Uom)>> ItemInfoAsync(string cid, List<Row> lines)
     {
         var ids = lines.Select(r => r.ItemId).Distinct().ToList();
-        return (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && ids.Contains(i.ItemId)).Select(i => new { i.ItemId, i.Name, i.UOM }).ToListAsync())
-            .ToDictionary(i => i.ItemId, i => (i.Name, i.UOM), StringComparer.OrdinalIgnoreCase);
+        return (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && ids.Contains(i.ItemId)).Select(i => new { i.ItemId, i.Description, i.UOM }).ToListAsync())
+            .ToDictionary(i => i.ItemId, i => (i.Description ?? "", i.UOM), StringComparer.OrdinalIgnoreCase);
     }
 }

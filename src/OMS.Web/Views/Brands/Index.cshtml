@@ -1,0 +1,36 @@
+@model BrandIndexViewModel
+@{ ViewData["Title"] = "Brands"; }
+<oms-title>
+    <div class="me-auto"><h1>Brands</h1><div class="text-muted small">@Model.Company.Name</div></div>
+    <a asp-action="Edit" class="btn btn-primary btn-sm">+ New brand</a>
+</oms-title>
+@if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Search brand" /></div>
+    <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Filter</button></div>
+    <partial name="_SortKeep" />
+</form>
+<div class="oms-card">
+<table class="table table-hover mb-0 align-middle">
+    @{ var sortBy = Model.Sort; }
+    <thead><tr>
+        <partial name="_SortHeader" model='new SortHeader("brand", "Brand", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("items", "Items", sortBy, "text-end", true)' />
+        <th></th>
+    </tr></thead>
+    <tbody>
+    @foreach (var b in Model.Items)
+    {
+        <tr>
+            <td class="fw-semibold">@b.Brand</td>
+            <td class="text-end">@b.Items.ToString("N0")</td>
+            <td class="text-end text-nowrap">
+                <a asp-action="Edit" asp-route-id="@b.Brand" class="btn btn-sm btn-outline-primary">Edit</a>
+            </td>
+        </tr>
+    }
+    @if (!Model.Items.Any()) { <tr><td colspan="3" class="text-center text-muted py-4">No brands found.</td></tr> }
+    </tbody>
+</table>
+</div>
+<partial name="_Pager" model="Model.Pager" />

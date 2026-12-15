@@ -13,8 +13,8 @@ public class ItemIndexViewModel
     /// <summary>Current grid sort (?sort=&dir=).</summary>
     public SortState Sort { get; set; } = null!;
     // Row projection: never loads the image bytes.
-    public record Row(string ItemId, string Name, string? Brand, string? Category, string? Description1, string? Description2,
-        bool IsExpiry, bool IsActive, bool HasImage, DateTime UpdatedOn, int Available = 0);
+    public record Row(string ItemId, string? Brand, string? Category, string? Description,
+        bool IsExpiry, bool IsActive, bool HasImage, DateTime UpdatedOn, int Available = 0, bool IsOverSized = false);
 
     public Company Company { get; set; } = null!;
     public List<Row> Items { get; set; } = new();
@@ -37,12 +37,17 @@ public class ItemEditViewModel
     public bool RemoveImage { get; set; }
     public List<ConvRow> Conversions { get; set; } = new();
     [BindNever, ValidateNever] public Company Company { get; set; } = null!;
+    /// <summary>Category choices on the edit page: the Store IDs of the current company (tblCompanyStore); SavedCategory is the one on the item, kept selectable even if it is no longer a store.</summary>
     [BindNever, ValidateNever] public List<string> Categories { get; set; } = new();
+    [BindNever, ValidateNever] public string SavedCategory { get; set; } = "";
     [BindNever, ValidateNever] public List<string> Uoms { get; set; } = new();
     [BindNever, ValidateNever] public List<CountryInfo> Countries { get; set; } = new();
     /// <summary>Bin codes that can be chosen as primary bin, and the one saved on the item (kept selectable even if it no longer is one of them).</summary>
     [BindNever, ValidateNever] public List<string> Bins { get; set; } = new();
     [BindNever, ValidateNever] public string SavedBin { get; set; } = "";
+    /// <summary>The company's brands (tblBrand) offered under Brand, and the brand saved on the item (kept selectable even if it is no longer one of them).</summary>
+    [BindNever, ValidateNever] public List<string> Brands { get; set; } = new();
+    [BindNever, ValidateNever] public string SavedBrand { get; set; } = "";
     [BindNever, ValidateNever] public bool HasImage { get; set; }
     [BindNever, ValidateNever] public DateTime? UpdatedOn { get; set; }
     [BindNever, ValidateNever] public string? UpdatedBy { get; set; }
@@ -52,15 +57,13 @@ public class ItemEditViewModel
     public class InputModel
     {
         [MaxLength(50), Display(Name = "Item ID / SKU")] public string ItemId { get; set; } = "";
-        [Required, MaxLength(200)] public string Name { get; set; } = "";
-        [MaxLength(1000), Display(Name = "Description 1")] public string? Description1 { get; set; }
-        [MaxLength(1000), Display(Name = "Description 2")] public string? Description2 { get; set; }
+        [Required, MaxLength(1000), Display(Name = "Description")] public string? Description { get; set; }
         [MaxLength(20), Display(Name = "HS code")] public string? HSCode { get; set; }
         [MaxLength(2), Display(Name = "Country of origin")] public string? CountryOfOrigin { get; set; }
         [MaxLength(50)] public string? Barcode { get; set; }
         [MaxLength(50), Display(Name = "Primary bin code")] public string? PrimaryBinCode { get; set; }
-        [MaxLength(100)] public string? Category { get; set; }
-        [MaxLength(100)] public string? Brand { get; set; }
+        [MaxLength(50)] public string? Category { get; set; }
+        [MaxLength(50)] public string? Brand { get; set; }
         [MaxLength(10), Display(Name = "Base UOM")] public string UOM { get; set; } = "PCS";
         [Range(0, 9999999999999999.99), Display(Name = "RSP")] public decimal RSP { get; set; }
         [Range(0, 9999999999999999.99), Display(Name = "Weight (kg)")] public decimal WeightKg { get; set; }
@@ -69,6 +72,7 @@ public class ItemEditViewModel
         [Range(0, 9999999999999999.99), Display(Name = "Width (cm)")] public decimal WidthCm { get; set; }
         [Range(0, 9999999999999999.99), Display(Name = "Height (cm)")] public decimal HeightCm { get; set; }
         [Display(Name = "Item can expire")] public bool IsExpiry { get; set; }
+        [Display(Name = "Over-sized")] public bool IsOverSized { get; set; }
         public bool IsActive { get; set; } = true;
     }
 }

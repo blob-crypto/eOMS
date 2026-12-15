@@ -88,9 +88,9 @@ public class RoleModule
 public static class Modules
 {
     public const string Dashboard = "DSH001", Orders = "ORD001", OrdersView = "ORD002", DraftOrders = "DSO001",
-        ItemLedgerReport = "RPT001", ItemLedgerInventoryReport = "RPT002", SalesReport = "RPT003", SOAdmin = "SOA001",
+        ItemLedgerReport = "RPT001", ItemLedgerInventoryReport = "RPT002", SalesReport = "RPT003", InventoryReport = "RPT004", SOAdmin = "SOA001",
         SOOverview = "SOV001", SOOverviewRelease = "SOV002", SOOverviewReopen = "SOV003", SOOverviewScan = "SOV004", SOOverviewMarketplaces = "SOV005", Picklists = "PCK001",
-        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
+        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", Brands = "BRD001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
         PurchaseOrders = "PUR001", DraftPurchaseOrders = "DPO001", Suppliers = "SUP001";
 }
 
@@ -100,12 +100,10 @@ public class Item
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     public Company Company { get; set; } = null!;
     [MaxLength(50), Display(Name = "Item ID / SKU")] public string ItemId { get; set; } = "";
-    [Required, MaxLength(200)] public string Name { get; set; } = "";
-    [MaxLength(1000), Display(Name = "Description 1")] public string? Description1 { get; set; }
-    [MaxLength(1000), Display(Name = "Description 2")] public string? Description2 { get; set; }
+    [MaxLength(1000), Display(Name = "Description")] public string? Description { get; set; }
     [MaxLength(50)] public string? Barcode { get; set; }
-    [MaxLength(100)] public string? Category { get; set; }
-    [MaxLength(100)] public string? Brand { get; set; }
+    [MaxLength(50)] public string? Category { get; set; }
+    [MaxLength(50)] public string? Brand { get; set; }
     /// <summary>The item's base unit (FK to tblUOM). Other units of this item are defined in tblItemUOM as a number of base units each.</summary>
     [MaxLength(10), Display(Name = "Base UOM")] public string UOM { get; set; } = "PCS";
 
@@ -125,6 +123,9 @@ public class Item
 
     /// <summary>True if this item expires, i.e. stock of it needs an expiration date.</summary>
     [Display(Name = "Item can expire")] public bool IsExpiry { get; set; }
+
+    /// <summary>True if this item is over-sized (too big for the normal handling or shipping).</summary>
+    [Display(Name = "Over-sized")] public bool IsOverSized { get; set; }
 
     /// <summary>Image file (png/jpeg/gif/webp, max 2 MB), stored relative to the content root as Images/{CompanyId}/{file}; empty = no image.</summary>
     [MaxLength(2000), Display(Name = "Image path")] public string? ImagePath { get; set; }
@@ -236,6 +237,13 @@ public class CompanyWebStore
     [MaxLength(50)] public string? Portal { get; set; }
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
     [MaxLength(50)] public string? UpdatedBy { get; set; }
+}
+
+/// <summary>A brand of a company (tblBrand, created by hand: no audit columns). Key = CompanyId + Brand; items pick their Brand from these.</summary>
+public class BrandInfo
+{
+    [MaxLength(100)] public string CompanyId { get; set; } = "";
+    [MaxLength(100)] public string Brand { get; set; } = "";
 }
 
 public static class WebStorePortals
@@ -418,6 +426,8 @@ public class SalesLineDraft : SalesLineBase
     public SalesHeaderDraft Header { get; set; } = null!;
     /// <summary>Optional customer lot reference; "Release (Draft Expiry)" of the finalized order takes only stock carrying it.</summary>
     [MaxLength(50)] public string CustomerLotRef { get; set; } = "";
+    /// <summary>Optional expiration date (1900-01-01 = none), one the item has in stock; "Release (Draft Expiry)" of the finalized order takes only stock with this date.</summary>
+    public DateTime ExpirationDate { get; set; } = new(1900, 1, 1);
 }
 
 /// <summary>A supplier of one company (tblCompanySupplier). Key = (CompanyId, SupplierId).</summary>

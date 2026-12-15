@@ -41,7 +41,7 @@
     </div>
     <div class="oms-card table-responsive mb-3">
     <table class="table mb-0 align-middle">
-        <thead><tr><th>#</th><th>Item ID</th><th>Name</th><th class="text-end">Quantity</th><th style="width:170px">Expiry date</th><th style="width:200px">Customer lot ref</th></tr></thead>
+        <thead><tr><th>#</th><th>Item ID</th><th>Description</th><th class="text-end">Quantity</th><th style="width:170px">Expiry date</th><th style="width:200px">Customer lot ref</th></tr></thead>
         <tbody>
         @{ var i = 0; }
         @foreach (var l in o.Lines.OrderBy(x => x.DocumentLineNo))

@@ -23,12 +23,12 @@ public static class OrderImportSupport
     {
         var conversions = (await db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == companyId).ToListAsync()).ToLookup(u => u.ItemId, StringComparer.OrdinalIgnoreCase);
         return (await db.Items.AsNoTracking().Where(i => i.CompanyId == companyId && i.IsActive)
-                .Select(i => new { i.ItemId, i.Name, i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg }).ToListAsync())
+                .Select(i => new { i.ItemId, i.Description, i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg }).ToListAsync())
             .ToDictionary(i => i.ItemId, i =>
             {
                 var units = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { [i.UOM] = 1 };
                 foreach (var u in conversions[i.ItemId]) units.TryAdd(u.UOM, u.Factor);
-                return new ItemInfo(i.ItemId, i.Name, i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg, units);
+                return new ItemInfo(i.ItemId, ItemText.Snapshot(i.Description), i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg, units);
             }, StringComparer.OrdinalIgnoreCase);
     }
 

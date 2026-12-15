@@ -101,8 +101,9 @@ public class AdjustmentsController(AppDbContext db, CurrentUserContext cu, Draft
     private async Task BuildDataAsync(AdjustmentViewModel vm)
     {
         var cid = vm.Company.CompanyId;
-        var items = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid).OrderBy(i => i.ItemId)
-            .Select(i => new { id = i.ItemId, name = i.Name, uom = i.UOM, expiry = i.IsExpiry }).ToListAsync();
+        var items = (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid).OrderBy(i => i.ItemId)
+            .Select(i => new { i.ItemId, i.Description, i.UOM, i.IsExpiry }).ToListAsync())
+            .Select(i => new { id = i.ItemId, name = i.Description, uom = i.UOM, expiry = i.IsExpiry }).ToList();
         var stock = (await db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid && r.Quantity > 0)
                 .OrderBy(r => r.LocationId).ThenBy(r => r.BinCode).ThenBy(r => r.LotNo).ThenBy(r => r.CustomerLotRef).ToListAsync())
             .Select(r => new { itemId = r.ItemId, locationId = r.LocationId, binCode = r.BinCode, lotNo = r.LotNo, quantity = r.Quantity,

@@ -133,6 +133,15 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
         if (refs.includes(keep)) sel.value = keep;
         else if (wanted) { sel.append(new Option(`${wanted} (not in stock)`, wanted)); sel.value = wanted; }
     }
+    // Draft sales orders: offer the expiration dates the picked item has in stock (optional); a saved one that is gone stays selectable.
+    function fillExpiry(tr, wanted) {
+        const sel = tr.querySelector('.so-exp'), it = itemOf(tr);
+        if (!sel) return;
+        const keep = wanted || sel.value, dates = it?.expiries ?? [];
+        sel.replaceChildren(new Option('(none)', ''), ...dates.map(d => new Option(d, d)));
+        if (dates.includes(keep)) sel.value = keep;
+        else if (wanted) { sel.append(new Option(`${wanted} (not in stock)`, wanted)); sel.value = wanted; }
+    }
     // Default price = RSP (per base unit) x factor; a price typed by the user is left alone.
     function defaultPrice(tr) {
         const it = itemOf(tr), price = tr.querySelector('.so-price');
@@ -166,6 +175,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
             tr.querySelector('.so-qty').name = `Lines[${i}].Quantity`;
             tr.querySelector('.so-uom').name = `Lines[${i}].UOM`;
             if (data.lotRefs) tr.querySelector('.so-lot').name = `Lines[${i}].CustomerLotRef`;
+            if (data.lotRefs) tr.querySelector('.so-exp').name = `Lines[${i}].ExpirationDate`;
             if (priced) tr.querySelector('.so-price').name = `Lines[${i}].UnitPrice`;
         });
     }
@@ -176,6 +186,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
             '<td><input type="number" min="1" step="1" class="form-control form-control-sm so-qty" /></td>' +
             '<td><select class="form-select form-select-sm so-uom"></select></td><td class="text-end so-base small"></td>' +
             (data.lotRefs ? '<td><select class="form-select form-select-sm so-lot" aria-label="Customer lot ref"></select></td>' : '') +
+            (data.lotRefs ? '<td><select class="form-select form-select-sm so-exp" aria-label="Expiration date"></select></td>' : '') +
             (priced ? '<td><input type="number" min="0" step="0.01" class="form-control form-control-sm so-price" /></td><td class="text-end so-amt"></td>' : '') +
             '<td><button type="button" class="btn btn-sm btn-outline-danger so-del" title="Remove">&times;</button></td>';
         if (line) {
@@ -186,6 +197,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
         }
         fillUoms(tr, line?.uom);
         fillLots(tr, line?.customerLotRef);
+        fillExpiry(tr, line?.expirationDate);
         // A saved price that is still the default keeps following the unit; any other price is left as typed.
         const it = itemOf(tr), price = tr.querySelector('.so-price');
         if (priced && it && price.value !== '' && Number(price.value) === Number((it.price * factorOf(it, tr)).toFixed(2))) tr.dataset.auto = price.value;
@@ -198,6 +210,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
             // Picking an item offers its units and fills a quantity of 1 (and, on sales orders, the default price).
             fillUoms(tr);
             fillLots(tr);
+            fillExpiry(tr);
             defaultPrice(tr);
             const qty = tr.querySelector('.so-qty');
             if (itemOf(tr) && qty.value === '') qty.value = 1;

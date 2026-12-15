@@ -54,6 +54,39 @@ public class ItemLedgerInventoryViewModel
     public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
 }
 
+/// <summary>How one quantity of an Inventory Report row was obtained (measure = available, reserved, onhand, onorder or mrb).</summary>
+public class InventoryDetailViewModel
+{
+    public record StockRow(string LocationId, string BinCode, string LotNo, string CustomerLotRef, DateTime ExpirationDate, DateTime UpdatedOn, string UpdatedBy, int Quantity);
+    public record ReservedRow(string DocumentNo, int DocumentLineNo, string LocationId, string BinCode, string LotNo, string CustomerLotRef, DateTime UpdatedOn, string UpdatedBy, int Quantity);
+    public record OrderRow(string DocumentNo, int DocumentLineNo, string LocationId, DateTime OrderDate, DateTime ExpectedDate, string? Supplier, int Quantity, string? UOM, int BaseQuantity);
+
+    public Company Company { get; set; } = null!;
+    public string Measure { get; set; } = "";
+    public string ItemId { get; set; } = "";
+    public string ItemName { get; set; } = "";
+    public string BaseUom { get; set; } = "";
+    public string LocationId { get; set; } = "";
+    /// <summary>The report's query string, so Back returns to the same filter, sort and page.</summary>
+    public string Back { get; set; } = "";
+
+    public bool ShowAvailable => Measure is "available" or "onhand";
+    public bool ShowMrb => Measure == "mrb";
+    public bool ShowStock => ShowAvailable || ShowMrb;
+    public bool ShowReserved => Measure is "reserved" or "onhand";
+    public bool ShowOnOrder => Measure == "onorder";
+
+    public List<StockRow> Stock { get; set; } = new();
+    /// <summary>Total of Stock: the records outside MRB locations (available), inside them (mrb) or both (onhand).</summary>
+    public long StockTotal => Stock.Sum(r => (long)r.Quantity);
+    public long Mrb => Stock.Where(r => r.LocationId.StartsWith("MRB", StringComparison.OrdinalIgnoreCase)).Sum(r => (long)r.Quantity);
+    public long Available => StockTotal - Mrb;
+    public List<ReservedRow> Reservations { get; set; } = new();
+    public long Reserved => Reservations.Sum(r => (long)r.Quantity);
+    public List<OrderRow> Orders { get; set; } = new();
+    public long OnOrder => Orders.Sum(r => (long)r.BaseQuantity);
+}
+
 /// <summary>Sales Report: one row per sales order line of the current company with the order date in the chosen range (drafts not included).</summary>
 public class SalesReportViewModel
 {
@@ -75,6 +108,40 @@ public class SalesReportViewModel
     public int LineCount { get; set; }
     public long BaseQuantity { get; set; }
     public decimal Amount { get; set; }
+    public SortState Sort { get; set; } = null!;
+    public List<Row> Items { get; set; } = new();
+    public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
+}
+
+/// <summary>Inventory Report: the stock of the current company now, free and reserved, and what is on order.</summary>
+public class InventoryReportViewModel
+{
+    /// <summary>One item, over all its locations, bins and lots. A class (not a record) so EF can sort and page the grouped query.</summary>
+    public class Row
+    {
+        public string ItemId { get; set; } = "";
+        /// <summary>Quantity in tblQuantityRemaining outside MRB locations.</summary>
+        public long Available { get; set; }
+        /// <summary>Quantity in tblQuantityReserved (released sales orders not yet posted).</summary>
+        public long Reserved { get; set; }
+        public long OnHand { get; set; }
+        /// <summary>Base quantity on OPEN purchase order lines (not part of On hand).</summary>
+        public long OnOrder { get; set; }
+        /// <summary>Quantity in tblQuantityRemaining in MRB locations (part of On hand, not of Available).</summary>
+        public long Mrb { get; set; }
+    }
+
+    public Company Company { get; set; } = null!;
+    public string? Item { get; set; }
+    public string? Location { get; set; }
+    public List<string> LocationOptions { get; set; } = new();
+    /// <summary>Item names and base units for the rows on this page.</summary>
+    public Dictionary<string, (string Name, string Uom)> ItemInfo { get; set; } = new();
+    /// <summary>Totals over every matching line (not just this page).</summary>
+    public long TotalAvailable { get; set; }
+    public long TotalReserved { get; set; }
+    public long TotalOnOrder { get; set; }
+    public long TotalMrb { get; set; }
     public SortState Sort { get; set; } = null!;
     public List<Row> Items { get; set; } = new();
     public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);

@@ -64,13 +64,18 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         var lotRefs = (!vm.PickLotRef ? [] : await Db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid && r.Quantity > 0 && r.CustomerLotRef != "")
                 .Select(r => new { r.ItemId, r.CustomerLotRef }).Distinct().ToListAsync())
             .ToLookup(r => r.ItemId, r => r.CustomerLotRef!, StringComparer.OrdinalIgnoreCase);
+        // Expiration dates the company has in stock, per item (any location); only the draft form offers them.
+        var expiries = (!vm.PickLotRef ? [] : await Db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid && r.Quantity > 0 && r.ExpirationDate > new DateTime(1900, 1, 1))
+                .Select(r => new { r.ItemId, r.ExpirationDate }).Distinct().ToListAsync())
+            .Select(r => (r.ItemId, Date: r.ExpirationDate.Date.ToString("yyyy-MM-dd"))).Distinct().ToLookup(r => r.ItemId, r => r.Date, StringComparer.OrdinalIgnoreCase);
         // Only this company's own (active) items can be picked.
         vm.ItemOptions = (await Db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.IsActive).OrderBy(i => i.ItemId)
-            .Select(i => new { i.ItemId, i.Name, i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg }).ToListAsync())
+            .Select(i => new { i.ItemId, i.Description, i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg }).ToListAsync())
             // Units an item can be ordered in: its base unit (factor 1) and its own tblItemUOM conversions.
-            .Select(i => new ItemOption(i.ItemId, i.Name, i.UOM, i.RSP, stock.GetValueOrDefault(i.ItemId),
+            .Select(i => new ItemOption(i.ItemId, ItemText.Snapshot(i.Description), i.UOM, i.RSP, stock.GetValueOrDefault(i.ItemId),
                 conversions[i.ItemId].Select(u => new UomOption(u.UOM, u.Factor)).Prepend(new UomOption(i.UOM, 1)).ToList(), i.WeightKg, i.ShipmentWeightKg,
-                lotRefs?[i.ItemId].Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList() ?? [])).ToList();
+                lotRefs?[i.ItemId].Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList() ?? [],
+                expiries[i.ItemId].OrderBy(x => x).ToList())).ToList();
     }
 
     /// <summary>The country as the list spells it, or null when it is not in the list.</summary>
@@ -98,7 +103,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             PostalCode = h.PostalCode, Country = ListedCountry(vm, h.Country) ?? h.Country, Remarks = h.Remarks, OrderNotes = h.OrderNotes, LocationId = h.LocationId,
             CarrierName = h.CarrierName, PackageTrackingNo = h.PackageTrackingNo, IsAdHoc = so?.IsAdHoc ?? true, ShipToId = so?.ShipToId
         };
-        vm.Lines = LinesOf(h).OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, UnitPrice = l.UnitPrice, CustomerLotRef = (l as SalesLineDraft)?.CustomerLotRef, SourceLineNo = l.DocumentLineNo }).ToList();
+        vm.Lines = LinesOf(h).OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, UnitPrice = l.UnitPrice, CustomerLotRef = (l as SalesLineDraft)?.CustomerLotRef, ExpirationDate = l is SalesLineDraft { ExpirationDate.Year: > 1900 } dl ? dl.ExpirationDate.ToString("yyyy-MM-dd") : "", SourceLineNo = l.DocumentLineNo }).ToList();
         return View(vm);
     }
 
@@ -161,6 +166,8 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         // The refs already saved per draft line, so a kept one is accepted even when its stock is gone.
         var savedLines = existing == null ? new Dictionary<int, (string Item, string LotRef)>()
             : LinesOf(existing).OfType<SalesLineDraft>().ToDictionary(x => x.DocumentLineNo, x => (Item: x.ItemId, LotRef: x.CustomerLotRef));
+        var savedExpiry = existing == null ? new Dictionary<int, (string Item, string Date)>()
+            : LinesOf(existing).OfType<SalesLineDraft>().ToDictionary(x => x.DocumentLineNo, x => (Item: x.ItemId, Date: x.ExpirationDate.Year > 1900 ? x.ExpirationDate.ToString("yyyy-MM-dd") : ""));
         // Blank rows are ignored; every other row needs one of this company's items and a positive quantity.
         var lines = vm.Lines.Where(l => !string.IsNullOrWhiteSpace(l.ItemId) || l.Quantity != null).ToList();
         if (lines.Count == 0) ModelState.AddModelError("", "Add at least one item line.");
@@ -179,6 +186,14 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
                 var match = it.LotRefs.FirstOrDefault(x => x.Equals(typed, StringComparison.OrdinalIgnoreCase)) ?? (saved.Equals(typed, StringComparison.OrdinalIgnoreCase) ? saved : null);
                 if (match == null) ModelState.AddModelError("", $"Line {n}: '{typed}' is not a customer lot ref of item {it.Id} in stock.");
                 else l.CustomerLotRef = match;
+            }
+            // Expiration date (drafts only, optional): one the item has in stock, or the one the line already had.
+            if (vm.PickLotRef && !string.IsNullOrWhiteSpace(l.ExpirationDate))
+            {
+                var typed = l.ExpirationDate.Trim();
+                var savedDate = l.SourceLineNo is int src2 && savedExpiry.TryGetValue(src2, out var se) && se.Item == it.Id ? se.Date : "";
+                if (it.Expiries.Contains(typed) || (typed == savedDate && typed != "")) l.ExpirationDate = typed;
+                else ModelState.AddModelError("", $"Line {n}: '{typed}' is not an expiration date of item {it.Id} in stock.");
             }
             var unit = it.Uoms.FirstOrDefault(u => u.Uom == l.UOM);
             if (unit == null) ModelState.AddModelError("", $"Line {n}: unit '{l.UOM}' is not defined for item {it.Id}.");
@@ -222,7 +237,11 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             var line = CreateLine();
             line.CompanyId = cid; line.DocumentNo = documentNo; line.DocumentLineNo = no; line.ItemId = it.Id; line.ItemName = it.Name; line.UOM = l.UOM; line.Quantity = l.Quantity!.Value;
             line.BaseUOM = it.Uom; line.BaseQuantity = l.Quantity.Value * factor; line.UnitPrice = price; line.TotalPrice = price * l.Quantity.Value;
-            if (line is SalesLineDraft draftLine) draftLine.CustomerLotRef = l.CustomerLotRef?.Trim() ?? "";
+            if (line is SalesLineDraft draftLine)
+            {
+                draftLine.CustomerLotRef = l.CustomerLotRef?.Trim() ?? "";
+                draftLine.ExpirationDate = DateTime.TryParseExact(l.ExpirationDate, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var exp) ? exp.Date : new DateTime(1900, 1, 1);
+            }
             return line;
         }
 

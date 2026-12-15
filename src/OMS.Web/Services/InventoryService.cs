@@ -253,21 +253,26 @@ public class InventoryService(AppDbContext db)
             .ThenBy(r => r.CustomerLotRef, StringComparer.OrdinalIgnoreCase).ToList();
         // Release (Draft Expiry) only: a line finalized from a draft line with a customer lot ref may take only stock carrying that ref.
         // Lines without one release as usual; no other release looks at the ref.
+        // The same for the draft line's expiration date (1900-01-01 = none): the line takes only stock with that date.
         var lotRefs = new Dictionary<int, string>();
+        var expiryDates = new Dictionary<int, DateTime>();
         if (prefer == ReleasePreference.DraftLotRef)
         {
             var draftNos = order.Lines.Select(l => l.DraftDocumentNo).Where(n => n != "").Distinct().ToList();
-            var draftLines = await db.SalesLineDrafts.AsNoTracking().Where(d => d.CompanyId == companyId && draftNos.Contains(d.DocumentNo) && d.CustomerLotRef != "").ToListAsync();
+            var draftLines = await db.SalesLineDrafts.AsNoTracking().Where(d => d.CompanyId == companyId && draftNos.Contains(d.DocumentNo) && (d.CustomerLotRef != "" || d.ExpirationDate > new DateTime(1900, 1, 1))).ToListAsync();
             foreach (var l in order.Lines)
                 if (draftLines.FirstOrDefault(d => d.DocumentNo == l.DraftDocumentNo && d.DocumentLineNo.ToString() == l.DraftDocumentLineNo && Same(d.ItemId, l.ItemId)) is { } d)
-                    lotRefs[l.DocumentLineNo] = d.CustomerLotRef;
+                {
+                    if (d.CustomerLotRef != "") lotRefs[l.DocumentLineNo] = d.CustomerLotRef;
+                    if (d.ExpirationDate.Year > 1900) expiryDates[l.DocumentLineNo] = d.ExpirationDate.Date;
+                }
         }
         var now = DateTime.UtcNow;
         var ledger = new List<ItemLedger>();
         var storeId = await db.CompanyWebStores.AsNoTracking().Where(w => w.WebStoreId == order.WebStoreId).Select(w => w.StoreId).FirstOrDefaultAsync() ?? "";
 
-        // Lines restricted to a lot ref pick first, so an unrestricted line of the same item cannot use up their stock.
-        foreach (var line in order.Lines.OrderByDescending(l => lotRefs.ContainsKey(l.DocumentLineNo)).ThenBy(l => l.DocumentLineNo))
+        // Lines restricted to a lot ref or expiry date pick first, so an unrestricted line of the same item cannot use up their stock.
+        foreach (var line in order.Lines.OrderByDescending(l => lotRefs.ContainsKey(l.DocumentLineNo) || expiryDates.ContainsKey(l.DocumentLineNo)).ThenBy(l => l.DocumentLineNo))
         {
             void Fail(string m) => errors.Add($"line {line.DocumentLineNo} ({line.ItemId}): {m}");
             var unit = units.GetValueOrDefault(line.ItemId) ?? "";
@@ -277,8 +282,10 @@ public class InventoryService(AppDbContext db)
             if (needed < 1) { Fail("the quantity is not valid. Edit and save the order again."); continue; }
 
             var lotRef = lotRefs.GetValueOrDefault(line.DocumentLineNo);
+            DateTime? expiry = expiryDates.TryGetValue(line.DocumentLineNo, out var ed) ? ed : null;
             var taken = 0;
-            foreach (var row in oldestFirst.Where(r => r.Quantity > 0 && Same(r.ItemId, line.ItemId) && (lotRef == null || Same(r.CustomerLotRef ?? "", lotRef))))
+            foreach (var row in oldestFirst.Where(r => r.Quantity > 0 && Same(r.ItemId, line.ItemId) && (lotRef == null || Same(r.CustomerLotRef ?? "", lotRef))
+                         && (expiry == null || r.ExpirationDate.Date == expiry.Value)))
             {
                 var take = Math.Min(row.Quantity, needed - taken);
                 row.Quantity -= take;
@@ -299,7 +306,7 @@ public class InventoryService(AppDbContext db)
                 });
                 if (taken == needed) break;
             }
-            if (taken < needed) Fail($"not enough stock{(lotRef == null ? "" : $" of customer lot ref {lotRef}")} in {order.LocationId}: needs {needed} {unit}, only {taken} available.");
+            if (taken < needed) Fail($"not enough stock{(lotRef == null ? "" : $" of customer lot ref {lotRef}")}{(expiry == null ? "" : $" expiring {expiry.Value:yyyy-MM-dd}")} in {order.LocationId}: needs {needed} {unit}, only {taken} available.");
         }
         if (errors.Count > 0) { db.ChangeTracker.Clear(); return errors; }   // nothing saved; disposing the transaction rolls back
 

@@ -16,13 +16,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213140911_RemoveSalesPickListPrintCount";
+    public override string LastMigrationId => "20261215132806_ItemCategory50";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -152,6 +152,21 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("RoleId");
 
                 b.ToTable("tblUser");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.BrandInfo", b =>
+            {
+                b.Property<string>("CompanyId")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("Brand")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.HasKey("CompanyId", "Brand");
+
+                b.ToTable("tblBrand");
             });
 
         modelBuilder.Entity("OMS.Web.Models.Company", b =>
@@ -442,14 +457,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Brand")
                     .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
                 b.Property<string>("Category")
                     .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
                 b.Property<string>("CountryOfOrigin")
@@ -458,13 +473,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(2)")
                     .HasDefaultValue("");
 
-                b.Property<string>("Description1")
-                    .IsRequired()
-                    .HasMaxLength(1000)
-                    .HasColumnType("nvarchar(1000)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("Description2")
+                b.Property<string>("Description")
                     .IsRequired()
                     .HasMaxLength(1000)
                     .HasColumnType("nvarchar(1000)")
@@ -495,16 +504,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bit")
                     .HasDefaultValue(true);
 
+                b.Property<bool>("IsOverSized")
+                    .HasColumnType("bit")
+                    .HasDefaultValue(false);
+
                 b.Property<decimal>("LengthCm")
                     .HasPrecision(18, 2)
                     .HasColumnType("decimal(18,2)")
                     .HasDefaultValue(0m);
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(200)
-                    .HasColumnType("nvarchar(200)")
-                    .HasDefaultValue("");
 
                 b.Property<string>("PrimaryBinCode")
                     .IsRequired()
@@ -948,6 +955,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     },
                     new
                     {
+                        ModuleId = "BRD001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Setup",
+                        Name = "Brands"
+                    },
+                    new
+                    {
                         ModuleId = "ADJ001",
                         IsAdmin = false,
                         IsAvailable = true,
@@ -1049,6 +1064,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsAvailable = true,
                         ModuleGroup = "Reports",
                         Name = "Sales Report"
+                    },
+                    new
+                    {
+                        ModuleId = "RPT004",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Reports",
+                        Name = "Inventory Report"
                     },
                     new
                     {
@@ -2209,6 +2232,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
+
+                b.Property<DateTime>("ExpirationDate")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("ItemId")
                     .IsRequired()

@@ -1,0 +1,84 @@
+@model InventoryDetailViewModel
+@inject CurrentUserContext Cu
+@{
+    var title = Model.Measure switch { "available" => "Available", "reserved" => "Reserved", "onhand" => "On Hand", "mrb" => "MRB", _ => "On Order" };
+    ViewData["Title"] = $"{title} quantity";
+    var figure = Model.Measure switch { "available" => Model.Available, "reserved" => Model.Reserved, "mrb" => Model.Mrb, "onhand" => Model.StockTotal + Model.Reserved, _ => Model.OnOrder };
+    var canViewSales = Cu.HasModule(Modules.Orders) || Cu.HasModule(Modules.OrdersView) || Cu.HasModule(Modules.SOOverview) || Cu.HasModule(Modules.SOAdmin);
+    var canViewPurchase = Cu.HasModule(Modules.PurchaseOrders);
+    static string Day(DateTime d) => d.Year <= 1900 ? "" : d.ToString("d MMM yyyy");
+}
+<oms-title>
+    <div class="me-auto"><h1>@title quantity</h1><div class="text-muted small">How the figure in the Inventory Report was obtained, in the item's base unit</div></div>
+    <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="@(Url.Action("Index") + Model.Back)">Back to report</a></div>
+</oms-title>
+<div class="oms-card p-3 mb-3">
+    <div class="row g-2">
+        <div class="col-md-3"><div class="small text-muted">Item</div><div class="fw-semibold">@Model.ItemId</div><div class="small">@Model.ItemName</div></div>
+        <div class="col-md-2"><div class="small text-muted">Location</div><div>@(Model.LocationId == "" ? "All locations" : Model.LocationId)</div></div>
+        <div class="col-md text-md-end"><div class="small text-muted">@title</div><div class="fs-4 fw-bold">@figure.ToString("N0") @Model.BaseUom</div>
+            @if (Model.Measure == "onhand") { <div class="small text-muted">Available @Model.Available.ToString("N0") + Reserved @Model.Reserved.ToString("N0") + MRB @Model.Mrb.ToString("N0")</div> }
+        </div>
+    </div>
+</div>
+@if (Model.ShowStock)
+{
+    <h2 class="h6">@(Model.Measure switch { "mrb" => "MRB: stock in MRB locations", "onhand" => "Stock on the shelf, MRB included", _ => "Available: stock outside MRB locations" }) (tblQuantityRemaining)</h2>
+    <div class="oms-card oms-grid-scroll mb-3">
+    <table class="table table-hover table-sm mb-0 align-middle">
+        <thead><tr><th>Location</th><th>Bin</th><th>Lot No</th><th>Customer Lot Ref</th><th>Expiry Date</th><th>Last Updated</th><th>By</th><th class="text-end">Quantity</th></tr></thead>
+        <tbody>
+        @foreach (var s in Model.Stock)
+        {
+            <tr>
+                <td>@s.LocationId</td><td>@s.BinCode</td><td>@s.LotNo</td><td>@s.CustomerLotRef</td><td>@Day(s.ExpirationDate)</td>
+                <td>@s.UpdatedOn.ToLocalTime().ToString("d MMM yyyy HH:mm")</td><td>@s.UpdatedBy</td><td class="text-end">@s.Quantity.ToString("N0")</td>
+            </tr>
+        }
+        @if (Model.Stock.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-3">No stock.</td></tr> }
+        <tr class="fw-semibold"><td colspan="7">@(Model.Measure == "onhand" ? "In stock" : title) now</td><td class="text-end">@Model.StockTotal.ToString("N0")</td></tr>
+        </tbody>
+    </table>
+    </div>
+}
+@if (Model.ShowReserved)
+{
+    <h2 class="h6">Reserved: released sales orders not yet posted (tblQuantityReserved)</h2>
+    <div class="oms-card oms-grid-scroll mb-3">
+    <table class="table table-hover table-sm mb-0 align-middle">
+        <thead><tr><th>Sales Order</th><th>Line</th><th>Location</th><th>Bin</th><th>Lot No</th><th>Customer Lot Ref</th><th>Reserved On</th><th>By</th><th class="text-end">Quantity</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Reservations)
+        {
+            <tr>
+                <td class="fw-semibold">@if (canViewSales) { <a asp-controller="SalesOrders" asp-action="View" asp-route-id="@r.DocumentNo">@r.DocumentNo</a> } else { @r.DocumentNo }</td>
+                <td>@r.DocumentLineNo</td><td>@r.LocationId</td><td>@r.BinCode</td><td>@r.LotNo</td><td>@r.CustomerLotRef</td><td>@r.UpdatedOn.ToLocalTime().ToString("d MMM yyyy HH:mm")</td><td>@r.UpdatedBy</td><td class="text-end">@r.Quantity.ToString("N0")</td>
+            </tr>
+        }
+        @if (Model.Reservations.Count == 0) { <tr><td colspan="9" class="text-center text-muted py-3">Nothing is reserved.</td></tr> }
+        <tr class="fw-semibold"><td colspan="8">Reserved now</td><td class="text-end">@Model.Reserved.ToString("N0")</td></tr>
+        </tbody>
+    </table>
+    </div>
+}
+@if (Model.ShowOnOrder)
+{
+    <h2 class="h6">On order: lines of open purchase orders (tblPurchaseLine)</h2>
+    <div class="oms-card oms-grid-scroll mb-3">
+    <table class="table table-hover table-sm mb-0 align-middle">
+        <thead><tr><th>Purchase Order</th><th>Line</th><th>Location</th><th>Order Date</th><th>Expected Date</th><th>Supplier</th><th class="text-end">Qty</th><th>UOM</th><th class="text-end">Base Qty</th></tr></thead>
+        <tbody>
+        @foreach (var o in Model.Orders)
+        {
+            <tr>
+                <td class="fw-semibold">@if (canViewPurchase) { <a asp-controller="PurchaseOrders" asp-action="View" asp-route-id="@o.DocumentNo">@o.DocumentNo</a> } else { @o.DocumentNo }</td>
+                <td>@o.DocumentLineNo</td><td>@o.LocationId</td><td>@Day(o.OrderDate)</td><td>@Day(o.ExpectedDate)</td><td>@o.Supplier</td>
+                <td class="text-end">@o.Quantity.ToString("N0")</td><td>@o.UOM</td><td class="text-end">@o.BaseQuantity.ToString("N0")</td>
+            </tr>
+        }
+        @if (Model.Orders.Count == 0) { <tr><td colspan="9" class="text-center text-muted py-3">No open purchase orders.</td></tr> }
+        <tr class="fw-semibold"><td colspan="8">On order now</td><td class="text-end">@Model.OnOrder.ToString("N0")</td></tr>
+        </tbody>
+    </table>
+    </div>
+}

@@ -1,0 +1,55 @@
+@model InventoryReportViewModel
+@{ ViewData["Title"] = "Inventory Report"; }
+<oms-title>
+    <div class="me-auto"><h1>Inventory Report</h1><div class="text-muted small">@Model.Company.Name · stock as it is now and open purchase orders, in the item's base unit</div></div>
+</oms-title>
+<form method="get" class="oms-card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small mb-1" for="f-item">Item ID or name</label><input id="f-item" name="item" value="@Model.Item" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1" for="f-location">Location</label>
+            <select id="f-location" name="location" class="form-select form-select-sm">
+                <option value="">All locations</option>
+                @foreach (var l in Model.LocationOptions) { <option value="@l" selected="@(string.Equals(l, Model.Location, StringComparison.OrdinalIgnoreCase))">@l</option> }
+            </select></div>
+        <div class="col-md-auto"><button class="btn btn-sm btn-primary">Filter</button> <a class="btn btn-sm btn-link" asp-action="Index">Clear</a></div>
+    </div>
+    <partial name="_SortKeep" />
+</form>
+@if (TempData["Error"] is string err) { <div class="alert alert-danger py-2">@err</div> }
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="small text-muted">Available: <strong>@Model.TotalAvailable.ToString("N0")</strong> · Reserved: <strong>@Model.TotalReserved.ToString("N0")</strong> · MRB: <strong>@Model.TotalMrb.ToString("N0")</strong> · On hand: <strong>@((Model.TotalAvailable + Model.TotalReserved + Model.TotalMrb).ToString("N0"))</strong> · On order: <strong>@Model.TotalOnOrder.ToString("N0")</strong></div>
+    <a href="@Url.Action("Export")@Context.Request.QueryString" class="btn btn-sm btn-outline-success">Export to Excel</a>
+</div>
+<div class="oms-card oms-grid-scroll">
+<table class="table table-hover table-sm mb-0 align-middle">
+    @{ var sortBy = Model.Sort; }
+    <thead><tr>
+        <partial name="_SortHeader" model='new SortHeader("item", "Item ID", sortBy)' />
+        <th>Description</th>
+        <partial name="_SortHeader" model='new SortHeader("available", "Available", sortBy, "text-end", true)' />
+        <partial name="_SortHeader" model='new SortHeader("reserved", "Reserved", sortBy, "text-end", true)' />
+        <partial name="_SortHeader" model='new SortHeader("mrb", "MRB", sortBy, "text-end", true)' />
+        <partial name="_SortHeader" model='new SortHeader("onhand", "On Hand", sortBy, "text-end", true)' />
+        <partial name="_SortHeader" model='new SortHeader("onorder", "On Order", sortBy, "text-end", true)' />
+        <th>Base UOM</th>
+    </tr></thead>
+    <tbody>
+    @foreach (var r in Model.Items)
+    {
+        var info = Model.ItemInfo.GetValueOrDefault(r.ItemId);
+        <tr>
+            <td class="fw-semibold">@r.ItemId</td>
+            <td>@info.Name</td>
+            <td class="text-end">@if (r.Available == 0) { <text>0</text> } else { <a asp-action="Details" asp-route-measure="available" asp-route-itemId="@r.ItemId" asp-route-location="@Model.Location" asp-route-back="@Context.Request.QueryString.Value" title="How this figure was obtained">@r.Available.ToString("N0")</a> }</td>
+            <td class="text-end">@if (r.Reserved == 0) { <text>0</text> } else { <a asp-action="Details" asp-route-measure="reserved" asp-route-itemId="@r.ItemId" asp-route-location="@Model.Location" asp-route-back="@Context.Request.QueryString.Value" title="How this figure was obtained">@r.Reserved.ToString("N0")</a> }</td>
+            <td class="text-end">@if (r.Mrb == 0) { <text>0</text> } else { <a asp-action="Details" asp-route-measure="mrb" asp-route-itemId="@r.ItemId" asp-route-location="@Model.Location" asp-route-back="@Context.Request.QueryString.Value" title="How this figure was obtained">@r.Mrb.ToString("N0")</a> }</td>
+            <td class="text-end fw-semibold">@if (r.OnHand == 0) { <text>0</text> } else { <a asp-action="Details" asp-route-measure="onhand" asp-route-itemId="@r.ItemId" asp-route-location="@Model.Location" asp-route-back="@Context.Request.QueryString.Value" title="How this figure was obtained">@r.OnHand.ToString("N0")</a> }</td>
+            <td class="text-end">@if (r.OnOrder == 0) { <text>0</text> } else { <a asp-action="Details" asp-route-measure="onorder" asp-route-itemId="@r.ItemId" asp-route-location="@Model.Location" asp-route-back="@Context.Request.QueryString.Value" title="How this figure was obtained">@r.OnOrder.ToString("N0")</a> }</td>
+            <td>@info.Uom</td>
+        </tr>
+    }
+    @if (!Model.Items.Any()) { <tr><td colspan="8" class="text-center text-muted py-4">No stock found.</td></tr> }
+    </tbody>
+</table>
+</div>
+<partial name="_Pager" model="Model.Pager" />

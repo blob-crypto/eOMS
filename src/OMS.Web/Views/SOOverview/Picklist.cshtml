@@ -22,7 +22,7 @@
     <div class="small text-muted mb-3">Everything to pick for the orders below, one row per item, location, bin, lot and customer lot ref. Quantities are in each item&rsquo;s base unit.</div>
     <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
-            <thead><tr><th>Location</th><th>Bin</th><th>Item ID</th><th>Item name</th><th>Lot No</th><th>Expiry</th><th>Customer lot ref</th><th class="text-end">Pick qty</th><th>UOM</th><th>Orders (qty)</th></tr></thead>
+            <thead><tr><th>Location</th><th>Bin</th><th>Item ID</th><th>Description</th><th>Lot No</th><th>Expiry</th><th>Customer lot ref</th><th class="text-end">Pick qty</th><th>UOM</th><th>Orders (qty)</th></tr></thead>
             <tbody>
             @foreach (var t in Model.List.Totals())
             {

@@ -64,7 +64,7 @@ public class SalesReportController(AppDbContext db, CurrentUserContext cu) : Oms
             new("Order Date", r => r.OrderDate, "d mmm yyyy"), new("Document No", r => r.DocumentNo), new("Status", r => r.Status),
             new("Web Store", r => r.WebStoreId), new("Portal", r => r.Portal ?? ""), new("External Document No", r => r.ExternalDocumentNo ?? ""),
             new("MarketPlace Order ID", r => r.MarketPlaceOrderId), new("Customer", r => r.Customer ?? ""), new("Country", r => r.Country ?? ""),
-            new("Local/Export", r => r.LocalExport), new("Line", r => r.LineNo), new("Item ID", r => r.ItemId), new("Item Name", r => r.ItemName ?? ""),
+            new("Local/Export", r => r.LocalExport), new("Line", r => r.LineNo), new("Item ID", r => r.ItemId), new("Description", r => r.ItemName ?? ""),
             new("Quantity", r => r.Quantity, "#,##0"), new("UOM", r => r.UOM ?? ""), new("Base Qty", r => r.BaseQuantity, "#,##0"),
             new("Base UOM", r => r.BaseUOM ?? ""), new($"Unit Price ({cur})", r => r.UnitPrice, "#,##0.00"), new($"Amount ({cur})", r => r.TotalPrice, "#,##0.00")
         ];

@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<ShipTo> ShipTos => Set<ShipTo>();
     public DbSet<CompanyStore> CompanyStores => Set<CompanyStore>();
     public DbSet<CompanyWebStore> CompanyWebStores => Set<CompanyWebStore>();
+    public DbSet<BrandInfo> Brands => Set<BrandInfo>();
     public DbSet<RemainingQuantity> RemainingQuantities => Set<RemainingQuantity>();
     public DbSet<ReservedQuantity> ReservedQuantities => Set<ReservedQuantity>();
     public DbSet<IssuedQuantity> IssuedQuantities => Set<IssuedQuantity>();
@@ -52,6 +53,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<ShipTo>().ToTable("tblCompanyShipTo");
         b.Entity<CompanyStore>().ToTable("tblCompanyStore").HasKey(s => s.StoreId);
         b.Entity<CompanyWebStore>().ToTable("tblCompanyWebStore").HasKey(s => s.WebStoreId);
+        b.Entity<BrandInfo>().ToTable("tblBrand").HasKey(x => new { x.CompanyId, x.Brand });
         // The user's own table; HostURL is nchar(10) there.
         b.Entity<RemainingQuantity>().ToTable("tblQuantityRemaining").HasKey(x => new { x.CompanyId, x.ItemId, x.LocationId, x.BinCode, x.LotNo, x.CustomerLotRef });
         b.Entity<ReservedQuantity>().ToTable("tblQuantityReserved").HasKey(x => x.ReservedId);
@@ -169,6 +171,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             new Module { ModuleId = "SHT001", ModuleGroup = "Setup", Name = "Ship-To", IsAvailable = true },
             new Module { ModuleId = "STR001", ModuleGroup = "Setup", Name = "Stores", IsAvailable = true },
             new Module { ModuleId = "WST001", ModuleGroup = "Setup", Name = "Web Stores", IsAvailable = true },
+            new Module { ModuleId = "BRD001", ModuleGroup = "Setup", Name = "Brands", IsAvailable = true },
             new Module { ModuleId = "ADJ001", ModuleGroup = "Warehouse", Name = "Inventory Adjustments", IsAvailable = true },
             new Module { ModuleId = "TRF001", ModuleGroup = "Warehouse", Name = "Inventory Transfers", IsAvailable = true },
             new Module { ModuleId = "ROL001", ModuleGroup = "Admin", Name = "Roles", IsAvailable = true },
@@ -182,6 +185,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             new Module { ModuleId = "RPT001", ModuleGroup = "Reports", Name = "Item Ledger", IsAvailable = true },
             new Module { ModuleId = "RPT002", ModuleGroup = "Reports", Name = "Item Ledger Inventory", IsAvailable = true },
             new Module { ModuleId = "RPT003", ModuleGroup = "Reports", Name = "Sales Report", IsAvailable = true },
+            new Module { ModuleId = "RPT004", ModuleGroup = "Reports", Name = "Inventory Report", IsAvailable = true },
             new Module { ModuleId = "SOA001", ModuleGroup = "Outgoing", Name = "SO Admin", IsAvailable = true });
 
         ApplyColumnDefaults(b);
@@ -190,6 +194,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         // Exception to the default-true rule for bits: a new bin is inactive until switched on.
         var activeBin = b.Entity<LocationBin>().Property(x => x.IsActiveBin).Metadata;
         activeBin.SetDefaultValue(false); activeBin.ValueGenerated = ValueGenerated.Never;
+        // Likewise an item is not over-sized unless marked (also for rows that exist when the column is added).
+        var overSized = b.Entity<Item>().Property(x => x.IsOverSized).Metadata;
+        overSized.SetDefaultValue(false); overSized.ValueGenerated = ValueGenerated.Never;
         // No expiry is stored as 1900-01-01, matching the hand-made table's default.
         b.Entity<RemainingQuantity>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
         // Part of the key (so ApplyColumnDefaults skips it), but rows inserted outside the app still get ''.
@@ -208,6 +215,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             b.Entity<PurchaseHeaderDraft>().Property<DateTime>(date).HasDefaultValueSql("'01-Jan-1900'");
         }
         b.Entity<PurchaseLine>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
+        b.Entity<SalesLineDraft>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
         var adHocPurchase = new[] { b.Entity<PurchaseHeader>().Property(x => x.IsAdHoc).Metadata, b.Entity<PurchaseHeaderDraft>().Property(x => x.IsAdHoc).Metadata };
         foreach (var flag in adHocPurchase) { flag.SetDefaultValue(false); flag.ValueGenerated = ValueGenerated.Never; }
     }

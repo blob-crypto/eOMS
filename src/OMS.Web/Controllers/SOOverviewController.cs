@@ -238,7 +238,7 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
             {
                 var item = items.GetValueOrDefault(g.Key);
                 var first = g.OrderBy(l => l.DocumentLineNo).First();
-                return new SOScanViewModel.ScanItem(item?.ItemId ?? g.Key, item?.Name ?? first.ItemName ?? "", item?.Barcode ?? "",
+                return new SOScanViewModel.ScanItem(item?.ItemId ?? g.Key, (item != null ? item.Description : first.ItemName) ?? "", item?.Barcode ?? "",
                     first.BaseUOM ?? item?.UOM ?? "", g.Sum(l => l.BaseQuantity));
             })
             .OrderBy(x => order.Lines.Where(l => string.Equals(l.ItemId, x.ItemId, StringComparison.OrdinalIgnoreCase)).Min(l => l.DocumentLineNo))

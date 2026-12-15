@@ -162,3 +162,31 @@ public class WebStoreEditViewModel
         public string? Portal { get; set; }
     }
 }
+
+public class BrandIndexViewModel
+{
+    /// <summary>Current grid sort (?sort=&dir=).</summary>
+    public SortState Sort { get; set; } = null!;
+    public record Row(string Brand, int Items);
+    public Company Company { get; set; } = null!;
+    public List<Row> Items { get; set; } = new();
+    public string? Q { get; set; }
+    public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
+    public string? Message { get; set; }
+    public bool IsError { get; set; }
+}
+
+public class BrandEditViewModel
+{
+    public bool Creating { get; set; }
+    public InputModel Input { get; set; } = new();
+    /// <summary>The brand as it was when the page opened (the key; posted back so a rename knows what to change).</summary>
+    public string? OriginalBrand { get; set; }
+    [BindNever, ValidateNever] public Company Company { get; set; } = null!;
+    [BindNever, ValidateNever] public int ItemCount { get; set; }
+
+    public class InputModel
+    {
+        [MaxLength(50), Display(Name = "Brand")] public string Brand { get; set; } = "";
+    }
+}

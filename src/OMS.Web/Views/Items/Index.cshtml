@@ -29,12 +29,11 @@
     <thead><tr>
         <th></th>
         <partial name="_SortHeader" model='new SortHeader("itemid", "Item ID", sortBy)' />
-        <partial name="_SortHeader" model='new SortHeader("name", "Name", sortBy)' />
-        <partial name="_SortHeader" model='new SortHeader("description1", "Description 1", sortBy)' />
-        <partial name="_SortHeader" model='new SortHeader("description2", "Description 2", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("description", "Description", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("category", "Category", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("available", "Available qty", sortBy, "text-end", true)' />
         <partial name="_SortHeader" model='new SortHeader("expiry", "Expiry", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("oversized", "Over-sized", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("status", "Status", sortBy)' />
         <th></th>
     </tr></thead>
@@ -44,19 +43,18 @@
         <tr>
             <td>@if (i.HasImage) { <img class="item-thumb" loading="lazy" alt="" src="@Url.Action("Image", new { id = i.ItemId, v = i.UpdatedOn.Ticks })" /> } else { <div class="item-thumb"></div> }</td>
             <td class="fw-semibold">@i.ItemId</td>
-            <td>@i.Name@if (!string.IsNullOrEmpty(i.Brand)) { <div class="text-muted small">@i.Brand</div> }</td>
-            <td class="item-desc">@i.Description1</td>
-            <td class="item-desc">@i.Description2</td>
+            <td class="item-desc">@i.Description@if (!string.IsNullOrEmpty(i.Brand)) { <div class="text-muted small">@i.Brand</div> }</td>
             <td>@i.Category</td>
             <td class="text-end fw-semibold">@i.Available.ToString("N0")</td>
             <td>@if (i.IsExpiry) { <span class="badge text-bg-warning">Expires</span> } else { <span class="text-muted">-</span> }</td>
+            <td>@if (i.IsOverSized) { <span class="badge text-bg-info">Over-sized</span> } else { <span class="text-muted">-</span> }</td>
             <td>@if (i.IsActive) { <span class="badge text-bg-success">Active</span> } else { <span class="badge text-bg-secondary">Inactive</span> }</td>
             <td class="text-end text-nowrap">
                 <a asp-action="Edit" asp-route-id="@i.ItemId" class="btn btn-sm btn-outline-primary">Edit</a>
             </td>
         </tr>
     }
-    @if (!Model.Items.Any()) { <tr><td colspan="10" class="text-center text-muted py-4">No items found.</td></tr> }
+    @if (!Model.Items.Any()) { <tr><td colspan="11" class="text-center text-muted py-4">No items found.</td></tr> }
     </tbody>
 </table>
 </div>

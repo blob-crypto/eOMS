@@ -120,7 +120,7 @@ public class OrderEditViewModel
     [BindNever, ValidateNever] public List<string> Countries { get; set; } = new();
     public record UomOption(string Uom, int Factor);
     /// <summary>Active items of the current company with their available quantity (for the picker).</summary>
-    public record ItemOption(string Id, string Name, string Uom, decimal Price, int Available, List<UomOption> Uoms, decimal WeightKg, decimal ShipWeightKg, List<string> LotRefs);
+    public record ItemOption(string Id, string Name, string Uom, decimal Price, int Available, List<UomOption> Uoms, decimal WeightKg, decimal ShipWeightKg, List<string> LotRefs, List<string> Expiries);
     /// <summary>True on draft sales orders: each line has an optional Customer lot ref dropdown.</summary>
     [BindNever, ValidateNever] public bool PickLotRef { get; set; }
     [BindNever, ValidateNever] public List<ItemOption> ItemOptions { get; set; } = new();
@@ -159,5 +159,5 @@ public class OrderEditViewModel
         [MaxLength(50), Display(Name = "Carrier name")] public string? CarrierName { get; set; }
         [MaxLength(50), Display(Name = "Package tracking no")] public string? PackageTrackingNo { get; set; }
     }
-    public class LineInput { public string? ItemId { get; set; } public string? UOM { get; set; } public int? Quantity { get; set; } public decimal? UnitPrice { get; set; } /* posted by the draft form only */ public string? CustomerLotRef { get; set; } /* the saved line this row came from; empty for a new row */ public int? SourceLineNo { get; set; } }
+    public class LineInput { public string? ItemId { get; set; } public string? UOM { get; set; } public int? Quantity { get; set; } public decimal? UnitPrice { get; set; } /* posted by the draft form only */ public string? CustomerLotRef { get; set; } /* the expiration date (yyyy-MM-dd) chosen for the draft line; empty = none */ public string? ExpirationDate { get; set; } /* the saved line this row came from; empty for a new row */ public int? SourceLineNo { get; set; } }
 }

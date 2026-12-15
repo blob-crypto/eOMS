@@ -1,0 +1,33 @@
+@model BrandEditViewModel
+@{ ViewData["Title"] = Model.Creating ? "New brand" : "Edit brand"; }
+<oms-title>
+    <div class="me-auto"><h1>@ViewData["Title"]</h1><div class="text-muted small">@Model.Company.Name</div></div>
+</oms-title>
+<form method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <partial name="_RequiredNote" />
+    <input type="hidden" asp-for="Creating" />
+    <input type="hidden" asp-for="OriginalBrand" />
+    <div class="oms-card p-4 mb-3" style="max-width:720px">
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label asp-for="Input.Brand" class="form-label oms-req"></label>
+                <input asp-for="Input.Brand" class="form-control" maxlength="50" />
+                <span asp-validation-for="Input.Brand" class="text-danger small"></span>
+                @if (!Model.Creating && Model.ItemCount > 0) { <div class="form-text">Renaming also changes the brand on its @Model.ItemCount.ToString("N0") item(s).</div> }
+            </div>
+        </div>
+    </div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">Save</button><a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        @if (!Model.Creating)
+        {
+            if (Model.ItemCount > 0) { <button type="button" class="btn btn-outline-danger ms-auto" disabled title="Used by @Model.ItemCount item(s)">Delete</button> }
+            else { <button type="submit" form="delete-form" class="btn btn-outline-danger ms-auto">Delete</button> }
+        }
+    </div>
+</form>
+@if (!Model.Creating)
+{
+    <form id="delete-form" method="post" asp-action="Delete" asp-route-id="@Model.OriginalBrand" data-confirm="Permanently delete brand '@Model.OriginalBrand'? This cannot be undone."></form>
+}
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

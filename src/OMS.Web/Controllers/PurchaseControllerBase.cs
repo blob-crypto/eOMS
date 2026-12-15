@@ -53,8 +53,8 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
         var conversions = (await Db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == cid).OrderBy(u => u.Factor).ToListAsync()).ToLookup(u => u.ItemId);
         // Only this company's own (active) items can be picked.
         vm.ItemOptions = (await Db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.IsActive).OrderBy(i => i.ItemId)
-            .Select(i => new { i.ItemId, i.Name, i.UOM }).ToListAsync())
-            .Select(i => new ItemOption(i.ItemId, i.Name, i.UOM, stock.GetValueOrDefault(i.ItemId),
+            .Select(i => new { i.ItemId, i.Description, i.UOM }).ToListAsync())
+            .Select(i => new ItemOption(i.ItemId, ItemText.Snapshot(i.Description), i.UOM, stock.GetValueOrDefault(i.ItemId),
                 conversions[i.ItemId].Select(u => new UomOption(u.UOM, u.Factor)).Prepend(new UomOption(i.UOM, 1)).ToList())).ToList();
     }
 

@@ -30,23 +30,23 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         (vm.Message, vm.IsError) = TakeFlash();
         var cid = vm.Company.CompanyId;
         var sorts = new SortMap<Item>("itemid", false)
-            .Add("itemid", i => i.ItemId).Add("name", i => i.Name).Add("description1", i => i.Description1).Add("description2", i => i.Description2)
+            .Add("itemid", i => i.ItemId).Add("description", i => i.Description)
             .Add("category", i => i.Category)
             .Add("available", i => db.RemainingQuantities.Where(r => r.CompanyId == i.CompanyId && r.ItemId == i.ItemId).Sum(r => (int?)r.Quantity) ?? 0)
-            .Add("expiry", i => i.IsExpiry).Add("status", i => i.IsActive)
+            .Add("expiry", i => i.IsExpiry).Add("oversized", i => i.IsOverSized).Add("status", i => i.IsActive)
             .TieBreak(i => i.ItemId);
         vm.Sort = sorts.Resolve(sort, dir);
         var query = db.Items.AsNoTracking().Where(i => i.CompanyId == cid);
         vm.Categories = await query.Where(i => i.Category != "").Select(i => i.Category!).Distinct().OrderBy(c => c).ToListAsync();
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(i => i.ItemId.Contains(q) || i.Name.Contains(q) || i.Barcode!.Contains(q) || i.Brand!.Contains(q));
+            query = query.Where(i => i.ItemId.Contains(q) || i.Description!.Contains(q) || i.Barcode!.Contains(q) || i.Brand!.Contains(q));
         if (!string.IsNullOrEmpty(category)) query = query.Where(i => i.Category == category);
         if (status == "active") query = query.Where(i => i.IsActive);
         if (status == "inactive") query = query.Where(i => !i.IsActive);
 
         (vm.Items, vm.Pager) = await sorts.Apply(query, vm.Sort)
-            .Select(i => new ItemIndexViewModel.Row(i.ItemId, i.Name, i.Brand, i.Category, i.Description1, i.Description2, i.IsExpiry,
-                i.IsActive, i.ImagePath != null && i.ImagePath != "", i.UpdatedOn)).ToPagedAsync(pageNo, pageSize);
+            .Select(i => new ItemIndexViewModel.Row(i.ItemId, i.Brand, i.Category, i.Description, i.IsExpiry,
+                i.IsActive, i.ImagePath != null && i.ImagePath != "", i.UpdatedOn, 0, i.IsOverSized)).ToPagedAsync(pageNo, pageSize);
 
         // Available quantity per item: stock of this company (all locations, bins and lots).
         var ids = vm.Items.Select(i => i.ItemId).ToList();
@@ -75,9 +75,9 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
     {
         await cu.LoadAsync();
         vm.Company = cu.CurrentCompany!;
-        vm.Categories = await db.Items.AsNoTracking().Where(i => i.CompanyId == vm.Company.CompanyId && i.Category != "")
-            .Select(i => i.Category!).Distinct().OrderBy(c => c).ToListAsync();
+        vm.Categories = await db.CompanyStores.AsNoTracking().Where(s => s.CompanyId == vm.Company.CompanyId).OrderBy(s => s.StoreId).Select(s => s.StoreId).ToListAsync();
         vm.Uoms = await db.Uoms.AsNoTracking().Where(u => u.IsActive).OrderBy(u => u.UOM).Select(u => u.UOM).ToListAsync();
+        vm.Brands = await db.Brands.AsNoTracking().Where(b => b.CompanyId == vm.Company.CompanyId).OrderBy(b => b.Brand).Select(b => b.Brand).ToListAsync();
         vm.Countries = await db.Countries.AsNoTracking().OrderBy(c => c.Country).ToListAsync();
         // Primary bin choices: bins (active or not) of the locations of the company's stores, never an MRB location.
         var cid = vm.Company.CompanyId;
@@ -99,12 +99,14 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         var it = i.Item;
         vm.Input = new ItemEditViewModel.InputModel
         {
-            ItemId = it.ItemId, Name = it.Name, Description1 = it.Description1, Description2 = it.Description2, HSCode = it.HSCode, CountryOfOrigin = it.CountryOfOrigin, Barcode = it.Barcode, Category = it.Category,
+            ItemId = it.ItemId, Description = it.Description, HSCode = it.HSCode, CountryOfOrigin = it.CountryOfOrigin, Barcode = it.Barcode, Category = it.Category,
             Brand = it.Brand, UOM = it.UOM, RSP = it.RSP, WeightKg = it.WeightKg, ShipmentWeightKg = it.ShipmentWeightKg,
-            LengthCm = it.LengthCm, WidthCm = it.WidthCm, HeightCm = it.HeightCm, IsExpiry = it.IsExpiry, IsActive = it.IsActive,
+            LengthCm = it.LengthCm, WidthCm = it.WidthCm, HeightCm = it.HeightCm, IsExpiry = it.IsExpiry, IsOverSized = it.IsOverSized, IsActive = it.IsActive,
             PrimaryBinCode = it.PrimaryBinCode
         };
         vm.SavedBin = it.PrimaryBinCode ?? "";
+        vm.SavedBrand = it.Brand ?? "";
+        vm.SavedCategory = it.Category ?? "";
         vm.Conversions = await db.ItemUoms.AsNoTracking().Where(c => c.CompanyId == vm.Company.CompanyId && c.ItemId == id).OrderBy(c => c.Factor).ThenBy(c => c.UOM)
             .Select(c => new ConvRow { UOM = c.UOM, Factor = c.Factor }).ToListAsync();
         vm.Uoms = vm.Uoms.Union(vm.Conversions.Select(c => c.UOM!)).Union(new[] { it.UOM }).OrderBy(u => u).ToList();
@@ -150,6 +152,28 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
                 ?? (!vm.Creating && vm.SavedBin.Equals(input.PrimaryBinCode, StringComparison.OrdinalIgnoreCase) ? vm.SavedBin : null);
             if (bin == null) ModelState.AddModelError("Input.PrimaryBinCode", "Choose a bin from the list.");
             else input.PrimaryBinCode = bin;
+        }
+
+        // Category: empty, one of the company's Store IDs (tblCompanyStore), or left as it already was.
+        vm.SavedCategory = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.ItemId == itemId).Select(i => i.Category).FirstOrDefaultAsync() ?? "";
+        input.Category = (input.Category ?? "").Trim();
+        if (input.Category.Length > 0)
+        {
+            var cat = vm.Categories.FirstOrDefault(c => c.Equals(input.Category, StringComparison.OrdinalIgnoreCase))
+                ?? (!vm.Creating && vm.SavedCategory.Equals(input.Category, StringComparison.OrdinalIgnoreCase) ? vm.SavedCategory : null);
+            if (cat == null) ModelState.AddModelError("Input.Category", "Choose a category from the list.");
+            else input.Category = cat;
+        }
+
+        // Brand: empty, one of the company's brands (tblBrand), or left as it already was.
+        vm.SavedBrand = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.ItemId == itemId).Select(i => i.Brand).FirstOrDefaultAsync() ?? "";
+        input.Brand = (input.Brand ?? "").Trim();
+        if (input.Brand.Length > 0)
+        {
+            var brand = vm.Brands.FirstOrDefault(b => b.Equals(input.Brand, StringComparison.OrdinalIgnoreCase))
+                ?? (!vm.Creating && vm.SavedBrand.Equals(input.Brand, StringComparison.OrdinalIgnoreCase) ? vm.SavedBrand : null);
+            if (brand == null) ModelState.AddModelError("Input.Brand", "Choose a brand from the list.");
+            else input.Brand = brand;
         }
 
         // Per-item conversions: blank rows are ignored; each unit once, never the base unit, factor > 0.
@@ -207,9 +231,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
             item = new Item { CompanyId = cid, ItemId = itemId };
             db.Items.Add(item);
         }
-        item!.Name = input.Name.Trim();
-        item.Description1 = input.Description1?.Trim();
-        item.Description2 = input.Description2?.Trim();
+        item!.Description = input.Description?.Trim();
         item.HSCode = input.HSCode?.Trim();
         item.CountryOfOrigin = input.CountryOfOrigin;
         item.Barcode = input.Barcode;
@@ -220,6 +242,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         item.RSP = input.RSP;
         item.WeightKg = input.WeightKg; item.ShipmentWeightKg = input.ShipmentWeightKg; item.LengthCm = input.LengthCm; item.WidthCm = input.WidthCm; item.HeightCm = input.HeightCm;
         item.IsExpiry = input.IsExpiry;
+        item.IsOverSized = input.IsOverSized;
         item.IsActive = input.IsActive;
         // Replace the item's conversion set: update changed factors, add new units, remove dropped ones.
         var now = DateTime.UtcNow;
@@ -282,12 +305,10 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
     static readonly (string Key, string Header, string Note, string[] Aliases)[] Cols =
     [
         ("ItemId", "Item ID", "Required. Letters, numbers, dot, dash or underscore, max 50. Must not already exist in this company.", ["itemid", "sku", "itemidsku"]),
-        ("Name", "Name", "Required. Max 200 characters.", ["name", "itemname"]),
+        ("Description", "Description", "Required. Max 1000 characters.", ["description", "description1", "name", "itemname"]),
         ("Barcode", "Barcode", "Required. Max 50. Must be unique within the company (also inside this file).", ["barcode"]),
-        ("Description1", "Description 1", "Optional. Max 1000 characters.", ["description1"]),
-        ("Description2", "Description 2", "Optional. Max 1000 characters.", ["description2"]),
-        ("Category", "Category", "Optional. Max 100 characters.", ["category"]),
-        ("Brand", "Brand", "Optional. Max 100 characters.", ["brand"]),
+        ("Category", "Category", "Optional. Max 50 characters; must be a Store ID of this company (Setup > Stores).", ["category"]),
+        ("Brand", "Brand", "Optional. Max 50 characters; must be one of the brands under Setup > Brands.", ["brand"]),
         ("UOM", "Base UOM", "Optional. An active unit of measure code (see Setup > Units of measure). Blank = PCS.", ["baseuom", "uom"]),
         ("RSP", "RSP", "Optional number, 0 or more (rounded to 2 decimals). Blank = 0.", ["rsp"]),
         ("WeightKg", "Weight (kg)", "Optional number, 0 or more. Blank = 0.", ["weightkg", "weight"]),
@@ -298,6 +319,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         ("HSCode", "HS Code", "Optional. Customs tariff code, max 20 characters.", ["hscode"]),
         ("CountryOfOrigin", "Country of Origin", "Optional. 2-letter country code from the country list, for example SG (a country name also works).", ["countryoforigin", "origin", "countrycode"]),
         ("IsExpiry", "Item Can Expire", "Optional. Yes or No. Blank = No.", ["itemcanexpire", "isexpiry", "expiry", "canexpire"]),
+        ("IsOverSized", "Over-sized", "Optional. Yes or No. Blank = No.", ["oversized", "isoversized", "overs-ized"]),
         ("IsActive", "Active", "Optional. Yes or No. Blank = Yes.", ["active", "isactive"]),
     ];
 
@@ -347,8 +369,8 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
                 var col = Cols.FirstOrDefault(x => x.Aliases.Contains(h));
                 if (col.Key != null && !map.ContainsKey(col.Key)) map[col.Key] = c;
             }
-            var missing = new[] { "ItemId", "Name", "Barcode" }.Where(k => !map.ContainsKey(k)).ToList();
-            if (missing.Count > 0) { vm.FileError = "The first row must contain the headers 'Item ID', 'Name' and 'Barcode' (other columns are optional). Use the template."; return Review(); }
+            var missing = new[] { "ItemId", "Description", "Barcode" }.Where(k => !map.ContainsKey(k)).ToList();
+            if (missing.Count > 0) { vm.FileError = "The first row must contain the headers 'Item ID', 'Description' and 'Barcode' (other columns are optional). Use the template."; return Review(); }
             var lastRow = ws.LastRowUsed()?.RowNumber() ?? 1;
             for (var r = 2; r <= lastRow; r++)
             {
@@ -387,6 +409,8 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         var existingIds = (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid).Select(i => i.ItemId).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var existingBarcodes = (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.Barcode != "").Select(i => i.Barcode!).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var uoms = (await db.Uoms.AsNoTracking().Where(u => u.IsActive).Select(u => u.UOM).ToListAsync()).ToHashSet();
+        var stores = (await db.CompanyStores.AsNoTracking().Where(s => s.CompanyId == cid).Select(s => s.StoreId).ToListAsync()).ToDictionary(s => s, StringComparer.OrdinalIgnoreCase);
+        var brands = (await db.Brands.AsNoTracking().Where(b => b.CompanyId == cid).Select(b => b.Brand).ToListAsync()).ToDictionary(b => b, StringComparer.OrdinalIgnoreCase);
         var countries = await db.Countries.AsNoTracking().ToListAsync();
         var seenIds = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var seenBarcodes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -396,7 +420,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
             var errs = new List<string>();
             string F(string k) => r.F.TryGetValue(k, out var v) ? v.Trim() : "";
             var id = F("ItemId").ToUpperInvariant();
-            var name = F("Name"); var barcode = F("Barcode");
+            var description = F("Description"); var barcode = F("Barcode");
             if (id.Length == 0) errs.Add("Item ID is missing.");
             else if (!IdRx.IsMatch(id)) errs.Add("Item ID may only use letters, numbers, dot, dash or underscore (max 50).");
             else
@@ -405,7 +429,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
                 if (seenIds.TryGetValue(id, out var firstId)) errs.Add($"Item ID repeats row {firstId} of the file.");
                 else seenIds[id] = r.Row;
             }
-            if (name.Length == 0) errs.Add("Name is missing."); else if (name.Length > 200) errs.Add("Name is longer than 200 characters.");
+            if (description.Length == 0) errs.Add("Description is missing."); else if (description.Length > 1000) errs.Add("Description is longer than 1000 characters.");
             if (barcode.Length == 0) errs.Add("Barcode is missing.");
             else if (barcode.Length > 50) errs.Add("Barcode is longer than 50 characters.");
             else
@@ -415,8 +439,21 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
                 else seenBarcodes[barcode] = r.Row;
             }
             void Max(string k, string label, int max) { if (F(k).Length > max) errs.Add($"{label} is longer than {max} characters."); }
-            Max("Description1", "Description 1", 1000); Max("Description2", "Description 2", 1000);
-            Max("Category", "Category", 100); Max("Brand", "Brand", 100); Max("HSCode", "HS Code", 20);
+            Max("Description", "Description", 1000);
+            Max("Category", "Category", 50); Max("Brand", "Brand", 50); Max("HSCode", "HS Code", 20);
+
+            var categoryName = F("Category");
+            if (categoryName.Length > 0)
+            {
+                if (stores.TryGetValue(categoryName, out var knownStore)) categoryName = knownStore;
+                else errs.Add($"Category '{categoryName}' is not a Store ID of this company (Setup > Stores).");
+            }
+            var brandName = F("Brand");
+            if (brandName.Length > 0)
+            {
+                if (brands.TryGetValue(brandName, out var known)) brandName = known;
+                else errs.Add($"Brand '{brandName}' is not one of this company's brands (Setup > Brands).");
+            }
 
             var uom = F("UOM").ToUpperInvariant(); if (uom.Length == 0) uom = "PCS";
             if (!uoms.Contains(uom)) errs.Add($"Base UOM '{uom}' is not an active unit of measure.");
@@ -449,17 +486,18 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
                 }
             }
             var expiry = YesNo("IsExpiry", "Item Can Expire", false);
+            var overSized = YesNo("IsOverSized", "Over-sized", false);
             var active = YesNo("IsActive", "Active", true);
 
             var item = errs.Count > 0 ? null : new Item
             {
-                CompanyId = cid, ItemId = id, Name = name, Barcode = barcode, Description1 = F("Description1"), Description2 = F("Description2"),
-                Category = F("Category"), Brand = F("Brand"), UOM = uom, RSP = rsp, WeightKg = wt, ShipmentWeightKg = swt,
+                CompanyId = cid, ItemId = id, Barcode = barcode, Description = description,
+                Category = categoryName, Brand = brandName, UOM = uom, RSP = rsp, WeightKg = wt, ShipmentWeightKg = swt,
                 LengthCm = len, WidthCm = wid, HeightCm = hgt, HSCode = F("HSCode"), CountryOfOrigin = coCode,
-                IsExpiry = expiry, IsActive = active, UpdatedOn = DateTime.UtcNow, UpdatedBy = cu.User?.Id
+                IsExpiry = expiry, IsOverSized = overSized, IsActive = active, UpdatedOn = DateTime.UtcNow, UpdatedBy = cu.User?.Id
             };
-            var show = new Dictionary<string, string> { ["ItemId"] = id, ["Name"] = name, ["Barcode"] = barcode, ["Category"] = F("Category"),
-                ["Brand"] = F("Brand"), ["UOM"] = uom, ["RSP"] = rsp.ToString("N2"), ["Expiry"] = expiry ? "Yes" : "No", ["Active"] = active ? "Yes" : "No" };
+            var show = new Dictionary<string, string> { ["ItemId"] = id, ["Description"] = description, ["Barcode"] = barcode, ["Category"] = categoryName,
+                ["Brand"] = brandName, ["UOM"] = uom, ["RSP"] = rsp.ToString("N2"), ["Expiry"] = expiry ? "Yes" : "No", ["OverSized"] = overSized ? "Yes" : "No", ["Active"] = active ? "Yes" : "No" };
             result.Add(new Line(r.Row, show, item, errs));
         }
         return result;

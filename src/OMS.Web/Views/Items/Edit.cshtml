@@ -17,12 +17,18 @@
                         @if (Model.Creating) { <input asp-for="Input.ItemId" class="form-control text-uppercase" maxlength="50" /> } else { <input asp-for="Input.ItemId" class="form-control" readonly /> }
                         <span asp-validation-for="Input.ItemId" class="text-danger small"></span>
                     </div>
-                    <div class="col-md-8"><label asp-for="Input.Name" class="form-label oms-req"></label><input asp-for="Input.Name" class="form-control" /><span asp-validation-for="Input.Name" class="text-danger small"></span></div>
-                    <div class="col-12"><label asp-for="Input.Description1" class="form-label"></label><textarea asp-for="Input.Description1" class="form-control" rows="2"></textarea></div>
-                    <div class="col-12"><label asp-for="Input.Description2" class="form-label"></label><textarea asp-for="Input.Description2" class="form-control" rows="2"></textarea></div>
+                    <div class="col-md-8"><label asp-for="Input.Description" class="form-label oms-req"></label><textarea asp-for="Input.Description" class="form-control" rows="2"></textarea><span asp-validation-for="Input.Description" class="text-danger small"></span></div>
                     <div class="col-md-3"><label asp-for="Input.Barcode" class="form-label oms-req"></label><input asp-for="Input.Barcode" class="form-control" required maxlength="50" /><span asp-validation-for="Input.Barcode" class="text-danger small"></span></div>
-                    <div class="col-md-3"><label asp-for="Input.Category" class="form-label"></label><input asp-for="Input.Category" class="form-control" list="categories" /><datalist id="categories">@foreach (var c in Model.Categories) { <option value="@c"></option> }</datalist></div>
-                    <div class="col-md-3"><label asp-for="Input.Brand" class="form-label"></label><input asp-for="Input.Brand" class="form-control" /></div>
+                    <div class="col-md-3"><label asp-for="Input.Category" class="form-label"></label><select asp-for="Input.Category" class="form-select">
+                            <option value="">- None -</option>
+                            @foreach (var c in Model.Categories) { <option value="@c">@c</option> }
+                            @if (!Model.Creating && Model.SavedCategory != "" && !Model.Categories.Contains(Model.SavedCategory, StringComparer.OrdinalIgnoreCase)) { <option value="@Model.SavedCategory">@Model.SavedCategory (no longer available)</option> }
+                        </select><span asp-validation-for="Input.Category" class="text-danger small"></span></div>
+                    <div class="col-md-3"><label asp-for="Input.Brand" class="form-label"></label><select asp-for="Input.Brand" class="form-select">
+                            <option value="">- None -</option>
+                            @foreach (var br in Model.Brands) { <option value="@br">@br</option> }
+                            @if (!Model.Creating && Model.SavedBrand != "" && !Model.Brands.Contains(Model.SavedBrand, StringComparer.OrdinalIgnoreCase)) { <option value="@Model.SavedBrand">@Model.SavedBrand (no longer available)</option> }
+                        </select><span asp-validation-for="Input.Brand" class="text-danger small"></span></div>
                     <div class="col-md-3"><label asp-for="Input.UOM" class="form-label oms-req"></label><select asp-for="Input.UOM" class="form-select">@foreach (var u in Model.Uoms) { <option value="@u">@u</option> }</select><span asp-validation-for="Input.UOM" class="text-danger small"></span></div>
                     <div class="col-md-3"><label asp-for="Input.PrimaryBinCode" class="form-label"></label>
                         <select asp-for="Input.PrimaryBinCode" class="form-select">
@@ -102,6 +108,11 @@
                 <h2 class="h6 mb-3">Expiry</h2>
                 <div class="form-check form-switch mb-2"><input asp-for="Input.IsExpiry" class="form-check-input" /><label asp-for="Input.IsExpiry" class="form-check-label"></label></div>
                 <div class="form-text mb-2">Turn on for perishable items: stock of this item will need an expiration date.</div>
+            </div>
+            <div class="oms-card p-4 mb-3">
+                <h2 class="h6 mb-3">Size</h2>
+                <div class="form-check form-switch mb-2"><input asp-for="Input.IsOverSized" class="form-check-input" /><label asp-for="Input.IsOverSized" class="form-check-label"></label></div>
+                <div class="form-text mb-2">Turn on for items that are too big for normal handling or shipping.</div>
             </div>
             <div class="oms-card p-4 mb-3">
                 <div class="form-check form-switch"><input asp-for="Input.IsActive" class="form-check-input" /><label asp-for="Input.IsActive" class="form-check-label">Active</label></div>

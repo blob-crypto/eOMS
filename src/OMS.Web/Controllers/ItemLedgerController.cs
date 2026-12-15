@@ -58,7 +58,7 @@ public class ItemLedgerController(AppDbContext db, CurrentUserContext cu) : OmsC
         ExcelExport.Column<Row>[] cols =
         [
             new("Updated On", r => r.UpdatedOn.ToLocalTime(), "d mmm yyyy hh:mm"), new("Entry Type", r => r.EntryType), new("Document No", r => r.DocumentNo),
-            new("Line", r => r.DocumentLineNo), new("Ref Document No", r => r.RefDocumentNo), new("Item ID", r => r.ItemId), new("Item Name", r => r.ItemName ?? ""),
+            new("Line", r => r.DocumentLineNo), new("Ref Document No", r => r.RefDocumentNo), new("Item ID", r => r.ItemId), new("Description", r => r.ItemName ?? ""),
             new("Location", r => r.LocationId), new("Bin", r => r.BinCode), new("Lot No", r => r.LotNo), new("Quantity", r => r.Quantity, "#,##0;-#,##0"),
             new("UOM", r => r.UOM), new("Expiry Date", r => ExcelExport.Date(r.ExpirationDate), "d mmm yyyy"), new("Customer Lot Ref", r => r.CustomerLotRef),
             new("Store", r => r.StoreId), new("Web Store", r => r.WebStoreId), new("Remarks", r => r.Remarks), new("Updated By", r => r.UpdatedBy)
@@ -96,7 +96,7 @@ public class ItemLedgerController(AppDbContext db, CurrentUserContext cu) : OmsC
     }
 
     private IQueryable<Row> Project(IQueryable<ItemLedger> ordered) => ordered.Select(l => new Row(l.LedgerId, l.UpdatedOn, l.EntryType, l.DocumentNo,
-        l.DocumentLineNo, l.RefDocumentNo, l.ItemId, db.Items.Where(i => i.CompanyId == l.CompanyId && i.ItemId == l.ItemId).Select(i => i.Name).FirstOrDefault(),
+        l.DocumentLineNo, l.RefDocumentNo, l.ItemId, db.Items.Where(i => i.CompanyId == l.CompanyId && i.ItemId == l.ItemId).Select(i => i.Description).FirstOrDefault(),
         l.LocationId, l.BinCode, l.LotNo, l.Quantity, l.UOM, l.ExpirationDate, l.CustomerLotRef, l.StoreId, l.WebStoreId, l.Remarks, l.UpdatedBy));
 
     /// <summary>Start of a local day, in UTC (how UpdatedOn is stored).</summary>
