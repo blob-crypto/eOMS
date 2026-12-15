@@ -51,7 +51,7 @@ public class SalesOrderImporter(AppDbContext db, InventoryService inventory, boo
     ];
     private static readonly ImportColumn[] Lines =
     [
-        new("ItemId", "Item ID", "Required. An active item of this company.", true, "item", "sku", "itemidsku"),
+        new("ItemNo", "Item No", "Required. An active item of this company.", true, "item", "sku", "itemidsku", "itemid"),
         new("UOM", "UOM", "Optional. The unit of this line: the item's base unit or one of its unit conversions. Blank = base unit.", false, "unit"),
         new("Quantity", "Quantity", "Required. A whole number of at least 1, in the line's unit.", true, "qty"),
         new("UnitPrice", "Unit Price", "Optional. Price per unit of this line, 0 or more (rounded to 2 decimals). Blank = RSP x the unit's factor.", false, "price")
@@ -74,7 +74,7 @@ public class SalesOrderImporter(AppDbContext db, InventoryService inventory, boo
     public IReadOnlyList<(string Key, string Header, string? Css)> ReviewColumns { get; } =
     [
         (ExtKey, "External Document No", "fw-semibold"), ("WebStoreId", "Web Store", null), ("LocationId", "Location", null), ("OrderDate", "Order Date", null),
-        ("Customer", "Customer", null), ("Country", "Country", null), ("ItemId", "Item ID", null), ("UOM", "UOM", null),
+        ("Customer", "Customer", null), ("Country", "Country", null), ("ItemNo", "Item No", null), ("UOM", "UOM", null),
         ("Quantity", "Quantity", "text-end"), ("UnitPrice", "Unit Price", "text-end")
     ];
 
@@ -176,7 +176,7 @@ public class SalesOrderImporter(AppDbContext db, InventoryService inventory, boo
                 s["Country"] = p.ShipTo?.Country ?? p.Country;
                 if (line != null)
                 {
-                    s["ItemId"] = line.Item.Id; s["UOM"] = line.Uom;
+                    s["ItemNo"] = line.Item.Id; s["UOM"] = line.Uom;
                     s["UnitPrice"] = (line.UnitPrice ?? line.Item.Rsp * line.Factor).ToString("N2") + (line.UnitPrice == null ? " (RSP)" : "");
                 }
             }
@@ -223,7 +223,7 @@ public class SalesOrderImporter(AppDbContext db, InventoryService inventory, boo
                 {
                     SalesLineBase line = draft ? new SalesLineDraft() : new SalesLine();
                     var price = l.UnitPrice ?? Math.Round(l.Item.Rsp * l.Factor, 2);   // RSP is per base unit
-                    line.CompanyId = companyId; line.DocumentNo = last; line.DocumentLineNo = ++no; line.ItemId = l.Item.Id; line.ItemName = l.Item.Name;
+                    line.CompanyId = companyId; line.DocumentNo = last; line.DocumentLineNo = ++no; line.ItemNo = l.Item.Id; line.ItemName = l.Item.Name;
                     line.UOM = l.Uom; line.Quantity = l.Quantity; line.BaseUOM = l.Item.BaseUom; line.BaseQuantity = l.BaseQuantity;
                     line.UnitPrice = price; line.TotalPrice = price * l.Quantity;
                     if (line is SalesLine sl) ((SalesHeader)h).Lines.Add(sl); else ((SalesHeaderDraft)h).Lines.Add((SalesLineDraft)line);

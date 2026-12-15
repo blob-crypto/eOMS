@@ -17,7 +17,7 @@ public record PickOrder(SalesHeader Order, List<PickLine> Lines);
 
 /// <summary>One row of the summary: everything to take of one item from one location + bin + lot + customer lot ref, over all the orders
 /// (base unit), with how much of it each order gets.</summary>
-public record PickTotal(string LocationId, string BinCode, string ItemId, string ItemName, string LotNo, DateTime ExpirationDate, string CustomerLotRef,
+public record PickTotal(string LocationId, string BinCode, string ItemNo, string ItemName, string LotNo, DateTime ExpirationDate, string CustomerLotRef,
     int Quantity, string Uom, List<(string DocumentNo, int Quantity)> Orders);
 
 /// <summary>The picklist of some sales orders; Problems names the requested orders that were left out.</summary>
@@ -26,13 +26,13 @@ public record Picklist(List<PickOrder> Orders, List<string> Problems)
     /// <summary>The summary of all orders' lots to pick, in walking order: location, bin, item, lot.</summary>
     public List<PickTotal> Totals() => Orders
         .SelectMany(o => o.Lines.SelectMany(l => l.Lots.Where(x => x.Pick).Select(x => (o.Order.DocumentNo, l.Line, Lot: x))))
-        .GroupBy(t => (Item: t.Line.ItemId.ToUpperInvariant(), Location: t.Lot.LocationId.ToUpperInvariant(), Bin: t.Lot.BinCode.ToUpperInvariant(),
+        .GroupBy(t => (Item: t.Line.ItemNo.ToUpperInvariant(), Location: t.Lot.LocationId.ToUpperInvariant(), Bin: t.Lot.BinCode.ToUpperInvariant(),
             Lot: t.Lot.LotNo.ToUpperInvariant(), Ref: t.Lot.CustomerLotRef.ToUpperInvariant()))
         .OrderBy(g => g.Key.Location).ThenBy(g => g.Key.Bin).ThenBy(g => g.Key.Item).ThenBy(g => g.Key.Lot).ThenBy(g => g.Key.Ref)
         .Select(g =>
         {
             var (_, line, lot) = g.First();
-            return new PickTotal(lot.LocationId, lot.BinCode, line.ItemId, line.ItemName ?? "", lot.LotNo, lot.ExpirationDate, lot.CustomerLotRef,
+            return new PickTotal(lot.LocationId, lot.BinCode, line.ItemNo, line.ItemName ?? "", lot.LotNo, lot.ExpirationDate, lot.CustomerLotRef,
                 g.Sum(t => t.Lot.PickQty), line.BaseUOM ?? "",
                 g.GroupBy(t => t.DocumentNo).OrderBy(x => x.Key).Select(x => (x.Key, x.Sum(t => t.Lot.PickQty))).ToList());
         }).ToList();
@@ -53,13 +53,13 @@ public class PicklistService(AppDbContext db)
         orders = orders.Where(o => o.Status == "RELEASED").ToList();
 
         var numbers = orders.Select(o => o.DocumentNo).ToList();
-        var itemIds = orders.SelectMany(o => o.Lines).Select(l => l.ItemId).Distinct().ToList();
+        var itemIds = orders.SelectMany(o => o.Lines).Select(l => l.ItemNo).Distinct().ToList();
         var reserved = (await db.ReservedQuantities.AsNoTracking().Where(r => r.CompanyId == companyId && numbers.Contains(r.DocumentNo)).ToListAsync())
             .ToLookup(r => (Up(r.DocumentNo), r.DocumentLineNo));
-        var free = (await db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == companyId && itemIds.Contains(r.ItemId) && r.Quantity > 0).ToListAsync())
-            .ToLookup(r => Up(r.ItemId));
-        var barcodes = await db.Items.AsNoTracking().Where(i => i.CompanyId == companyId && itemIds.Contains(i.ItemId))
-            .ToDictionaryAsync(i => i.ItemId, i => i.Barcode ?? "", StringComparer.OrdinalIgnoreCase);
+        var free = (await db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == companyId && itemIds.Contains(r.ItemNo) && r.Quantity > 0).ToListAsync())
+            .ToLookup(r => Up(r.ItemNo));
+        var barcodes = await db.Items.AsNoTracking().Where(i => i.CompanyId == companyId && itemIds.Contains(i.ItemNo))
+            .ToDictionaryAsync(i => i.ItemNo, i => i.Barcode ?? "", StringComparer.OrdinalIgnoreCase);
 
         var result = orders.Select(o => new PickOrder(o, o.Lines.OrderBy(l => l.DocumentLineNo).Select(line =>
         {
@@ -70,7 +70,7 @@ public class PicklistService(AppDbContext db)
                 lots[key] = lots.TryGetValue(key, out var lot) ? lot with { PickQty = lot.PickQty + r.Quantity }
                     : new PickLot(r.LocationId, r.BinCode, r.LotNo, r.ExpirationDate, r.CustomerLotRef, r.Quantity, 0);
             }
-            foreach (var r in free[Up(line.ItemId)])
+            foreach (var r in free[Up(line.ItemNo)])
             {
                 var key = (Up(r.LocationId), Up(r.BinCode), Up(r.LotNo), Up(r.CustomerLotRef));
                 lots[key] = lots.TryGetValue(key, out var lot) ? lot with { AvailableQty = r.Quantity }
@@ -82,7 +82,7 @@ public class PicklistService(AppDbContext db)
                 .ThenBy(l => l.LocationId)
                 .ThenBy(l => l.ExpirationDate.Year <= 1900 ? DateTime.MaxValue : l.ExpirationDate)
                 .ThenBy(l => l.LotNo).ThenBy(l => l.BinCode).ThenBy(l => l.CustomerLotRef).ToList();
-            return new PickLine(line, barcodes.GetValueOrDefault(line.ItemId) ?? "", sorted);
+            return new PickLine(line, barcodes.GetValueOrDefault(line.ItemNo) ?? "", sorted);
         }).ToList())).ToList();
         return new Picklist(result, problems);
     }

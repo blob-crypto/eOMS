@@ -81,6 +81,6 @@ public class LocationsController(AppDbContext db) : OmsController
         loc!.LocationName = vm.Input.LocationName.Trim();
         loc.Description = vm.Input.Description?.Trim();
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
+        return RedirectBack();
     }
 }

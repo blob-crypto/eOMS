@@ -6,7 +6,7 @@
 <oms-title class="d-print-none">
     <div class="me-auto"><h1>Picklist</h1><div class="text-muted small">@Model.Company.Name · @Model.List.Orders.Count order@(Model.List.Orders.Count == 1 ? "" : "s")</div></div>
     <div class="d-flex gap-2">
-        <a asp-action="Index" asp-all-route-data="keep" class="btn btn-sm btn-outline-secondary">Back to list</a>
+        <a oms-back asp-action="Index" asp-all-route-data="keep" class="btn btn-sm btn-outline-secondary">Back to list</a>
         <button type="button" class="btn btn-sm btn-outline-primary" data-print>Print</button>
         <form method="post" asp-action="ExportPicklist">
             <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
@@ -22,14 +22,14 @@
     <div class="small text-muted mb-3">Everything to pick for the orders below, one row per item, location, bin, lot and customer lot ref. Quantities are in each item&rsquo;s base unit.</div>
     <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
-            <thead><tr><th>Location</th><th>Bin</th><th>Item ID</th><th>Description</th><th>Lot No</th><th>Expiry</th><th>Customer lot ref</th><th class="text-end">Pick qty</th><th>UOM</th><th>Orders (qty)</th></tr></thead>
+            <thead><tr><th>Location</th><th>Bin</th><th>Item No</th><th>Description</th><th>Lot No</th><th>Expiry</th><th>Customer lot ref</th><th class="text-end">Pick qty</th><th>UOM</th><th>Orders (qty)</th></tr></thead>
             <tbody>
             @foreach (var t in Model.List.Totals())
             {
                 <tr>
                     <td class="text-nowrap">@t.LocationId</td>
                     <td class="text-nowrap">@t.BinCode</td>
-                    <td class="fw-semibold text-nowrap">@t.ItemId</td>
+                    <td class="fw-semibold text-nowrap">@t.ItemNo</td>
                     <td>@t.ItemName</td>
                     <td>@t.LotNo</td>
                     <td class="text-nowrap">@(t.ExpirationDate.Year <= 1900 ? "" : t.ExpirationDate.ToString("d MMM yyyy"))</td>
@@ -55,7 +55,7 @@
         @foreach (var l in o.Lines)
         {
             var line = l.Line;
-            <div class="fw-semibold oms-line">Line @line.DocumentLineNo: @line.ItemId @line.ItemName</div>
+            <div class="fw-semibold oms-line">Line @line.DocumentLineNo: @line.ItemNo @line.ItemName</div>
             <div class="small text-muted mb-1 oms-line">
                 Order qty @line.Quantity @line.UOM@(line.UOM == line.BaseUOM ? "" : $" = {line.BaseQuantity} {line.BaseUOM}") · Lot quantities in @line.BaseUOM
                 @if (l.Barcode != "") { <text>· Barcode @l.Barcode</text> }

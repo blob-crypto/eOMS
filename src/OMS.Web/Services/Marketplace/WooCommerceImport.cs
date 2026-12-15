@@ -10,7 +10,7 @@ namespace OMS.Web.Services.Marketplace;
 
 /// <summary>SO Overview → Marketplaces → WOOCOMMERCE → Import: the web store's orders with status processing created in the last 14 days
 /// (WooCommerce REST API v3, GET {HostURL}/orders). One sales line per WooCommerce line item; the unit price is what the customer pays per unit
-/// (after discounts, tax included). The product SKU must be the Item ID. The shipping address is used, or the billing address when the order has
+/// (after discounts, tax included). The product SKU must be the Item No. The shipping address is used, or the billing address when the order has
 /// no shipping one. The carrier is left blank. tblConfigWooCommerce (the user's table): HostURL = the .../wp-json/wc/v3 base,
 /// APIUserID/APIPassword = consumer key and secret, sent as Basic authentication.</summary>
 public class WooCommerceImport(AppDbContext db, ILogger<WooCommerceImport> log, ImportProgress progress) : MarketplaceImport(db, log, progress)

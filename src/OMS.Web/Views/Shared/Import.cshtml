@@ -7,7 +7,7 @@
 }
 <oms-title>
     <div class="me-auto"><h1>@imp.Title</h1><div class="text-muted small">@Model.Company.Name</div></div>
-    <a href="@Model.BackUrl" class="btn btn-outline-secondary btn-sm">@Model.BackLabel</a>
+    <a oms-back href="@Model.BackUrl" class="btn btn-outline-secondary btn-sm">@Model.BackLabel</a>
 </oms-title>
 <div class="oms-card p-4 mb-3">
     <form method="post" asp-action="Preview" enctype="multipart/form-data" class="row g-2 align-items-end">
@@ -46,6 +46,6 @@
         {
             <form method="post" asp-action="Accept"><input type="hidden" name="payload" value="@Model.Payload" /><button class="btn btn-primary">@imp.AcceptLabel(check)</button></form>
         }
-        <a asp-action="Import" class="btn btn-outline-secondary">Cancel</a>
+        <a oms-back asp-action="Import" class="btn btn-outline-secondary">Cancel</a>
     </div>
 }

@@ -48,7 +48,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         vm.Company = Cu.CurrentCompany!;
         vm.Noun = Noun;
         vm.UsesShipTo = UsesShipTo;
-        vm.ListUrl = ListUrl(vm.From);
+        vm.ListUrl = ReturnUrl ?? ListUrl(vm.From);
         vm.Order = NewHeader();
         vm.PickLotRef = vm.Order is SalesHeaderDraft;
         var cid = vm.Company.CompanyId;
@@ -58,24 +58,24 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         vm.Countries = await Db.Countries.AsNoTracking().OrderBy(c => c.Country).Select(c => c.Country).ToListAsync();
         vm.LocationOptions = await inventory.NonMrbLocationIds(cid).Distinct().OrderBy(l => l).ToListAsync();
         var stock = await Db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid)
-            .GroupBy(r => r.ItemId).Select(g => new { g.Key, Total = g.Sum(r => r.Quantity) }).ToDictionaryAsync(x => x.Key, x => x.Total);
-        var conversions = (await Db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == cid).OrderBy(u => u.Factor).ToListAsync()).ToLookup(u => u.ItemId);
+            .GroupBy(r => r.ItemNo).Select(g => new { g.Key, Total = g.Sum(r => r.Quantity) }).ToDictionaryAsync(x => x.Key, x => x.Total);
+        var conversions = (await Db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == cid).OrderBy(u => u.Factor).ToListAsync()).ToLookup(u => u.ItemNo);
         // Customer lot refs the company has in stock, per item (any location); only the draft form offers them.
         var lotRefs = (!vm.PickLotRef ? [] : await Db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid && r.Quantity > 0 && r.CustomerLotRef != "")
-                .Select(r => new { r.ItemId, r.CustomerLotRef }).Distinct().ToListAsync())
-            .ToLookup(r => r.ItemId, r => r.CustomerLotRef!, StringComparer.OrdinalIgnoreCase);
+                .Select(r => new { r.ItemNo, r.CustomerLotRef }).Distinct().ToListAsync())
+            .ToLookup(r => r.ItemNo, r => r.CustomerLotRef!, StringComparer.OrdinalIgnoreCase);
         // Expiration dates the company has in stock, per item (any location); only the draft form offers them.
         var expiries = (!vm.PickLotRef ? [] : await Db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid && r.Quantity > 0 && r.ExpirationDate > new DateTime(1900, 1, 1))
-                .Select(r => new { r.ItemId, r.ExpirationDate }).Distinct().ToListAsync())
-            .Select(r => (r.ItemId, Date: r.ExpirationDate.Date.ToString("yyyy-MM-dd"))).Distinct().ToLookup(r => r.ItemId, r => r.Date, StringComparer.OrdinalIgnoreCase);
+                .Select(r => new { r.ItemNo, r.ExpirationDate }).Distinct().ToListAsync())
+            .Select(r => (r.ItemNo, Date: r.ExpirationDate.Date.ToString("yyyy-MM-dd"))).Distinct().ToLookup(r => r.ItemNo, r => r.Date, StringComparer.OrdinalIgnoreCase);
         // Only this company's own (active) items can be picked.
-        vm.ItemOptions = (await Db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.IsActive).OrderBy(i => i.ItemId)
-            .Select(i => new { i.ItemId, i.Description, i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg }).ToListAsync())
+        vm.ItemOptions = (await Db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.IsActive).OrderBy(i => i.ItemNo)
+            .Select(i => new { i.ItemNo, i.Description, i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg }).ToListAsync())
             // Units an item can be ordered in: its base unit (factor 1) and its own tblItemUOM conversions.
-            .Select(i => new ItemOption(i.ItemId, ItemText.Snapshot(i.Description), i.UOM, i.RSP, stock.GetValueOrDefault(i.ItemId),
-                conversions[i.ItemId].Select(u => new UomOption(u.UOM, u.Factor)).Prepend(new UomOption(i.UOM, 1)).ToList(), i.WeightKg, i.ShipmentWeightKg,
-                lotRefs?[i.ItemId].Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList() ?? [],
-                expiries[i.ItemId].OrderBy(x => x).ToList())).ToList();
+            .Select(i => new ItemOption(i.ItemNo, ItemText.Snapshot(i.Description), i.UOM, i.RSP, stock.GetValueOrDefault(i.ItemNo),
+                conversions[i.ItemNo].Select(u => new UomOption(u.UOM, u.Factor)).Prepend(new UomOption(i.UOM, 1)).ToList(), i.WeightKg, i.ShipmentWeightKg,
+                lotRefs?[i.ItemNo].Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList() ?? [],
+                expiries[i.ItemNo].OrderBy(x => x).ToList())).ToList();
     }
 
     /// <summary>The country as the list spells it, or null when it is not in the list.</summary>
@@ -103,7 +103,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             PostalCode = h.PostalCode, Country = ListedCountry(vm, h.Country) ?? h.Country, Remarks = h.Remarks, OrderNotes = h.OrderNotes, LocationId = h.LocationId,
             CarrierName = h.CarrierName, PackageTrackingNo = h.PackageTrackingNo, IsAdHoc = so?.IsAdHoc ?? true, ShipToId = so?.ShipToId
         };
-        vm.Lines = LinesOf(h).OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, UnitPrice = l.UnitPrice, CustomerLotRef = (l as SalesLineDraft)?.CustomerLotRef, ExpirationDate = l is SalesLineDraft { ExpirationDate.Year: > 1900 } dl ? dl.ExpirationDate.ToString("yyyy-MM-dd") : "", SourceLineNo = l.DocumentLineNo }).ToList();
+        vm.Lines = LinesOf(h).OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemNo = l.ItemNo, UOM = l.UOM, Quantity = l.Quantity, UnitPrice = l.UnitPrice, CustomerLotRef = (l as SalesLineDraft)?.CustomerLotRef, ExpirationDate = l is SalesLineDraft { ExpirationDate.Year: > 1900 } dl ? dl.ExpirationDate.ToString("yyyy-MM-dd") : "", SourceLineNo = l.DocumentLineNo }).ToList();
         return View(vm);
     }
 
@@ -165,18 +165,18 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
 
         // The refs already saved per draft line, so a kept one is accepted even when its stock is gone.
         var savedLines = existing == null ? new Dictionary<int, (string Item, string LotRef)>()
-            : LinesOf(existing).OfType<SalesLineDraft>().ToDictionary(x => x.DocumentLineNo, x => (Item: x.ItemId, LotRef: x.CustomerLotRef));
+            : LinesOf(existing).OfType<SalesLineDraft>().ToDictionary(x => x.DocumentLineNo, x => (Item: x.ItemNo, LotRef: x.CustomerLotRef));
         var savedExpiry = existing == null ? new Dictionary<int, (string Item, string Date)>()
-            : LinesOf(existing).OfType<SalesLineDraft>().ToDictionary(x => x.DocumentLineNo, x => (Item: x.ItemId, Date: x.ExpirationDate.Year > 1900 ? x.ExpirationDate.ToString("yyyy-MM-dd") : ""));
+            : LinesOf(existing).OfType<SalesLineDraft>().ToDictionary(x => x.DocumentLineNo, x => (Item: x.ItemNo, Date: x.ExpirationDate.Year > 1900 ? x.ExpirationDate.ToString("yyyy-MM-dd") : ""));
         // Blank rows are ignored; every other row needs one of this company's items and a positive quantity.
-        var lines = vm.Lines.Where(l => !string.IsNullOrWhiteSpace(l.ItemId) || l.Quantity != null).ToList();
+        var lines = vm.Lines.Where(l => !string.IsNullOrWhiteSpace(l.ItemNo) || l.Quantity != null).ToList();
         if (lines.Count == 0) ModelState.AddModelError("", "Add at least one item line.");
         for (var i = 0; i < lines.Count; i++)
         {
             var l = lines[i]; var n = i + 1;
-            var iid = (l.ItemId ?? "").Trim();
+            var iid = (l.ItemNo ?? "").Trim();
             if (!items.TryGetValue(iid, out var it)) { ModelState.AddModelError("", $"Line {n}: '{iid}' is not an active item of {vm.Company.Name}."); continue; }
-            l.ItemId = it.Id;
+            l.ItemNo = it.Id;
             if (string.IsNullOrWhiteSpace(l.UOM)) l.UOM = it.Uom;
             // Customer lot ref (drafts only, optional): one the item has in stock, or the one the line already had.
             if (vm.PickLotRef && !string.IsNullOrWhiteSpace(l.CustomerLotRef))
@@ -231,11 +231,11 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         // Quantities above the available stock are allowed by design.
         SalesLineBase NewLine(string documentNo, int no, LineInput l)
         {
-            var it = items[l.ItemId!];
+            var it = items[l.ItemNo!];
             var factor = it.Uoms.First(u => u.Uom == l.UOM).Factor;
             var price = Math.Round(l.UnitPrice ?? it.Price * factor, 2);   // a typed price wins; RSP is per base unit
             var line = CreateLine();
-            line.CompanyId = cid; line.DocumentNo = documentNo; line.DocumentLineNo = no; line.ItemId = it.Id; line.ItemName = it.Name; line.UOM = l.UOM; line.Quantity = l.Quantity!.Value;
+            line.CompanyId = cid; line.DocumentNo = documentNo; line.DocumentLineNo = no; line.ItemNo = it.Id; line.ItemName = it.Name; line.UOM = l.UOM; line.Quantity = l.Quantity!.Value;
             line.BaseUOM = it.Uom; line.BaseQuantity = l.Quantity.Value * factor; line.UnitPrice = price; line.TotalPrice = price * l.Quantity.Value;
             if (line is SalesLineDraft draftLine)
             {
@@ -252,8 +252,8 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         void Weigh(SalesHeaderBase h, List<SalesLineBase> saved)
         {
             if (h is not SalesHeader so) return;   // drafts keep no weights; Finalize works them out
-            so.TotalItemWeightKg = saved.Sum(l => items[l.ItemId].WeightKg * l.BaseQuantity);
-            so.TotalShipWeight = saved.Sum(l => items[l.ItemId].ShipWeightKg * l.BaseQuantity);
+            so.TotalItemWeightKg = saved.Sum(l => items[l.ItemNo].WeightKg * l.BaseQuantity);
+            so.TotalShipWeight = saved.Sum(l => items[l.ItemNo].ShipWeightKg * l.BaseQuantity);
             so.LocalExport = localExport!.For(so.Country);
         }
 
@@ -268,7 +268,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             {
                 var referenced = stored.Lines.Where(x => x.DraftDocumentLineNo != "" || !string.IsNullOrEmpty(x.MarketPlaceOrderID)).ToDictionary(x => x.DocumentLineNo);
                 for (var i = 0; i < replaced.Count; i++)
-                    if (lines[i].SourceLineNo is int source && referenced.Remove(source, out var old) && old.ItemId == replaced[i].ItemId)
+                    if (lines[i].SourceLineNo is int source && referenced.Remove(source, out var old) && old.ItemNo == replaced[i].ItemNo)
                     {
                         var line = (SalesLine)replaced[i];
                         line.DraftDocumentNo = old.DraftDocumentNo; line.DraftDocumentLineNo = old.DraftDocumentLineNo;
@@ -283,7 +283,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             try { await Db.SaveChangesAsync(); }
             catch (DbUpdateConcurrencyException) { TempData["Error"] = $"Order {id} was changed by someone else, so your edit was not saved."; return RedirectToAction("View", new { id, from = vm.From }); }
             TempData["Message"] = $"{char.ToUpper(Noun[0])}{Noun[1..]} {existing.DocumentNo} updated.";
-            return LocalRedirect(vm.ListUrl);
+            return LocalRedirect(ReturnUrl ?? vm.ListUrl);
         }
 
         for (var attempt = 0; ; attempt++)
@@ -301,7 +301,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             try { await Db.SaveChangesAsync(); }
             catch (DbUpdateException) when (attempt < 3) { Db.ChangeTracker.Clear(); continue; }   // someone else took this number: try the next
             TempData["Message"] = $"{char.ToUpper(Noun[0])}{Noun[1..]} {documentNo} created.";
-            return RedirectToAction("View", new { id = documentNo, from = vm.From });
+            return ReturnUrl is { } back ? LocalRedirect(back) : RedirectToAction("View", new { id = documentNo, from = vm.From });
         }
     }
 }

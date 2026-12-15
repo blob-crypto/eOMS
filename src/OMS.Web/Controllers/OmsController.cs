@@ -12,6 +12,13 @@ public abstract class OmsController : Controller
         TempData["IsError"] = isError;
     }
 
+    /// <summary>The page that opened this one (its returnUrl), when it is a local address.</summary>
+    protected string? ReturnUrl => Services.ReturnTo.From(Request);
+
+    /// <summary>After a save: back to the page that opened this screen, else to the given action (default: the list).</summary>
+    protected IActionResult RedirectBack(string action = "Index", object? routeValues = null) =>
+        ReturnUrl is { } back ? LocalRedirect(back) : RedirectToAction(action, routeValues);
+
     /// <summary>The shared Excel import flow; a screen with an import adds Import, Template, Preview and Accept actions that call it.</summary>
     protected Services.Import.ImportRunner Imports => HttpContext.RequestServices.GetRequiredService<Services.Import.ImportRunner>();
 

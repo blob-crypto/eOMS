@@ -47,7 +47,7 @@ public sealed class MpOrder
 }
 
 /// <summary>Shared part of the Zalora, WooCommerce and TikTok imports (SO Overview → Marketplaces): creates one OPEN sales order per marketplace
-/// order not imported yet, in the location chosen at Import. A line's SKU must be the OMS Item ID of an active item; an order with another SKU or
+/// order not imported yet, in the location chosen at Import. A line's SKU must be the OMS Item No of an active item; an order with another SKU or
 /// without the address fields a sales order needs is skipped and reported (the others still go in, all in one save).
 /// Every call is logged in tblAPILog.</summary>
 public abstract class MarketplaceImport(AppDbContext db, ILogger log, ImportProgress progress)
@@ -149,7 +149,7 @@ public abstract class MarketplaceImport(AppDbContext db, ILogger log, ImportProg
         if (country == "") problems.Add(countryText == "" ? "it has no country." : $"country '{countryText}' is not in the country list.");
         if (o.Lines.Count == 0) problems.Add("it has no open order items.");
         var unknown = o.Lines.Select(l => l.Sku.Trim()).Where(s => s == "" || !items.ContainsKey(s)).Distinct().ToList();
-        if (unknown.Count > 0) problems.Add("SKU " + string.Join(", ", unknown.Select(s => s == "" ? "(blank)" : $"'{s}'")) + " is not the Item ID of an active item.");
+        if (unknown.Count > 0) problems.Add("SKU " + string.Join(", ", unknown.Select(s => s == "" ? "(blank)" : $"'{s}'")) + " is not the Item No of an active item.");
         if (problems.Count > 0) return (null, problems);
 
         var h = new SalesHeader
@@ -170,15 +170,15 @@ public abstract class MarketplaceImport(AppDbContext db, ILogger log, ImportProg
             var price = Math.Round(l.UnitPrice, 2);
             h.Lines.Add(new SalesLine
             {
-                CompanyId = companyId, DocumentLineNo = ++no, ItemId = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = l.Quantity,
+                CompanyId = companyId, DocumentLineNo = ++no, ItemNo = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = l.Quantity,
                 BaseUOM = item.BaseUom, BaseQuantity = l.Quantity, UnitPrice = price, TotalPrice = price * l.Quantity,
                 MarketPlaceOrderID = Cut(o.Id, 50), MarketPlaceOrderLineID = Cut(l.LineId, 50), MarketPlaceLineItemId = Cut(l.ItemRef, 50),
                 MarketPlaceLineItemVariantId = Cut(l.VariantRef, 50), MarketPlacePackNo = Cut(l.PackNo, 50),
                 MarketPlaceOrderType = Cut(l.OrderType, 50), MarketPlaceSLA = Cut(l.Sla, 50)
             });
         }
-        h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemId].WeightKg * l.BaseQuantity);
-        h.TotalShipWeight = h.Lines.Sum(l => items[l.ItemId].ShipWeightKg * l.BaseQuantity);
+        h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemNo].WeightKg * l.BaseQuantity);
+        h.TotalShipWeight = h.Lines.Sum(l => items[l.ItemNo].ShipWeightKg * l.BaseQuantity);
         return (h, problems);
     }
 

@@ -6,14 +6,14 @@
 <form method="get" class="oms-card p-3 mb-3">
     <div class="row g-2 align-items-end">
         <div class="col-md-2"><label class="form-label small mb-1" for="f-doc">Document No</label><input id="f-doc" name="documentNo" value="@Model.DocumentNo" class="form-control form-control-sm" /></div>
-        <div class="col-md-2"><label class="form-label small mb-1" for="f-item">Item ID</label><input id="f-item" name="itemId" value="@Model.ItemId" class="form-control form-control-sm" /></div>
+        <div class="col-md-2"><label class="form-label small mb-1" for="f-item">Item No</label><input id="f-item" name="itemNo" value="@Model.ItemNo" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1" for="f-lot">Lot No</label><input id="f-lot" name="lotNo" value="@Model.LotNo" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1" for="f-clr">Customer lot ref</label><input id="f-clr" name="customerLotRef" value="@Model.CustomerLotRef" class="form-control form-control-sm" /></div>
         <div class="col-md-auto"><label class="form-label small mb-1" for="f-from">Updated from</label><input id="f-from" type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
         <div class="col-md-auto"><label class="form-label small mb-1" for="f-to">to</label><input id="f-to" type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" /></div>
         <div class="col-md-auto d-flex gap-2"><button class="btn btn-sm btn-primary">Run report</button><a asp-action="Index" class="btn btn-sm btn-outline-secondary">Clear</a></div>
     </div>
-    <div class="form-text mb-0">Fill in at least one: document no, item ID, lot no, customer lot ref (any part of the value) or an updated date range.</div>
+    <div class="form-text mb-0">Fill in at least one: document no, item no, lot no, customer lot ref (any part of the value) or an updated date range.</div>
     <partial name="_SortKeep" />
 </form>
 @if (Model.Error != null) { <div class="alert alert-danger py-2">@Model.Error</div> }
@@ -36,7 +36,7 @@ else
         <partial name="_SortHeader" model='new SortHeader("documentno", "Document No", sortBy)' />
         <th>Line</th>
         <th>Ref Document No</th>
-        <partial name="_SortHeader" model='new SortHeader("item", "Item ID", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("item", "Item No", sortBy)' />
         <th>Description</th>
         <partial name="_SortHeader" model='new SortHeader("location", "Location", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("bin", "Bin", sortBy)' />
@@ -59,7 +59,7 @@ else
             <td class="fw-semibold">@l.DocumentNo</td>
             <td>@l.DocumentLineNo</td>
             <td>@l.RefDocumentNo</td>
-            <td>@l.ItemId</td>
+            <td>@l.ItemNo</td>
             <td>@l.ItemName</td>
             <td>@l.LocationId</td>
             <td>@l.BinCode</td>

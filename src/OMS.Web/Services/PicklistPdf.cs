@@ -23,7 +23,7 @@ public static class PicklistPdf
             foreach (var l in o.Lines)
             {
                 var line = l.Line;
-                var title = pdf.Wrap($"Line {line.DocumentLineNo}: {line.ItemId}  {line.ItemName}", Right - Left, 9, true);
+                var title = pdf.Wrap($"Line {line.DocumentLineNo}: {line.ItemNo}  {line.ItemName}", Right - Left, 9, true);
                 var detail = $"Order qty {line.Quantity} {line.UOM}" + (line.UOM == line.BaseUOM ? "" : $" = {line.BaseQuantity} {line.BaseUOM}")
                     + $"   |   Lot quantities in {line.BaseUOM}" + (l.Barcode == "" ? "" : $"   |   Barcode {l.Barcode}");
 
@@ -67,7 +67,7 @@ public static class PicklistPdf
         {
             string[] cells =
             [
-                t.LocationId, t.BinCode, $"{t.ItemId}  {t.ItemName}", t.LotNo, t.ExpirationDate.Year <= 1900 ? "" : t.ExpirationDate.ToString("d MMM yyyy"),
+                t.LocationId, t.BinCode, $"{t.ItemNo}  {t.ItemName}", t.LotNo, t.ExpirationDate.Year <= 1900 ? "" : t.ExpirationDate.ToString("d MMM yyyy"),
                 t.CustomerLotRef, t.Quantity.ToString("N0"), t.Uom, ""
             ];
             var wrapped = cells.Select((c, i) => pdf.Wrap(c, SummaryColumns[i].Width - 6, Size)).ToArray();

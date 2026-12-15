@@ -10,11 +10,11 @@
 }
 <oms-title>
     <div class="me-auto"><h1>@title quantity</h1><div class="text-muted small">How the figure in the Inventory Report was obtained, in the item's base unit</div></div>
-    <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="@(Url.Action("Index") + Model.Back)">Back to report</a></div>
+    <div class="d-flex gap-2"><a oms-back class="btn btn-sm btn-outline-secondary" href="@(Url.Action("Index") + Model.Back)">Back to report</a></div>
 </oms-title>
 <div class="oms-card p-3 mb-3">
     <div class="row g-2">
-        <div class="col-md-3"><div class="small text-muted">Item</div><div class="fw-semibold">@Model.ItemId</div><div class="small">@Model.ItemName</div></div>
+        <div class="col-md-3"><div class="small text-muted">Item</div><div class="fw-semibold">@Model.ItemNo</div><div class="small">@Model.ItemName</div></div>
         <div class="col-md-2"><div class="small text-muted">Location</div><div>@(Model.LocationId == "" ? "All locations" : Model.LocationId)</div></div>
         <div class="col-md text-md-end"><div class="small text-muted">@title</div><div class="fs-4 fw-bold">@figure.ToString("N0") @Model.BaseUom</div>
             @if (Model.Measure == "onhand") { <div class="small text-muted">Available @Model.Available.ToString("N0") + Reserved @Model.Reserved.ToString("N0") + MRB @Model.Mrb.ToString("N0")</div> }

@@ -40,12 +40,12 @@
                 {
                     var (which, hint) = portal switch
                     {
-                        WebStorePortals.Lazada => ("pending, packed and repacked orders", "Pending, packed and repacked orders of the last 14 days; seller SKU = Item ID."),
-                        WebStorePortals.Shopee => ("READY_TO_SHIP orders", "READY_TO_SHIP orders of the last 14 days; SKU = Item ID."),
-                        WebStorePortals.Shopify => ("open, unfulfilled and paid orders", "Open, unfulfilled, paid orders of the last 14 days; SKU = Item ID."),
-                        WebStorePortals.Zalora => ("pending orders", "Pending orders of the last 14 days; seller SKU = Item ID."),
-                        WebStorePortals.WooCommerce => ("processing orders", "Processing orders of the last 14 days; SKU = Item ID."),
-                        _ => ("AWAITING_SHIPMENT orders", "AWAITING_SHIPMENT orders of the last 14 days; seller SKU = Item ID.")
+                        WebStorePortals.Lazada => ("pending, packed and repacked orders", "Pending, packed and repacked orders of the last 14 days; seller SKU = Item No."),
+                        WebStorePortals.Shopee => ("READY_TO_SHIP orders", "READY_TO_SHIP orders of the last 14 days; SKU = Item No."),
+                        WebStorePortals.Shopify => ("open, unfulfilled and paid orders", "Open, unfulfilled, paid orders of the last 14 days; SKU = Item No."),
+                        WebStorePortals.Zalora => ("pending orders", "Pending orders of the last 14 days; seller SKU = Item No."),
+                        WebStorePortals.WooCommerce => ("processing orders", "Processing orders of the last 14 days; SKU = Item No."),
+                        _ => ("AWAITING_SHIPMENT orders", "AWAITING_SHIPMENT orders of the last 14 days; seller SKU = Item No.")
                     };
                     <form method="post" asp-action="Import" asp-all-route-data="keep" class="d-flex align-items-center gap-2" data-confirm="Import the @which of the last 14 days from this web store as sales orders?" data-progress="@Url.Action("Progress")">
                         <input type="hidden" name="progressId" />

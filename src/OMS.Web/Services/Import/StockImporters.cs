@@ -72,11 +72,11 @@ public class AdjustmentImporter(InventoryService inventory) : StockImporter<Adju
     public override string TemplateFileName => "adjustment-import-template.xlsx";
     public override string SheetName => "Adjustment";
     public override string Help => "All rows are posted as one adjustment (ADJ-yy-nnnnnn). Each row raises or lowers the stock of an existing lot: item, location, bin, lot and customer lot ref must "
-        + "already have stock (adjustments never create a lot), and a decrease cannot take more than is there. Quantities are in the item's base unit. Your draft on the Adjustments screen is not changed.";
+        + "already have stock (only the Adjustments screen can create a New Lot), and a decrease cannot take more than is there. Quantities are in the item's base unit. Your draft on the Adjustments screen is not changed.";
 
     public override IReadOnlyList<ImportColumn> Columns { get; } =
     [
-        new("ItemId", "Item ID", "Required. An item of this company.", true, "item", "sku"),
+        new("ItemNo", "Item No", "Required. An item of this company.", true, "item", "sku", "itemid"),
         new("LocationId", "Location", "Required. The location of the stock to adjust.", true, "location", "locationid"),
         new("BinCode", "Bin", "Required. The bin of the stock to adjust.", true, "bincode", "bin"),
         new("LotNo", "Lot No", "Required. The lot to adjust; it must already have stock there.", true, "lot", "lotno"),
@@ -88,13 +88,13 @@ public class AdjustmentImporter(InventoryService inventory) : StockImporter<Adju
 
     public override IReadOnlyList<(string Key, string Header, string? Css)> ReviewColumns { get; } =
     [
-        ("ItemId", "Item ID", "fw-semibold"), ("LocationId", "Location", null), ("BinCode", "Bin", null), ("LotNo", "Lot No", null), ("CustomerLotRef", "Customer Lot Ref", null),
+        ("ItemNo", "Item No", "fw-semibold"), ("LocationId", "Location", null), ("BinCode", "Bin", null), ("LotNo", "Lot No", null), ("CustomerLotRef", "Customer Lot Ref", null),
         ("Type", "Type", null), ("Quantity", "Quantity", "text-end"), ("Remarks", "Remarks", null)
     ];
 
     protected override AdjustmentLine? Parse(ImportRaw r, List<string> errs, Dictionary<string, string> show)
     {
-        var item = Need(r, "ItemId", "Item ID", errs);
+        var item = Need(r, "ItemNo", "Item No", errs);
         var location = Need(r, "LocationId", "Location", errs);
         var bin = Need(r, "BinCode", "Bin", errs);
         var lot = Need(r, "LotNo", "Lot No", errs);
@@ -109,7 +109,7 @@ public class AdjustmentImporter(InventoryService inventory) : StockImporter<Adju
         else show["Type"] = direction == "+" ? "Increase" : "Decrease";
         var qty = Quantity(r, errs);
         if (r["Remarks"].Length > 50) errs.Add("Remarks are longer than 50 characters.");
-        return errs.Count > 0 ? null : new AdjustmentLine { ItemId = item, LocationId = location, BinCode = bin, LotNo = lot, CustomerLotRef = r["CustomerLotRef"], Direction = direction, Quantity = qty, Remarks = r["Remarks"] };
+        return errs.Count > 0 ? null : new AdjustmentLine { ItemNo = item, LocationId = location, BinCode = bin, LotNo = lot, CustomerLotRef = r["CustomerLotRef"], Direction = direction, Quantity = qty, Remarks = r["Remarks"] };
     }
 
     protected override Task<(string? DocumentNo, List<string> Errors)> PostAsync(string companyId, string userId, List<AdjustmentLine> lines, bool dryRun, List<(int Line, string Message)>? byLine) =>
@@ -131,7 +131,7 @@ public class TransferImporter(InventoryService inventory) : StockImporter<Transf
 
     public override IReadOnlyList<ImportColumn> Columns { get; } =
     [
-        new("ItemId", "Item ID", "Required. An item of this company.", true, "item", "sku"),
+        new("ItemNo", "Item No", "Required. An item of this company.", true, "item", "sku", "itemid"),
         new("LocationId", "From Location", "Required. Where the stock is now.", true, "fromlocationid"),
         new("BinCode", "From Bin", "Required. The bin the stock is in now.", true, "frombincode"),
         new("LotNo", "Lot No", "Required. The lot to move; it must have enough stock in the From bin.", true, "lot", "lotno"),
@@ -144,13 +144,13 @@ public class TransferImporter(InventoryService inventory) : StockImporter<Transf
 
     public override IReadOnlyList<(string Key, string Header, string? Css)> ReviewColumns { get; } =
     [
-        ("ItemId", "Item ID", "fw-semibold"), ("LocationId", "From Location", null), ("BinCode", "From Bin", null), ("LotNo", "Lot No", null), ("CustomerLotRef", "Customer Lot Ref", null),
+        ("ItemNo", "Item No", "fw-semibold"), ("LocationId", "From Location", null), ("BinCode", "From Bin", null), ("LotNo", "Lot No", null), ("CustomerLotRef", "Customer Lot Ref", null),
         ("ToLocationId", "To Location", null), ("ToBinCode", "To Bin", null), ("Quantity", "Quantity", "text-end"), ("Remarks", "Remarks", null)
     ];
 
     protected override TransferLine? Parse(ImportRaw r, List<string> errs, Dictionary<string, string> show)
     {
-        var item = Need(r, "ItemId", "Item ID", errs);
+        var item = Need(r, "ItemNo", "Item No", errs);
         var from = Need(r, "LocationId", "From location", errs);
         var fromBin = Need(r, "BinCode", "From bin", errs);
         var lot = Need(r, "LotNo", "Lot No", errs);
@@ -158,7 +158,7 @@ public class TransferImporter(InventoryService inventory) : StockImporter<Transf
         var toBin = Need(r, "ToBinCode", "To bin", errs);
         var qty = Quantity(r, errs);
         if (r["Remarks"].Length > 50) errs.Add("Remarks are longer than 50 characters.");
-        return errs.Count > 0 ? null : new TransferLine { ItemId = item, LocationId = from, BinCode = fromBin, LotNo = lot, CustomerLotRef = r["CustomerLotRef"], ToLocationId = to, ToBinCode = toBin, Quantity = qty, Remarks = r["Remarks"] };
+        return errs.Count > 0 ? null : new TransferLine { ItemNo = item, LocationId = from, BinCode = fromBin, LotNo = lot, CustomerLotRef = r["CustomerLotRef"], ToLocationId = to, ToBinCode = toBin, Quantity = qty, Remarks = r["Remarks"] };
     }
 
     protected override Task<(string? DocumentNo, List<string> Errors)> PostAsync(string companyId, string userId, List<TransferLine> lines, bool dryRun, List<(int Line, string Message)>? byLine) =>

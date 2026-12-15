@@ -20,7 +20,7 @@ public sealed class ShopifyImportResult
 
 /// <summary>SO Overview → Marketplaces → SHOPIFY → Import (user rules, 2026-12-10): fetches the web store's Shopify orders with status open,
 /// fulfillment_status unfulfilled and financial_status paid created in the last <see cref="LookBackDays"/> days through the Admin GraphQL API and creates one OPEN
-/// sales order per order not imported yet, in the location chosen at Import. A line's Shopify SKU must be the OMS Item ID of an active item; an order with another SKU
+/// sales order per order not imported yet, in the location chosen at Import. A line's Shopify SKU must be the OMS Item No of an active item; an order with another SKU
 /// or without the address fields a sales order needs is skipped and reported (the others still go in). The unit price is the discounted price per unit (shop currency).</summary>
 public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<ShopifyOrderImport> log, OMS.Web.Services.Marketplace.ImportProgress progress)
 {
@@ -193,7 +193,7 @@ public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<
         }
         if (lines.Count == 0) problems.Add("it has no order items.");
         var unknown = lines.Select(l => l.Sku).Where(s => s == "" || !items.ContainsKey(s)).Distinct().ToList();
-        if (unknown.Count > 0) problems.Add("SKU " + string.Join(", ", unknown.Select(s => s == "" ? "(blank)" : $"'{s}'")) + " is not the Item ID of an active item.");
+        if (unknown.Count > 0) problems.Add("SKU " + string.Join(", ", unknown.Select(s => s == "" ? "(blank)" : $"'{s}'")) + " is not the Item No of an active item.");
         if (problems.Count > 0) return (null, problems);
 
         var phone = A("phone") != "" ? A("phone") : LazadaClient.Str(o.Node, "phone");
@@ -215,14 +215,14 @@ public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<
             var price = Math.Round(l.Price, 2);
             h.Lines.Add(new SalesLine
             {
-                CompanyId = companyId, DocumentLineNo = ++no, ItemId = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = l.Qty,
+                CompanyId = companyId, DocumentLineNo = ++no, ItemNo = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = l.Qty,
                 BaseUOM = item.BaseUom, BaseQuantity = l.Qty, UnitPrice = price, TotalPrice = price * l.Qty,
                 MarketPlaceOrderID = Cut(o.Id, 50), MarketPlaceOrderLineID = Cut(GidNo(l.Raw, ""), 50),
                 MarketPlaceLineItemId = Cut(GidNo(l.Raw, "product"), 50), MarketPlaceLineItemVariantId = Cut(GidNo(l.Raw, "variant"), 50)
             });
         }
-        h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemId].WeightKg * l.BaseQuantity);
-        h.TotalShipWeight = h.Lines.Sum(l => items[l.ItemId].ShipWeightKg * l.BaseQuantity);
+        h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemNo].WeightKg * l.BaseQuantity);
+        h.TotalShipWeight = h.Lines.Sum(l => items[l.ItemNo].ShipWeightKg * l.BaseQuantity);
         return (h, problems);
     }
 }

@@ -2,7 +2,7 @@
 @{ ViewData["Title"] = "Import bins"; var bad = Model.Lines?.Count(l => l.Errors.Count > 0) ?? 0; }
 <oms-title>
     <div class="me-auto"><h1>Import bins</h1></div>
-    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to bins</a>
+    <a oms-back asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to bins</a>
 </oms-title>
 <div class="oms-card p-4 mb-3">
     <form method="post" asp-action="Preview" enctype="multipart/form-data" class="row g-2 align-items-end">
@@ -45,6 +45,6 @@
         {
             <form method="post" asp-action="Accept"><input type="hidden" name="payload" value="@Model.Payload" /><button class="btn btn-primary">Accept and import @Model.Lines.Count bin(s)</button></form>
         }
-        <a asp-action="Import" class="btn btn-outline-secondary">Cancel</a>
+        <a oms-back asp-action="Import" class="btn btn-outline-secondary">Cancel</a>
     </div>
 }

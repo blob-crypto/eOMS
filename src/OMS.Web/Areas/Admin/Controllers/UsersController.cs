@@ -199,6 +199,6 @@ public class UsersController(AppDbContext db, UserManager<ApplicationUser> um, C
             else existing.IsCompanyAdmin = s.IsAdmin;
         }
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
+        return RedirectBack();
     }
 }

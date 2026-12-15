@@ -78,6 +78,6 @@ public class UomController(AppDbContext db, CurrentUserContext cu) : OmsControll
         u.IsActive = vm.Input.IsActive;
         u.UpdatedOn = DateTime.UtcNow; u.UpdatedBy = cu.User?.Id;
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
+        return RedirectBack();
     }
 }

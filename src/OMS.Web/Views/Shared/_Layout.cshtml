@@ -3,7 +3,9 @@
 @{
     await Cu.LoadAsync();
     var path = Context.Request.Path.Value ?? "/";
-    string Active(string p) => path.StartsWith(p, StringComparison.OrdinalIgnoreCase) && (p != "/" || path == "/") ? "active" : "";
+    // Whole path segments only: "/ItemLedger" must not light up on "/ItemLedgerInventory".
+    string Active(string p) => p == "/" ? (path == "/" ? "active" : "")
+        : path.Equals(p, StringComparison.OrdinalIgnoreCase) || path.StartsWith(p + "/", StringComparison.OrdinalIgnoreCase) ? "active" : "";
     var collapsed = Context.Request.Cookies["oms_nav"] == "c";   // sidebar collapsed to icons; set by site.js
     // Sidebar groups. Href null = not built yet (shown as "Soon"). Visible = the user may see the entry. Icon = key in NavIcons.
     var hasCo = Cu.CurrentCompany != null;

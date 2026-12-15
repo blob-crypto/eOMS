@@ -17,13 +17,13 @@ public class ImageStore(IWebHostEnvironment env)
     static bool IsSafeName(string s) => s.Length > 0 && s != "." && s != ".." && s.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
 
     /// <summary>Writes the image to Images/{companyId}/ (creating the folders) and returns the relative path to store.</summary>
-    public async Task<string> SaveAsync(string companyId, string itemId, byte[] data, string contentType)
+    public async Task<string> SaveAsync(string companyId, string itemNo, byte[] data, string contentType)
     {
-        if (!IsSafeName(companyId) || !IsSafeName(itemId) || !Extensions.TryGetValue(contentType, out var ext))
+        if (!IsSafeName(companyId) || !IsSafeName(itemNo) || !Extensions.TryGetValue(contentType, out var ext))
             throw new InvalidOperationException("Invalid image target.");
         var folder = Path.Combine(ImagesRoot, companyId);
         Directory.CreateDirectory(folder);
-        var file = $"{itemId}_{DateTime.UtcNow:yyyyMMddHHmmssfff}{ext}";
+        var file = $"{itemNo}_{DateTime.UtcNow:yyyyMMddHHmmssfff}{ext}";
         await File.WriteAllBytesAsync(Path.Combine(folder, file), data);
         return $"{FolderName}/{companyId}/{file}";
     }

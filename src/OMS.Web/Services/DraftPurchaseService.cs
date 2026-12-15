@@ -66,15 +66,15 @@ public class DraftPurchaseService(AppDbContext db, InventoryService inventory)
         if (new[] { d.SupplierName1, d.Address1, d.PostalCode, d.Country }.Any(string.IsNullOrWhiteSpace)) errors.Add("Supplier name, address line 1, postal code and country are required.");
         if (d.Lines.Count == 0) errors.Add("There are no item lines.");
 
-        var ids = d.Lines.Select(l => l.ItemId).Distinct().ToList();
-        var items = (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && ids.Contains(i.ItemId)).ToListAsync()).ToDictionary(i => i.ItemId);
-        var units = (await db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == cid && ids.Contains(u.ItemId)).ToListAsync()).ToDictionary(u => (u.ItemId, u.UOM), u => u.Factor);
+        var ids = d.Lines.Select(l => l.ItemNo).Distinct().ToList();
+        var items = (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && ids.Contains(i.ItemNo)).ToListAsync()).ToDictionary(i => i.ItemNo);
+        var units = (await db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == cid && ids.Contains(u.ItemNo)).ToListAsync()).ToDictionary(u => (u.ItemNo, u.UOM), u => u.Factor);
         foreach (var l in d.Lines.OrderBy(l => l.DocumentLineNo))
         {
-            if (!items.TryGetValue(l.ItemId, out var item) || !item.IsActive) { errors.Add($"Line {l.DocumentLineNo}: item {l.ItemId} is no longer active."); continue; }
-            var factor = l.UOM == item.UOM ? 1 : units.GetValueOrDefault((l.ItemId, l.UOM ?? ""));
+            if (!items.TryGetValue(l.ItemNo, out var item) || !item.IsActive) { errors.Add($"Line {l.DocumentLineNo}: item {l.ItemNo} is no longer active."); continue; }
+            var factor = l.UOM == item.UOM ? 1 : units.GetValueOrDefault((l.ItemNo, l.UOM ?? ""));
             if (l.BaseUOM != item.UOM || factor == 0 || (long)l.Quantity * factor != l.BaseQuantity)
-                errors.Add($"Line {l.DocumentLineNo}: the units of item {l.ItemId} have changed. Edit and save the draft, then finalize.");
+                errors.Add($"Line {l.DocumentLineNo}: the units of item {l.ItemNo} have changed. Edit and save the draft, then finalize.");
         }
         return errors;
     }

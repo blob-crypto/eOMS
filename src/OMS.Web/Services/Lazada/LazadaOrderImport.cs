@@ -22,7 +22,7 @@ public sealed class LazadaImportResult
 
 /// <summary>SO Overview → Marketplaces → LAZADA → Import (user rules, 2026-12-09): fetches the web store's Lazada orders with status
 /// <c>pending</c>, <c>packed</c> or <c>repacked</c> (<see cref="Statuses"/>) created in the last <see cref="LookBackDays"/> days and creates one OPEN sales order per order not imported yet,
-/// in the location chosen at Import. A line's Lazada seller SKU must be the OMS Item ID of an active item; an order with any other SKU, or
+/// in the location chosen at Import. A line's Lazada seller SKU must be the OMS Item No of an active item; an order with any other SKU, or
 /// without the address fields a sales order needs, is skipped and reported (the others still go in, and a later Import picks it up).
 /// Lazada sends one order item per unit, and each becomes its own sales line of 1 base unit with its Lazada references; the unit price is
 /// Lazada's <c>item_price</c>. Cancelled or returned items of an order are left out.</summary>
@@ -187,7 +187,7 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
         var live = o.Items.Where(i => !SkippedItemStatuses.Contains(LazadaClient.Str(i, "status").ToLowerInvariant())).ToList();
         if (live.Count == 0) problems.Add("it has no open order items.");
         var unknown = live.Select(i => LazadaClient.Str(i, "sku").Trim()).Where(s => s == "" || !items.ContainsKey(s)).Distinct().ToList();
-        if (unknown.Count > 0) problems.Add("seller SKU " + string.Join(", ", unknown.Select(s => s == "" ? "(blank)" : $"'{s}'")) + " is not the Item ID of an active item.");
+        if (unknown.Count > 0) problems.Add("seller SKU " + string.Join(", ", unknown.Select(s => s == "" ? "(blank)" : $"'{s}'")) + " is not the Item No of an active item.");
         if (problems.Count > 0) return (null, problems);
 
         var now = DateTime.UtcNow;
@@ -211,7 +211,7 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
             var price = Math.Round(LazadaClient.Num(i, "item_price"), 2);
             h.Lines.Add(new SalesLine
             {
-                CompanyId = companyId, DocumentLineNo = ++no, ItemId = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = 1,
+                CompanyId = companyId, DocumentLineNo = ++no, ItemNo = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = 1,
                 BaseUOM = item.BaseUom, BaseQuantity = 1, UnitPrice = price, TotalPrice = price,
                 MarketPlaceOrderID = Cut(o.OrderId, 50), MarketPlaceOrderLineID = Cut(LazadaClient.Str(i, "order_item_id"), 50),
                 MarketPlaceLineItemId = Cut(LazadaClient.Str(i, "product_id"), 50), MarketPlaceLineItemVariantId = Cut(LazadaClient.Str(i, "sku_id"), 50),
@@ -221,8 +221,8 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
                 MarketPlaceSLATimeStamp = Cut(LazadaClient.Str(i, "sla_time_stamp"), 50)
             });
         }
-        h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemId].WeightKg * l.BaseQuantity);
-        h.TotalShipWeight = h.Lines.Sum(l => items[l.ItemId].ShipWeightKg * l.BaseQuantity);
+        h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemNo].WeightKg * l.BaseQuantity);
+        h.TotalShipWeight = h.Lines.Sum(l => items[l.ItemNo].ShipWeightKg * l.BaseQuantity);
         return (h, problems);
     }
 }

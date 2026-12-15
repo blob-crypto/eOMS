@@ -98,6 +98,6 @@ public class RolesController(AppDbContext db) : OmsController
         foreach (var mid in selected.Where(mid => role.Modules.All(m => m.ModuleId != mid)))
             role.Modules.Add(new RoleModule { ModuleId = mid });
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
+        return RedirectBack();
     }
 }

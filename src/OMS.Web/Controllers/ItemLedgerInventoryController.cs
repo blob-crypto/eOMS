@@ -16,7 +16,7 @@ namespace OMS.Web.Controllers;
 public class ItemLedgerInventoryController(AppDbContext db, CurrentUserContext cu) : OmsController
 {
     private static readonly SortMap<Row> Sorts = new SortMap<Row>("item", false)
-        .Add("item", r => r.ItemId).Add("location", r => r.LocationId).Add("bin", r => r.BinCode).Add("lot", r => r.LotNo)
+        .Add("item", r => r.ItemNo).Add("location", r => r.LocationId).Add("bin", r => r.BinCode).Add("lot", r => r.LotNo)
         .Add("quantity", r => r.Quantity).Add("expiry", r => r.ExpirationDate).Add("customerlotref", r => r.CustomerLotRef)
         .TieBreak(r => r.LotNo);
 
@@ -50,9 +50,9 @@ public class ItemLedgerInventoryController(AppDbContext db, CurrentUserContext c
         info.Add(("Note", "Stock reserved by released sales orders is not included."));
         ExcelExport.Column<Row>[] cols =
         [
-            new("Item ID", r => r.ItemId), new("Description", r => items.GetValueOrDefault(r.ItemId).Name ?? ""), new("Location", r => r.LocationId),
+            new("Item No", r => r.ItemNo), new("Description", r => items.GetValueOrDefault(r.ItemNo).Name ?? ""), new("Location", r => r.LocationId),
             new("Bin", r => r.BinCode), new("Lot No", r => r.LotNo), new("Quantity", r => r.Quantity, "#,##0;-#,##0"),
-            new("Base UOM", r => items.GetValueOrDefault(r.ItemId).Uom ?? ""), new("Expiry Date", r => ExcelExport.Date(r.ExpirationDate), "d mmm yyyy"),
+            new("Base UOM", r => items.GetValueOrDefault(r.ItemNo).Uom ?? ""), new("Expiry Date", r => ExcelExport.Date(r.ExpirationDate), "d mmm yyyy"),
             new("Customer Lot Ref", r => r.CustomerLotRef)
         ];
         var file = ExcelExport.Build("Inventory", "Item Ledger Inventory", info, cols, list);
@@ -70,11 +70,11 @@ public class ItemLedgerInventoryController(AppDbContext db, CurrentUserContext c
         var end = ItemLedgerController.Utc(asOf.Value.AddDays(1));   // entries up to the end of the chosen day
         var ledger = db.ItemLedgers.AsNoTracking().Where(l => l.CompanyId == cid && l.UpdatedOn < end);
         if (!string.IsNullOrEmpty(vm.Q))
-            ledger = ledger.Where(l => l.ItemId.Contains(vm.Q) || l.LocationId.Contains(vm.Q) || l.BinCode.Contains(vm.Q) || l.LotNo.Contains(vm.Q));
-        var rows = ledger.GroupBy(l => new { l.ItemId, l.LocationId, l.BinCode, l.LotNo, l.CustomerLotRef })
+            ledger = ledger.Where(l => l.ItemNo.Contains(vm.Q) || l.LocationId.Contains(vm.Q) || l.BinCode.Contains(vm.Q) || l.LotNo.Contains(vm.Q));
+        var rows = ledger.GroupBy(l => new { l.ItemNo, l.LocationId, l.BinCode, l.LotNo, l.CustomerLotRef })
             .Select(g => new Row
             {
-                ItemId = g.Key.ItemId, LocationId = g.Key.LocationId, BinCode = g.Key.BinCode, LotNo = g.Key.LotNo,
+                ItemNo = g.Key.ItemNo, LocationId = g.Key.LocationId, BinCode = g.Key.BinCode, LotNo = g.Key.LotNo,
                 Quantity = g.Sum(l => (long)l.Quantity), ExpirationDate = g.Max(l => l.ExpirationDate), CustomerLotRef = g.Key.CustomerLotRef
             })
             .Where(r => r.Quantity != 0);
@@ -83,13 +83,13 @@ public class ItemLedgerInventoryController(AppDbContext db, CurrentUserContext c
 
     /// <summary>The chosen sort, then item + location + bin + customer lot ref (with the lot tie-break, unique) so paging is stable.</summary>
     private static IQueryable<Row> Order(IQueryable<Row> rows, SortState sort) =>
-        Sorts.Apply(rows, sort).ThenBy(r => r.ItemId).ThenBy(r => r.LocationId).ThenBy(r => r.BinCode).ThenBy(r => r.CustomerLotRef);
+        Sorts.Apply(rows, sort).ThenBy(r => r.ItemNo).ThenBy(r => r.LocationId).ThenBy(r => r.BinCode).ThenBy(r => r.CustomerLotRef);
 
     /// <summary>Item names and base units for the given lines.</summary>
     private async Task<Dictionary<string, (string Name, string Uom)>> ItemInfoAsync(string cid, List<Row> lines)
     {
-        var ids = lines.Select(r => r.ItemId).Distinct().ToList();
-        return (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && ids.Contains(i.ItemId)).Select(i => new { i.ItemId, i.Description, i.UOM }).ToListAsync())
-            .ToDictionary(i => i.ItemId, i => (i.Description ?? "", i.UOM), StringComparer.OrdinalIgnoreCase);
+        var ids = lines.Select(r => r.ItemNo).Distinct().ToList();
+        return (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && ids.Contains(i.ItemNo)).Select(i => new { i.ItemNo, i.Description, i.UOM }).ToListAsync())
+            .ToDictionary(i => i.ItemNo, i => (i.Description ?? "", i.UOM), StringComparer.OrdinalIgnoreCase);
     }
 }

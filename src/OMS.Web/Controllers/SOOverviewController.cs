@@ -149,7 +149,7 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
         else
         {
             var (done, verb) = IsRelease(bulkAction) ? ("Released", "released") : ("Re-opened", "re-opened");
-            var prefer = bulkAction switch { ReleasePrimaryBin => ReleasePreference.PrimaryBin, ReleaseActiveBin => ReleasePreference.ActiveBin, ReleaseDraftExpiry => ReleasePreference.DraftLotRef, _ => ReleasePreference.None };
+            var prefer = bulkAction switch { ReleasePrimaryBin => ReleasePreference.PrimaryBin, ReleaseActiveBin => ReleasePreference.ActiveBin, ReleaseCustLotRef => ReleasePreference.DraftLotRef, ReleaseDraftExpiry => ReleasePreference.DraftExpiry, _ => ReleasePreference.None };
             var changed = new List<string>();
             var errors = new List<string>();
             foreach (var no in orders)   // each order on its own: a failure leaves the others alone
@@ -230,18 +230,18 @@ public class SOOverviewController(AppDbContext db, CurrentUserContext cu, Invent
         var order = await db.SalesHeaders.AsNoTracking().Include(h => h.Lines).FirstOrDefaultAsync(h => h.CompanyId == cid && h.DocumentNo == id);
         if (order == null) return null;
         vm.Order = order;
-        var ids = order.Lines.Select(l => l.ItemId).Distinct().ToList();
-        var items = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && ids.Contains(i.ItemId))
-            .ToDictionaryAsync(i => i.ItemId, StringComparer.OrdinalIgnoreCase);
-        vm.Items = order.Lines.GroupBy(l => l.ItemId, StringComparer.OrdinalIgnoreCase)
+        var ids = order.Lines.Select(l => l.ItemNo).Distinct().ToList();
+        var items = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && ids.Contains(i.ItemNo))
+            .ToDictionaryAsync(i => i.ItemNo, StringComparer.OrdinalIgnoreCase);
+        vm.Items = order.Lines.GroupBy(l => l.ItemNo, StringComparer.OrdinalIgnoreCase)
             .Select(g =>
             {
                 var item = items.GetValueOrDefault(g.Key);
                 var first = g.OrderBy(l => l.DocumentLineNo).First();
-                return new SOScanViewModel.ScanItem(item?.ItemId ?? g.Key, (item != null ? item.Description : first.ItemName) ?? "", item?.Barcode ?? "",
+                return new SOScanViewModel.ScanItem(item?.ItemNo ?? g.Key, (item != null ? item.Description : first.ItemName) ?? "", item?.Barcode ?? "",
                     first.BaseUOM ?? item?.UOM ?? "", g.Sum(l => l.BaseQuantity));
             })
-            .OrderBy(x => order.Lines.Where(l => string.Equals(l.ItemId, x.ItemId, StringComparison.OrdinalIgnoreCase)).Min(l => l.DocumentLineNo))
+            .OrderBy(x => order.Lines.Where(l => string.Equals(l.ItemNo, x.ItemNo, StringComparison.OrdinalIgnoreCase)).Min(l => l.DocumentLineNo))
             .ToList();
         return vm;
     }

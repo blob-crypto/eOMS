@@ -18,7 +18,7 @@ public class SalesReportController(AppDbContext db, CurrentUserContext cu) : Oms
     private static readonly SortMap<SalesLine> Sorts = new SortMap<SalesLine>("date", true)
         .Add("date", l => l.Header.OrderDate).Add("documentno", l => l.DocumentNo).Add("status", l => l.Header.Status)
         .Add("webstore", l => l.Header.WebStoreId).Add("external", l => l.Header.ExternalDocumentNo).Add("mporderid", l => l.Header.MarketPlaceOrderId)
-        .Add("customer", l => l.Header.CustomerName1).Add("country", l => l.Header.Country).Add("item", l => l.ItemId)
+        .Add("customer", l => l.Header.CustomerName1).Add("country", l => l.Header.Country).Add("item", l => l.ItemNo)
         .Add("quantity", l => l.Quantity).Add("basequantity", l => l.BaseQuantity).Add("unitprice", l => l.UnitPrice).Add("amount", l => l.TotalPrice)
         .TieBreak(l => l.DocumentNo).TieBreak(l => l.DocumentLineNo);
 
@@ -64,7 +64,7 @@ public class SalesReportController(AppDbContext db, CurrentUserContext cu) : Oms
             new("Order Date", r => r.OrderDate, "d mmm yyyy"), new("Document No", r => r.DocumentNo), new("Status", r => r.Status),
             new("Web Store", r => r.WebStoreId), new("Portal", r => r.Portal ?? ""), new("External Document No", r => r.ExternalDocumentNo ?? ""),
             new("MarketPlace Order ID", r => r.MarketPlaceOrderId), new("Customer", r => r.Customer ?? ""), new("Country", r => r.Country ?? ""),
-            new("Local/Export", r => r.LocalExport), new("Line", r => r.LineNo), new("Item ID", r => r.ItemId), new("Description", r => r.ItemName ?? ""),
+            new("Local/Export", r => r.LocalExport), new("Line", r => r.LineNo), new("Item No", r => r.ItemNo), new("Description", r => r.ItemName ?? ""),
             new("Quantity", r => r.Quantity, "#,##0"), new("UOM", r => r.UOM ?? ""), new("Base Qty", r => r.BaseQuantity, "#,##0"),
             new("Base UOM", r => r.BaseUOM ?? ""), new($"Unit Price ({cur})", r => r.UnitPrice, "#,##0.00"), new($"Amount ({cur})", r => r.TotalPrice, "#,##0.00")
         ];
@@ -119,5 +119,5 @@ public class SalesReportController(AppDbContext db, CurrentUserContext cu) : Oms
     private static IQueryable<Row> Project(AppDbContext db, IQueryable<SalesLine> ordered) => ordered.Select(l => new Row(l.Header.OrderDate, l.DocumentNo, l.Header.Status,
         l.Header.WebStoreId, db.CompanyWebStores.Where(w => w.WebStoreId == l.Header.WebStoreId).Select(w => w.Portal).FirstOrDefault(),
         l.Header.ExternalDocumentNo, l.Header.MarketPlaceOrderId, l.Header.CustomerName1, l.Header.Country, l.Header.LocalExport,
-        l.DocumentLineNo, l.ItemId, l.ItemName, l.Quantity, l.UOM, l.BaseQuantity, l.BaseUOM, l.UnitPrice, l.TotalPrice));
+        l.DocumentLineNo, l.ItemNo, l.ItemName, l.Quantity, l.UOM, l.BaseQuantity, l.BaseUOM, l.UnitPrice, l.TotalPrice));
 }

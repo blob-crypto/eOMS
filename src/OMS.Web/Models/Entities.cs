@@ -94,12 +94,12 @@ public static class Modules
         PurchaseOrders = "PUR001", DraftPurchaseOrders = "DPO001", Suppliers = "SUP001";
 }
 
-/// <summary>A product/SKU belonging to one company. Key = (CompanyId, ItemId).</summary>
+/// <summary>A product/SKU belonging to one company. Key = (CompanyId, ItemNo).</summary>
 public class Item
 {
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     public Company Company { get; set; } = null!;
-    [MaxLength(50), Display(Name = "Item ID / SKU")] public string ItemId { get; set; } = "";
+    [MaxLength(50), Display(Name = "Item No / SKU")] public string ItemNo { get; set; } = "";
     [MaxLength(1000), Display(Name = "Description")] public string? Description { get; set; }
     [MaxLength(50)] public string? Barcode { get; set; }
     [MaxLength(50)] public string? Category { get; set; }
@@ -163,7 +163,7 @@ public class CountryInfo
 public class ItemUom
 {
     [MaxLength(50)] public string CompanyId { get; set; } = "";
-    [MaxLength(50)] public string ItemId { get; set; } = "";
+    [MaxLength(50)] public string ItemNo { get; set; } = "";
     [MaxLength(10), Display(Name = "UOM")] public string UOM { get; set; } = "";
     [Display(Name = "Base units per 1")] public int Factor { get; set; } = 1;
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
@@ -258,11 +258,11 @@ public static class WebStorePortals
     public static readonly string[] All = { Offline, Lazada, Shopee, Shopify, WooCommerce, Zalora, TikTok };
 }
 
-/// <summary>Stock on hand (tblQuantityRemaining, created by hand): quantity of an item per location, bin, lot and customer lot ref. Key = (CompanyId, ItemId, LocationId, BinCode, LotNo, CustomerLotRef; "" = no ref). Quantity is in the item's base unit.</summary>
+/// <summary>Stock on hand (tblQuantityRemaining, created by hand): quantity of an item per location, bin, lot and customer lot ref. Key = (CompanyId, ItemNo, LocationId, BinCode, LotNo, CustomerLotRef; "" = no ref). Quantity is in the item's base unit.</summary>
 public class RemainingQuantity
 {
     [MaxLength(50)] public string CompanyId { get; set; } = "";
-    [MaxLength(50)] public string ItemId { get; set; } = "";
+    [MaxLength(50)] public string ItemNo { get; set; } = "";
     [MaxLength(50)] public string LocationId { get; set; } = "";
     [MaxLength(50)] public string BinCode { get; set; } = "";
     [MaxLength(50)] public string LotNo { get; set; } = "";
@@ -281,7 +281,7 @@ public class IssuedQuantity
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     [MaxLength(50)] public string DocumentNo { get; set; } = "";
     public int DocumentLineNo { get; set; }
-    [MaxLength(50)] public string ItemId { get; set; } = "";
+    [MaxLength(50)] public string ItemNo { get; set; } = "";
     [MaxLength(50)] public string LocationId { get; set; } = "";
     [MaxLength(50)] public string BinCode { get; set; } = "";
     [MaxLength(50)] public string LotNo { get; set; } = "";
@@ -292,7 +292,7 @@ public class IssuedQuantity
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
 }
 
-/// <summary>Stock set aside for released sales order lines (tblQuantityReserved, created by hand; CompanyId and ItemId added later). One row per line and source stock row.
+/// <summary>Stock set aside for released sales order lines (tblQuantityReserved, created by hand; CompanyId and ItemNo added later). One row per line and source stock row.
 /// Quantity is in the item's base unit. It has left tblQuantityRemaining, so it is no longer available.</summary>
 public class ReservedQuantity
 {
@@ -300,7 +300,7 @@ public class ReservedQuantity
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     [MaxLength(50)] public string DocumentNo { get; set; } = "";
     public int DocumentLineNo { get; set; }
-    [MaxLength(50)] public string ItemId { get; set; } = "";
+    [MaxLength(50)] public string ItemNo { get; set; } = "";
     [MaxLength(50)] public string LocationId { get; set; } = "";
     [MaxLength(50)] public string BinCode { get; set; } = "";
     [MaxLength(50)] public string LotNo { get; set; } = "";
@@ -389,7 +389,7 @@ public abstract class SalesLineBase
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     [MaxLength(50)] public string DocumentNo { get; set; } = "";
     public int DocumentLineNo { get; set; }
-    [MaxLength(50)] public string ItemId { get; set; } = "";
+    [MaxLength(50)] public string ItemNo { get; set; } = "";
     [MaxLength(200)] public string? ItemName { get; set; }
     [MaxLength(10)] public string? UOM { get; set; }
     public int Quantity { get; set; }
@@ -424,7 +424,7 @@ public class SalesLine : SalesLineBase
 public class SalesLineDraft : SalesLineBase
 {
     public SalesHeaderDraft Header { get; set; } = null!;
-    /// <summary>Optional customer lot reference; "Release (Draft Expiry)" of the finalized order takes only stock carrying it.</summary>
+    /// <summary>Optional customer lot reference; "Release (Cust Lot Ref)" of the finalized order takes only stock carrying it.</summary>
     [MaxLength(50)] public string CustomerLotRef { get; set; } = "";
     /// <summary>Optional expiration date (1900-01-01 = none), one the item has in stock; "Release (Draft Expiry)" of the finalized order takes only stock with this date.</summary>
     public DateTime ExpirationDate { get; set; } = new(1900, 1, 1);
@@ -512,7 +512,7 @@ public abstract class PurchaseLineBase
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     [MaxLength(50)] public string DocumentNo { get; set; } = "";
     public int DocumentLineNo { get; set; }
-    [MaxLength(50)] public string ItemId { get; set; } = "";
+    [MaxLength(50)] public string ItemNo { get; set; } = "";
     [MaxLength(200)] public string? ItemName { get; set; }
     [MaxLength(10)] public string? UOM { get; set; }
     public int Quantity { get; set; }
@@ -549,7 +549,7 @@ public class ItemLedger
     [MaxLength(20)] public string DocumentLineNo { get; set; } = "";
     [MaxLength(20)] public string RefDocumentNo { get; set; } = "";
     [MaxLength(20)] public string RefDocumentLineNo { get; set; } = "";
-    [MaxLength(50)] public string ItemId { get; set; } = "";
+    [MaxLength(50)] public string ItemNo { get; set; } = "";
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     [MaxLength(50)] public string StoreId { get; set; } = "";
     [MaxLength(50)] public string WebStoreId { get; set; } = "";
@@ -569,6 +569,7 @@ public static class EntryTypes
 {
     public const string PositiveAdjustment = "POSITIVE ADJUSTMENT", NegativeAdjustment = "NEGATIVE ADJUSTMENT";
     public const string PositiveTransfer = "POSITIVE TRANSFER", NegativeTransfer = "NEGATIVE TRANSFER";
-    public const string Reserved = "RESERVED", ReOpen = "RE-OPEN";
+    public const string Reserved = "RESERVED", ReOpen = "RE-OPEN";   // Reserved and ReOpen are no longer written by release / re-open; rows from before stay in the ledger
+    public const string SalesIssue = "SALES ISSUE", UndoSalesIssue = "UNDO SALES ISSUE";
     public const string PurchaseReceipt = "PURCHASE RECEIPT";
 }

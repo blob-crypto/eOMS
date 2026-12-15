@@ -116,6 +116,6 @@ public class ShipToController(AppDbContext db, CurrentUserContext cu) : OmsContr
         s.Country = input.Country; s.CountryCode = input.CountryCode;
         s.UpdatedOn = DateTime.UtcNow; s.UpdatedBy = cu.User?.Id;
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
+        return RedirectBack();
     }
 }

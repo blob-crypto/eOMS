@@ -23,7 +23,7 @@ public sealed class ShopeeImportResult
 /// <summary>SO Overview → Marketplaces → SHOPEE → Import (user rules, 2026-12-09): fetches the web store's Shopee orders with status
 /// <c>READY_TO_SHIP</c> created in the last <see cref="LookBackDays"/> days (get_order_list, then get_order_detail in batches of 50) and creates one OPEN
 /// sales order per order not imported yet, in the location chosen at Import. A line's Shopee SKU (the variation's model SKU, else the item SKU) must be the
-/// OMS Item ID of an active item; an order with another SKU or without the address fields a sales order needs is skipped and reported (the others still go in).
+/// OMS Item No of an active item; an order with another SKU or without the address fields a sales order needs is skipped and reported (the others still go in).
 /// Each Shopee order line becomes its own sales line; the unit price is what the buyer paid per unit (model_discounted_price).</summary>
 public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<ShopeeOrderImport> log, OMS.Web.Services.Marketplace.ImportProgress progress)
 {
@@ -188,7 +188,7 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
             }
         if (lines.Count == 0) problems.Add("it has no order items.");
         var unknown = lines.Select(l => l.Sku).Where(s => s == "" || !items.ContainsKey(s)).Distinct().ToList();
-        if (unknown.Count > 0) problems.Add("SKU " + string.Join(", ", unknown.Select(s => s == "" ? "(blank)" : $"'{s}'")) + " is not the Item ID of an active item.");
+        if (unknown.Count > 0) problems.Add("SKU " + string.Join(", ", unknown.Select(s => s == "" ? "(blank)" : $"'{s}'")) + " is not the Item No of an active item.");
         if (problems.Count > 0) return (null, problems);
 
         var carrier = LazadaClient.Str(o.Detail, "shipping_carrier");
@@ -213,15 +213,15 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
             var price = Math.Round(l.Price, 2);
             h.Lines.Add(new SalesLine
             {
-                CompanyId = companyId, DocumentLineNo = ++no, ItemId = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = l.Qty,
+                CompanyId = companyId, DocumentLineNo = ++no, ItemNo = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = l.Qty,
                 BaseUOM = item.BaseUom, BaseQuantity = l.Qty, UnitPrice = price, TotalPrice = price * l.Qty,
                 MarketPlaceOrderID = Cut(o.OrderSn, 50), MarketPlaceOrderLineID = Cut(LazadaClient.Str(l.Raw, "order_item_id"), 50),
                 MarketPlaceLineItemId = Cut(LazadaClient.Str(l.Raw, "item_id"), 50), MarketPlaceLineItemVariantId = Cut(LazadaClient.Str(l.Raw, "model_id"), 50),
                 MarketPlacePackNo = Cut(PackageOf(o.Detail, l.Raw), 50), MarketPlaceSLA = sla   // Shopee has no order type
             });
         }
-        h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemId].WeightKg * l.BaseQuantity);
-        h.TotalShipWeight = h.Lines.Sum(l => items[l.ItemId].ShipWeightKg * l.BaseQuantity);
+        h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemNo].WeightKg * l.BaseQuantity);
+        h.TotalShipWeight = h.Lines.Sum(l => items[l.ItemNo].ShipWeightKg * l.BaseQuantity);
         return (h, problems);
     }
 }

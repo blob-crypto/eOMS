@@ -113,8 +113,8 @@ public class PurchaseOrdersController(AppDbContext db, CurrentUserContext cu, In
                 .OrderBy(b => b.LocationId).ThenBy(b => b.BinCode).Select(b => new { b.LocationId, b.BinCode }).ToListAsync())
             .GroupBy(b => b.LocationId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Select(b => b.BinCode).ToList(), StringComparer.OrdinalIgnoreCase);
-        var ids = order.Lines.Select(l => l.ItemId).Distinct().ToList();
-        vm.ExpiringItems = (await Db.Items.AsNoTracking().Where(i => i.CompanyId == cid && ids.Contains(i.ItemId) && i.IsExpiry).Select(i => i.ItemId).ToListAsync()).ToHashSet();
+        var ids = order.Lines.Select(l => l.ItemNo).Distinct().ToList();
+        vm.ExpiringItems = (await Db.Items.AsNoTracking().Where(i => i.CompanyId == cid && ids.Contains(i.ItemNo) && i.IsExpiry).Select(i => i.ItemNo).ToListAsync()).ToHashSet();
         return vm;
     }
 

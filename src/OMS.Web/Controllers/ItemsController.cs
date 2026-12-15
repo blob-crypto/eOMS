@@ -30,29 +30,29 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         (vm.Message, vm.IsError) = TakeFlash();
         var cid = vm.Company.CompanyId;
         var sorts = new SortMap<Item>("itemid", false)
-            .Add("itemid", i => i.ItemId).Add("description", i => i.Description)
+            .Add("itemid", i => i.ItemNo).Add("description", i => i.Description)
             .Add("category", i => i.Category)
-            .Add("available", i => db.RemainingQuantities.Where(r => r.CompanyId == i.CompanyId && r.ItemId == i.ItemId).Sum(r => (int?)r.Quantity) ?? 0)
+            .Add("available", i => db.RemainingQuantities.Where(r => r.CompanyId == i.CompanyId && r.ItemNo == i.ItemNo).Sum(r => (int?)r.Quantity) ?? 0)
             .Add("expiry", i => i.IsExpiry).Add("oversized", i => i.IsOverSized).Add("status", i => i.IsActive)
-            .TieBreak(i => i.ItemId);
+            .TieBreak(i => i.ItemNo);
         vm.Sort = sorts.Resolve(sort, dir);
         var query = db.Items.AsNoTracking().Where(i => i.CompanyId == cid);
         vm.Categories = await query.Where(i => i.Category != "").Select(i => i.Category!).Distinct().OrderBy(c => c).ToListAsync();
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(i => i.ItemId.Contains(q) || i.Description!.Contains(q) || i.Barcode!.Contains(q) || i.Brand!.Contains(q));
+            query = query.Where(i => i.ItemNo.Contains(q) || i.Description!.Contains(q) || i.Barcode!.Contains(q) || i.Brand!.Contains(q));
         if (!string.IsNullOrEmpty(category)) query = query.Where(i => i.Category == category);
         if (status == "active") query = query.Where(i => i.IsActive);
         if (status == "inactive") query = query.Where(i => !i.IsActive);
 
         (vm.Items, vm.Pager) = await sorts.Apply(query, vm.Sort)
-            .Select(i => new ItemIndexViewModel.Row(i.ItemId, i.Brand, i.Category, i.Description, i.IsExpiry,
+            .Select(i => new ItemIndexViewModel.Row(i.ItemNo, i.Brand, i.Category, i.Description, i.IsExpiry,
                 i.IsActive, i.ImagePath != null && i.ImagePath != "", i.UpdatedOn, 0, i.IsOverSized)).ToPagedAsync(pageNo, pageSize);
 
         // Available quantity per item: stock of this company (all locations, bins and lots).
-        var ids = vm.Items.Select(i => i.ItemId).ToList();
-        var qty = await db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid && ids.Contains(r.ItemId))
-            .GroupBy(r => r.ItemId).Select(g => new { g.Key, Total = g.Sum(r => r.Quantity) }).ToDictionaryAsync(x => x.Key, x => x.Total);
-        vm.Items = vm.Items.Select(i => i with { Available = qty.GetValueOrDefault(i.ItemId) }).ToList();
+        var ids = vm.Items.Select(i => i.ItemNo).ToList();
+        var qty = await db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid && ids.Contains(r.ItemNo))
+            .GroupBy(r => r.ItemNo).Select(g => new { g.Key, Total = g.Sum(r => r.Quantity) }).ToDictionaryAsync(x => x.Key, x => x.Total);
+        vm.Items = vm.Items.Select(i => i with { Available = qty.GetValueOrDefault(i.ItemNo) }).ToList();
         return View(vm);
     }
 
@@ -61,12 +61,12 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
     {
         await cu.LoadAsync();
         var cid = cu.CurrentCompany!.CompanyId;
-        var item = await db.Items.FirstOrDefaultAsync(i => i.CompanyId == cid && i.ItemId == id);
+        var item = await db.Items.FirstOrDefaultAsync(i => i.CompanyId == cid && i.ItemNo == id);
         if (item == null) Flash("Item not found.", true);
-        else if (await db.RemainingQuantities.AnyAsync(r => r.CompanyId == cid && r.ItemId == id) || await db.ItemLedgers.AnyAsync(l => l.CompanyId == cid && l.ItemId == id)) Flash($"Item '{id}' has stock or stock history and cannot be deleted. Mark it inactive instead.", true);
-        else if (await db.SalesLines.AnyAsync(l => l.CompanyId == cid && l.ItemId == id)) Flash($"Item '{id}' is used on sales orders and cannot be deleted. Mark it inactive instead.", true);
-        else if (await db.SalesLineDrafts.AnyAsync(l => l.CompanyId == cid && l.ItemId == id)) Flash($"Item '{id}' is used on draft sales orders and cannot be deleted. Mark it inactive instead.", true);
-        else if (await db.PurchaseLines.AnyAsync(l => l.CompanyId == cid && l.ItemId == id) || await db.PurchaseLineDrafts.AnyAsync(l => l.CompanyId == cid && l.ItemId == id)) Flash($"Item '{id}' is used on purchase orders and cannot be deleted. Mark it inactive instead.", true);
+        else if (await db.RemainingQuantities.AnyAsync(r => r.CompanyId == cid && r.ItemNo == id) || await db.ItemLedgers.AnyAsync(l => l.CompanyId == cid && l.ItemNo == id)) Flash($"Item '{id}' has stock or stock history and cannot be deleted. Mark it inactive instead.", true);
+        else if (await db.SalesLines.AnyAsync(l => l.CompanyId == cid && l.ItemNo == id)) Flash($"Item '{id}' is used on sales orders and cannot be deleted. Mark it inactive instead.", true);
+        else if (await db.SalesLineDrafts.AnyAsync(l => l.CompanyId == cid && l.ItemNo == id)) Flash($"Item '{id}' is used on draft sales orders and cannot be deleted. Mark it inactive instead.", true);
+        else if (await db.PurchaseLines.AnyAsync(l => l.CompanyId == cid && l.ItemNo == id) || await db.PurchaseLineDrafts.AnyAsync(l => l.CompanyId == cid && l.ItemNo == id)) Flash($"Item '{id}' is used on purchase orders and cannot be deleted. Mark it inactive instead.", true);
         else { var path = item.ImagePath; db.Items.Remove(item); await db.SaveChangesAsync(); images.Delete(path, cid); Flash($"Item '{id}' deleted."); }
         return RedirectToAction(nameof(Index));
     }
@@ -93,13 +93,13 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         var vm = new ItemEditViewModel();
         await LoadEditContextAsync(vm);
         if (string.IsNullOrEmpty(id)) { vm.Creating = true; return View(vm); }
-        var i = await db.Items.AsNoTracking().Where(x => x.CompanyId == vm.Company.CompanyId && x.ItemId == id)
+        var i = await db.Items.AsNoTracking().Where(x => x.CompanyId == vm.Company.CompanyId && x.ItemNo == id)
             .Select(x => new { Item = x, HasImage = x.ImagePath != null && x.ImagePath != "" }).FirstOrDefaultAsync();
         if (i == null) return NotFound();
         var it = i.Item;
         vm.Input = new ItemEditViewModel.InputModel
         {
-            ItemId = it.ItemId, Description = it.Description, HSCode = it.HSCode, CountryOfOrigin = it.CountryOfOrigin, Barcode = it.Barcode, Category = it.Category,
+            ItemNo = it.ItemNo, Description = it.Description, HSCode = it.HSCode, CountryOfOrigin = it.CountryOfOrigin, Barcode = it.Barcode, Category = it.Category,
             Brand = it.Brand, UOM = it.UOM, RSP = it.RSP, WeightKg = it.WeightKg, ShipmentWeightKg = it.ShipmentWeightKg,
             LengthCm = it.LengthCm, WidthCm = it.WidthCm, HeightCm = it.HeightCm, IsExpiry = it.IsExpiry, IsOverSized = it.IsOverSized, IsActive = it.IsActive,
             PrimaryBinCode = it.PrimaryBinCode
@@ -107,7 +107,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         vm.SavedBin = it.PrimaryBinCode ?? "";
         vm.SavedBrand = it.Brand ?? "";
         vm.SavedCategory = it.Category ?? "";
-        vm.Conversions = await db.ItemUoms.AsNoTracking().Where(c => c.CompanyId == vm.Company.CompanyId && c.ItemId == id).OrderBy(c => c.Factor).ThenBy(c => c.UOM)
+        vm.Conversions = await db.ItemUoms.AsNoTracking().Where(c => c.CompanyId == vm.Company.CompanyId && c.ItemNo == id).OrderBy(c => c.Factor).ThenBy(c => c.UOM)
             .Select(c => new ConvRow { UOM = c.UOM, Factor = c.Factor }).ToListAsync();
         vm.Uoms = vm.Uoms.Union(vm.Conversions.Select(c => c.UOM!)).Union(new[] { it.UOM }).OrderBy(u => u).ToList();
         vm.HasImage = i.HasImage; vm.UpdatedOn = it.UpdatedOn; vm.UpdatedBy = it.UpdatedBy;
@@ -120,16 +120,16 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         await LoadEditContextAsync(vm);
         var input = vm.Input;
         var cid = vm.Company.CompanyId;
-        var itemId = input.ItemId.Trim().ToUpperInvariant();
-        ModelState.Remove("Input.ItemId");
-        if (itemId.Length == 0) ModelState.AddModelError("Input.ItemId", "Item ID is required.");
-        else if (vm.Creating && !Regex.IsMatch(itemId, "^[A-Z0-9._-]{1,50}$"))
-            ModelState.AddModelError("Input.ItemId", "Use letters, numbers, dot, dash or underscore (max 50).");
-        if (vm.Creating && await db.Items.AnyAsync(i => i.CompanyId == cid && i.ItemId == itemId))
-            ModelState.AddModelError("Input.ItemId", "This Item ID already exists in this company.");
+        var itemNo = input.ItemNo.Trim().ToUpperInvariant();
+        ModelState.Remove("Input.ItemNo");
+        if (itemNo.Length == 0) ModelState.AddModelError("Input.ItemNo", "Item No is required.");
+        else if (vm.Creating && !Regex.IsMatch(itemNo, "^[A-Z0-9._-]{1,50}$"))
+            ModelState.AddModelError("Input.ItemNo", "Use letters, numbers, dot, dash or underscore (max 50).");
+        if (vm.Creating && await db.Items.AnyAsync(i => i.CompanyId == cid && i.ItemNo == itemNo))
+            ModelState.AddModelError("Input.ItemNo", "This Item No already exists in this company.");
 
         input.UOM = (input.UOM ?? "").Trim().ToUpperInvariant();
-        if (!await db.Uoms.AnyAsync(u => u.UOM == input.UOM && (u.IsActive || db.Items.Any(i => i.CompanyId == cid && i.ItemId == itemId && i.UOM == u.UOM))))
+        if (!await db.Uoms.AnyAsync(u => u.UOM == input.UOM && (u.IsActive || db.Items.Any(i => i.CompanyId == cid && i.ItemNo == itemNo && i.UOM == u.UOM))))
             ModelState.AddModelError("Input.UOM", "Choose a valid unit of measure.");
 
         input.CountryOfOrigin = (input.CountryOfOrigin ?? "").Trim().ToUpperInvariant();
@@ -140,11 +140,11 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         input.Barcode = (input.Barcode ?? "").Trim();
         ModelState.Remove("Input.Barcode");
         if (input.Barcode.Length == 0) ModelState.AddModelError("Input.Barcode", "Barcode is required.");
-        else if (await db.Items.AnyAsync(i => i.CompanyId == cid && i.Barcode == input.Barcode && i.ItemId != itemId))
+        else if (await db.Items.AnyAsync(i => i.CompanyId == cid && i.Barcode == input.Barcode && i.ItemNo != itemNo))
             ModelState.AddModelError("Input.Barcode", "Another item of this company already uses this barcode.");
 
         // Primary bin: empty, one of the offered bins, or left as it already was.
-        vm.SavedBin = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.ItemId == itemId).Select(i => i.PrimaryBinCode).FirstOrDefaultAsync() ?? "";
+        vm.SavedBin = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.ItemNo == itemNo).Select(i => i.PrimaryBinCode).FirstOrDefaultAsync() ?? "";
         input.PrimaryBinCode = (input.PrimaryBinCode ?? "").Trim();
         if (input.PrimaryBinCode.Length > 0)
         {
@@ -155,7 +155,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         }
 
         // Category: empty, one of the company's Store IDs (tblCompanyStore), or left as it already was.
-        vm.SavedCategory = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.ItemId == itemId).Select(i => i.Category).FirstOrDefaultAsync() ?? "";
+        vm.SavedCategory = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.ItemNo == itemNo).Select(i => i.Category).FirstOrDefaultAsync() ?? "";
         input.Category = (input.Category ?? "").Trim();
         if (input.Category.Length > 0)
         {
@@ -166,7 +166,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         }
 
         // Brand: empty, one of the company's brands (tblBrand), or left as it already was.
-        vm.SavedBrand = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.ItemId == itemId).Select(i => i.Brand).FirstOrDefaultAsync() ?? "";
+        vm.SavedBrand = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.ItemNo == itemNo).Select(i => i.Brand).FirstOrDefaultAsync() ?? "";
         input.Brand = (input.Brand ?? "").Trim();
         if (input.Brand.Length > 0)
         {
@@ -199,7 +199,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         Item? item = null;
         if (!vm.Creating)
         {
-            item = await db.Items.Include(i => i.Conversions).FirstOrDefaultAsync(i => i.CompanyId == cid && i.ItemId == itemId);
+            item = await db.Items.Include(i => i.Conversions).FirstOrDefaultAsync(i => i.CompanyId == cid && i.ItemNo == itemNo);
             if (item == null) return NotFound();
         }
 
@@ -221,14 +221,14 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         if (!ModelState.IsValid)
         {
             vm.Uoms = vm.Uoms.Union(vm.Conversions.Select(c => c.UOM!)).OrderBy(u => u).ToList();
-            input.ItemId = itemId;
-            vm.HasImage = item != null && await db.Items.AnyAsync(i => i.CompanyId == cid && i.ItemId == itemId && i.ImagePath != null && i.ImagePath != "");
+            input.ItemNo = itemNo;
+            vm.HasImage = item != null && await db.Items.AnyAsync(i => i.CompanyId == cid && i.ItemNo == itemNo && i.ImagePath != null && i.ImagePath != "");
             return View(vm);
         }
 
         if (vm.Creating)
         {
-            item = new Item { CompanyId = cid, ItemId = itemId };
+            item = new Item { CompanyId = cid, ItemNo = itemNo };
             db.Items.Add(item);
         }
         item!.Description = input.Description?.Trim();
@@ -250,7 +250,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         foreach (var c in convs)
         {
             var row = item.Conversions.FirstOrDefault(e => e.UOM == c.UOM);
-            if (row == null) { db.ItemUoms.Add(new ItemUom { CompanyId = cid, ItemId = itemId, UOM = c.UOM!, Factor = (int)c.Factor!.Value, UpdatedOn = now, UpdatedBy = cu.User?.Id }); }
+            if (row == null) { db.ItemUoms.Add(new ItemUom { CompanyId = cid, ItemNo = itemNo, UOM = c.UOM!, Factor = (int)c.Factor!.Value, UpdatedOn = now, UpdatedBy = cu.User?.Id }); }
             else if (row.Factor != (int)c.Factor!.Value) { row.Factor = (int)c.Factor.Value; row.UpdatedOn = now; row.UpdatedBy = cu.User?.Id; }
         }
         // Image file: written to Images/{CompanyId}/ first; the old file is removed only after the database save succeeds.
@@ -259,7 +259,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         {
             if (newImage != null)
             {
-                savedPath = await images.SaveAsync(cid, itemId, newImage, newType!);
+                savedPath = await images.SaveAsync(cid, itemNo, newImage, newType!);
                 item.ImagePath = savedPath; deleteOld = true;
             }
             else if (vm.RemoveImage) { item.ImagePath = ""; deleteOld = true; }
@@ -268,7 +268,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         {
             if (vm.Creating) db.Entry(item).State = EntityState.Detached;
             ModelState.AddModelError("Image", "The image could not be saved to the Images folder. Check that the application can write to it.");
-            input.ItemId = itemId;
+            input.ItemNo = itemNo;
             vm.HasImage = !string.IsNullOrEmpty(oldPath);
             return View(vm);
         }
@@ -277,7 +277,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         try { await db.SaveChangesAsync(); }
         catch { images.Delete(savedPath, cid); throw; }
         if (deleteOld) images.Delete(oldPath, cid);
-        return RedirectToAction(nameof(Index));
+        return RedirectBack();
     }
 
     /// <summary>Serves an item's image from the path in tblItem.ImagePath. Only for the selected company, and only files inside Images/{CompanyId}/.</summary>
@@ -286,7 +286,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
     {
         await cu.LoadAsync();
         var cid = cu.CurrentCompany!.CompanyId;
-        var path = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.ItemId == id).Select(i => i.ImagePath).FirstOrDefaultAsync();
+        var path = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.ItemNo == id).Select(i => i.ImagePath).FirstOrDefaultAsync();
         var physical = images.Resolve(path, cid);
         if (physical == null || ImageStore.ContentTypeFor(physical) is not { } type) return NotFound();
         Response.Headers.CacheControl = "private, max-age=3600";   // URL carries a version (?v=) that changes with each update
@@ -304,7 +304,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
     /// <summary>Column key, header text, header note, accepted header spellings (letters/digits only, lower case).</summary>
     static readonly (string Key, string Header, string Note, string[] Aliases)[] Cols =
     [
-        ("ItemId", "Item ID", "Required. Letters, numbers, dot, dash or underscore, max 50. Must not already exist in this company.", ["itemid", "sku", "itemidsku"]),
+        ("ItemNo", "Item No", "Required. Letters, numbers, dot, dash or underscore, max 50. Must not already exist in this company.", ["itemid", "sku", "itemidsku"]),
         ("Description", "Description", "Required. Max 1000 characters.", ["description", "description1", "name", "itemname"]),
         ("Barcode", "Barcode", "Required. Max 50. Must be unique within the company (also inside this file).", ["barcode"]),
         ("Category", "Category", "Optional. Max 50 characters; must be a Store ID of this company (Setup > Stores).", ["category"]),
@@ -369,8 +369,8 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
                 var col = Cols.FirstOrDefault(x => x.Aliases.Contains(h));
                 if (col.Key != null && !map.ContainsKey(col.Key)) map[col.Key] = c;
             }
-            var missing = new[] { "ItemId", "Description", "Barcode" }.Where(k => !map.ContainsKey(k)).ToList();
-            if (missing.Count > 0) { vm.FileError = "The first row must contain the headers 'Item ID', 'Description' and 'Barcode' (other columns are optional). Use the template."; return Review(); }
+            var missing = new[] { "ItemNo", "Description", "Barcode" }.Where(k => !map.ContainsKey(k)).ToList();
+            if (missing.Count > 0) { vm.FileError = "The first row must contain the headers 'Item No', 'Description' and 'Barcode' (other columns are optional). Use the template."; return Review(); }
             var lastRow = ws.LastRowUsed()?.RowNumber() ?? 1;
             for (var r = 2; r <= lastRow; r++)
             {
@@ -399,14 +399,14 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         foreach (var l in vm.Lines) db.Items.Add(l.Item!);
         await db.SaveChangesAsync();
         Flash($"{vm.Lines.Count} item(s) imported.");
-        return RedirectToAction(nameof(Index));
+        return RedirectBack();
     }
 
     static string Norm(string s) => Regex.Replace(s.ToLowerInvariant(), "[^a-z0-9]", "");
 
     async Task<List<Line>> ValidateImportAsync(string cid, List<Raw> raws)
     {
-        var existingIds = (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid).Select(i => i.ItemId).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existingIds = (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid).Select(i => i.ItemNo).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var existingBarcodes = (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.Barcode != "").Select(i => i.Barcode!).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var uoms = (await db.Uoms.AsNoTracking().Where(u => u.IsActive).Select(u => u.UOM).ToListAsync()).ToHashSet();
         var stores = (await db.CompanyStores.AsNoTracking().Where(s => s.CompanyId == cid).Select(s => s.StoreId).ToListAsync()).ToDictionary(s => s, StringComparer.OrdinalIgnoreCase);
@@ -419,14 +419,14 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         {
             var errs = new List<string>();
             string F(string k) => r.F.TryGetValue(k, out var v) ? v.Trim() : "";
-            var id = F("ItemId").ToUpperInvariant();
+            var id = F("ItemNo").ToUpperInvariant();
             var description = F("Description"); var barcode = F("Barcode");
-            if (id.Length == 0) errs.Add("Item ID is missing.");
-            else if (!IdRx.IsMatch(id)) errs.Add("Item ID may only use letters, numbers, dot, dash or underscore (max 50).");
+            if (id.Length == 0) errs.Add("Item No is missing.");
+            else if (!IdRx.IsMatch(id)) errs.Add("Item No may only use letters, numbers, dot, dash or underscore (max 50).");
             else
             {
-                if (existingIds.Contains(id)) errs.Add("This Item ID already exists in this company.");
-                if (seenIds.TryGetValue(id, out var firstId)) errs.Add($"Item ID repeats row {firstId} of the file.");
+                if (existingIds.Contains(id)) errs.Add("This Item No already exists in this company.");
+                if (seenIds.TryGetValue(id, out var firstId)) errs.Add($"Item No repeats row {firstId} of the file.");
                 else seenIds[id] = r.Row;
             }
             if (description.Length == 0) errs.Add("Description is missing."); else if (description.Length > 1000) errs.Add("Description is longer than 1000 characters.");
@@ -491,12 +491,12 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
 
             var item = errs.Count > 0 ? null : new Item
             {
-                CompanyId = cid, ItemId = id, Barcode = barcode, Description = description,
+                CompanyId = cid, ItemNo = id, Barcode = barcode, Description = description,
                 Category = categoryName, Brand = brandName, UOM = uom, RSP = rsp, WeightKg = wt, ShipmentWeightKg = swt,
                 LengthCm = len, WidthCm = wid, HeightCm = hgt, HSCode = F("HSCode"), CountryOfOrigin = coCode,
                 IsExpiry = expiry, IsOverSized = overSized, IsActive = active, UpdatedOn = DateTime.UtcNow, UpdatedBy = cu.User?.Id
             };
-            var show = new Dictionary<string, string> { ["ItemId"] = id, ["Description"] = description, ["Barcode"] = barcode, ["Category"] = categoryName,
+            var show = new Dictionary<string, string> { ["ItemNo"] = id, ["Description"] = description, ["Barcode"] = barcode, ["Category"] = categoryName,
                 ["Brand"] = brandName, ["UOM"] = uom, ["RSP"] = rsp.ToString("N2"), ["Expiry"] = expiry ? "Yes" : "No", ["OverSized"] = overSized ? "Yes" : "No", ["Active"] = active ? "Yes" : "No" };
             result.Add(new Line(r.Row, show, item, errs));
         }

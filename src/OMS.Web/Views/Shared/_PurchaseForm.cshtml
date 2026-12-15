@@ -60,13 +60,13 @@
             @foreach (var i in Model.ItemOptions) { <option value="@i.Id" label="@i.Name - available @i.Available.ToString("N0") @i.Uom"></option> }
         </datalist>
         <div class="table-responsive"><table class="table align-middle mb-2">
-            <thead><tr><th style="width:18%" class="oms-req">Item ID</th><th>Description</th><th class="text-end" style="width:105px">Available</th><th style="width:100px" class="oms-req">Qty</th><th style="width:105px">UOM</th><th class="text-end" style="width:105px">Base qty</th><th style="width:44px"></th></tr></thead>
+            <thead><tr><th style="width:18%" class="oms-req">Item No</th><th>Description</th><th class="text-end" style="width:105px">Available</th><th style="width:100px" class="oms-req">Qty</th><th style="width:105px">UOM</th><th class="text-end" style="width:105px">Base qty</th><th style="width:44px"></th></tr></thead>
             <tbody data-so-lines></tbody>
         </table></div>
         <button type="button" class="btn btn-sm btn-outline-primary" data-so-add>+ Add item</button>
         <script type="application/json" id="so-data">@Html.Raw(JsonSerializer.Serialize(new { incoming = true, items = Model.ItemOptions, lines = Model.Lines, shipTos = Model.SupplierOptions.Select(s => new { id = s.SupplierId, name = s.Name, name2 = "", contactPerson = s.ContactPerson, phone = s.Phone, email = s.Email, address1 = s.Address1, address2 = s.Address2, city = s.City, state = s.State, postalCode = s.PostalCode, country = s.Country }) }, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("<", "\\u003c"))</script>
     </div>
-    <div class="d-flex gap-2"><button class="btn btn-primary">@(Model.Creating ? "Create " + Model.Noun : "Save changes")</button><a href="@Model.ListUrl" class="btn btn-outline-secondary">Cancel</a>@if (!Model.Creating) { <button type="submit" form="delete-form" class="btn btn-outline-danger ms-auto">Delete</button> }</div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">@(Model.Creating ? "Create " + Model.Noun : "Save changes")</button><a oms-back href="@Model.ListUrl" class="btn btn-outline-secondary">Cancel</a>@if (!Model.Creating) { <button type="submit" form="delete-form" class="btn btn-outline-danger ms-auto">Delete</button> }</div>
 </form>
 @if (!Model.Creating)
 {

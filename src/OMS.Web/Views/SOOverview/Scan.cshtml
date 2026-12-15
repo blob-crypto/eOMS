@@ -39,19 +39,19 @@
 
 <div class="oms-card table-responsive mb-3">
 <table class="table mb-0 align-middle">
-    <thead><tr><th>Item ID</th><th>Description</th><th>Barcode</th><th class="text-end">Required</th><th class="text-end">Scanned</th><th class="text-end">Remaining</th><th></th></tr></thead>
+    <thead><tr><th>Item No</th><th>Description</th><th>Barcode</th><th class="text-end">Required</th><th class="text-end">Scanned</th><th class="text-end">Remaining</th><th></th></tr></thead>
     <tbody>
     @for (var i = 0; i < Model.Items.Count; i++)
     {
         var it = Model.Items[i];
         <tr data-scan-index="@i">
-            <td class="fw-semibold">@it.ItemId</td>
+            <td class="fw-semibold">@it.ItemNo</td>
             <td>@it.Name</td>
             <td>@if (it.Barcode.Length == 0) { <span class="text-danger small">No barcode: set one on the item</span> } else { @it.Barcode }</td>
             <td class="text-end text-nowrap">@it.Required.ToString("N0") @it.Uom</td>
             <td class="text-end scan-count">0</td>
             <td class="text-end scan-left">@it.Required</td>
-            <td class="text-end"><button type="button" class="btn btn-sm btn-outline-secondary" data-scan-minus="@i" aria-label="Remove one scanned @it.ItemId">&minus;1</button></td>
+            <td class="text-end"><button type="button" class="btn btn-sm btn-outline-secondary" data-scan-minus="@i" aria-label="Remove one scanned @it.ItemNo">&minus;1</button></td>
         </tr>
     }
     </tbody>
@@ -66,7 +66,7 @@
     <div class="d-flex flex-wrap gap-2">
         <button class="btn btn-success" id="scan-post" disabled>POST</button>
         <button type="button" class="btn btn-outline-danger" id="scan-reset">Reset counts</button>
-        <a asp-action="Index" class="btn btn-outline-secondary">Back to SO Overview</a>
+        <a oms-back asp-action="Index" class="btn btn-outline-secondary">Back to SO Overview</a>
     </div>
     <div class="text-muted small mt-2">POST is enabled once every item is fully scanned. Counts are in each item's base unit.</div>
 </form>

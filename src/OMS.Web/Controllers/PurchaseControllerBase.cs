@@ -43,19 +43,19 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
         await Cu.LoadAsync();
         vm.Company = Cu.CurrentCompany!;
         vm.Noun = Noun;
-        vm.ListUrl = ListUrl;
+        vm.ListUrl = ReturnUrl ?? ListUrl;
         var cid = vm.Company.CompanyId;
         vm.SupplierOptions = await Db.Suppliers.AsNoTracking().Where(s => s.CompanyId == cid).OrderBy(s => s.SupplierId).ToListAsync();
         vm.Countries = await Db.Countries.AsNoTracking().OrderBy(c => c.Country).Select(c => c.Country).ToListAsync();
         vm.LocationOptions = await inventory.NonMrbLocationIds(cid).Distinct().OrderBy(l => l).ToListAsync();
         var stock = await Db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid)
-            .GroupBy(r => r.ItemId).Select(g => new { g.Key, Total = g.Sum(r => r.Quantity) }).ToDictionaryAsync(x => x.Key, x => x.Total);
-        var conversions = (await Db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == cid).OrderBy(u => u.Factor).ToListAsync()).ToLookup(u => u.ItemId);
+            .GroupBy(r => r.ItemNo).Select(g => new { g.Key, Total = g.Sum(r => r.Quantity) }).ToDictionaryAsync(x => x.Key, x => x.Total);
+        var conversions = (await Db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == cid).OrderBy(u => u.Factor).ToListAsync()).ToLookup(u => u.ItemNo);
         // Only this company's own (active) items can be picked.
-        vm.ItemOptions = (await Db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.IsActive).OrderBy(i => i.ItemId)
-            .Select(i => new { i.ItemId, i.Description, i.UOM }).ToListAsync())
-            .Select(i => new ItemOption(i.ItemId, ItemText.Snapshot(i.Description), i.UOM, stock.GetValueOrDefault(i.ItemId),
-                conversions[i.ItemId].Select(u => new UomOption(u.UOM, u.Factor)).Prepend(new UomOption(i.UOM, 1)).ToList())).ToList();
+        vm.ItemOptions = (await Db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.IsActive).OrderBy(i => i.ItemNo)
+            .Select(i => new { i.ItemNo, i.Description, i.UOM }).ToListAsync())
+            .Select(i => new ItemOption(i.ItemNo, ItemText.Snapshot(i.Description), i.UOM, stock.GetValueOrDefault(i.ItemNo),
+                conversions[i.ItemNo].Select(u => new UomOption(u.UOM, u.Factor)).Prepend(new UomOption(i.UOM, 1)).ToList())).ToList();
     }
 
     private IActionResult Locked(string id, string status)
@@ -87,7 +87,7 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
             Address1 = h.Address1, Address2 = h.Address2, City = h.City, State = h.State, PostalCode = h.PostalCode, Country = ListedCountry(vm, h.Country) ?? h.Country,
             Remarks = h.Remarks, OrderNotes = h.OrderNotes, LocationId = h.LocationId
         };
-        vm.Lines = LinesOf(h).OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemId = l.ItemId, UOM = l.UOM, Quantity = l.Quantity, SourceLineNo = l.DocumentLineNo }).ToList();
+        vm.Lines = LinesOf(h).OrderBy(l => l.DocumentLineNo).Select(l => new LineInput { ItemNo = l.ItemNo, UOM = l.UOM, Quantity = l.Quantity, SourceLineNo = l.DocumentLineNo }).ToList();
         return View(vm);
     }
 
@@ -144,14 +144,14 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
         }
 
         // Blank rows are ignored; every other row needs one of this company's items and a positive quantity.
-        var lines = vm.Lines.Where(l => !string.IsNullOrWhiteSpace(l.ItemId) || l.Quantity != null).ToList();
+        var lines = vm.Lines.Where(l => !string.IsNullOrWhiteSpace(l.ItemNo) || l.Quantity != null).ToList();
         if (lines.Count == 0) ModelState.AddModelError("", "Add at least one item line.");
         for (var i = 0; i < lines.Count; i++)
         {
             var l = lines[i]; var n = i + 1;
-            var iid = (l.ItemId ?? "").Trim();
+            var iid = (l.ItemNo ?? "").Trim();
             if (!items.TryGetValue(iid, out var it)) { ModelState.AddModelError("", $"Line {n}: '{iid}' is not an active item of {vm.Company.Name}."); continue; }
-            l.ItemId = it.Id;
+            l.ItemNo = it.Id;
             if (string.IsNullOrWhiteSpace(l.UOM)) l.UOM = it.Uom;
             var unit = it.Uoms.FirstOrDefault(u => u.Uom == l.UOM);
             if (unit == null) ModelState.AddModelError("", $"Line {n}: unit '{l.UOM}' is not defined for item {it.Id}.");
@@ -182,10 +182,10 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
         }
         PurchaseLineBase NewLine(string documentNo, int no, LineInput l)
         {
-            var it = items[l.ItemId!];
+            var it = items[l.ItemNo!];
             var factor = it.Uoms.First(u => u.Uom == l.UOM).Factor;
             var line = CreateLine();
-            line.CompanyId = cid; line.DocumentNo = documentNo; line.DocumentLineNo = no; line.ItemId = it.Id; line.ItemName = it.Name; line.UOM = l.UOM; line.Quantity = l.Quantity!.Value;
+            line.CompanyId = cid; line.DocumentNo = documentNo; line.DocumentLineNo = no; line.ItemNo = it.Id; line.ItemName = it.Name; line.UOM = l.UOM; line.Quantity = l.Quantity!.Value;
             line.BaseUOM = it.Uom; line.BaseQuantity = l.Quantity.Value * factor;
             return line;
         }
@@ -201,7 +201,7 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
             {
                 var fromDraft = stored.Lines.Where(x => x.DraftDocumentLineNo != "").ToDictionary(x => x.DocumentLineNo);
                 for (var i = 0; i < replaced.Count; i++)
-                    if (lines[i].SourceLineNo is int source && fromDraft.Remove(source, out var old) && old.ItemId == replaced[i].ItemId)
+                    if (lines[i].SourceLineNo is int source && fromDraft.Remove(source, out var old) && old.ItemNo == replaced[i].ItemNo)
                     {
                         var line = (PurchaseLine)replaced[i];
                         line.DraftDocumentNo = old.DraftDocumentNo; line.DraftDocumentLineNo = old.DraftDocumentLineNo;
@@ -211,7 +211,7 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
             try { await Db.SaveChangesAsync(); }
             catch (DbUpdateConcurrencyException) { TempData["Error"] = $"Order {id} was changed by someone else, so your edit was not saved."; return RedirectToAction("View", new { id }); }
             TempData["Message"] = $"{char.ToUpper(Noun[0])}{Noun[1..]} {existing.DocumentNo} updated.";
-            return LocalRedirect(ListUrl);
+            return LocalRedirect(ReturnUrl ?? ListUrl);
         }
 
         for (var attempt = 0; ; attempt++)
@@ -227,7 +227,7 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
             try { await Db.SaveChangesAsync(); }
             catch (DbUpdateException) when (attempt < 3) { Db.ChangeTracker.Clear(); continue; }   // someone else took this number: try the next
             TempData["Message"] = $"{char.ToUpper(Noun[0])}{Noun[1..]} {documentNo} created.";
-            return RedirectToAction("View", new { id = documentNo });
+            return ReturnUrl is { } back ? LocalRedirect(back) : RedirectToAction("View", new { id = documentNo });
         }
     }
 }

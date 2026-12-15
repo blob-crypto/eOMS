@@ -94,6 +94,6 @@ public class CountriesController(AppDbContext db, CompanyMasterStore master) : O
         c.CurrencyCode = currency;
         await db.SaveChangesAsync();
         Flash($"Country {c.Country} ({c.CountryCode}) saved.");
-        return RedirectToAction(nameof(Index));
+        return RedirectBack();
     }
 }

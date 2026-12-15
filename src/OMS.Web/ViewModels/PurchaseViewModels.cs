@@ -114,7 +114,7 @@ public class PurchaseEditViewModel
 
     public class LineInput
     {
-        public string? ItemId { get; set; }
+        public string? ItemNo { get; set; }
         public string? UOM { get; set; }
         public int? Quantity { get; set; }
         /// <summary>The saved line this row came from; empty for a new row.</summary>

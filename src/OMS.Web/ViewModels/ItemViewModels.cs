@@ -13,7 +13,7 @@ public class ItemIndexViewModel
     /// <summary>Current grid sort (?sort=&dir=).</summary>
     public SortState Sort { get; set; } = null!;
     // Row projection: never loads the image bytes.
-    public record Row(string ItemId, string? Brand, string? Category, string? Description,
+    public record Row(string ItemNo, string? Brand, string? Category, string? Description,
         bool IsExpiry, bool IsActive, bool HasImage, DateTime UpdatedOn, int Available = 0, bool IsOverSized = false);
 
     public Company Company { get; set; } = null!;
@@ -56,7 +56,7 @@ public class ItemEditViewModel
 
     public class InputModel
     {
-        [MaxLength(50), Display(Name = "Item ID / SKU")] public string ItemId { get; set; } = "";
+        [MaxLength(50), Display(Name = "Item No / SKU")] public string ItemNo { get; set; } = "";
         [Required, MaxLength(1000), Display(Name = "Description")] public string? Description { get; set; }
         [MaxLength(20), Display(Name = "HS code")] public string? HSCode { get; set; }
         [MaxLength(2), Display(Name = "Country of origin")] public string? CountryOfOrigin { get; set; }

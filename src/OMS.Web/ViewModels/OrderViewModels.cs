@@ -30,11 +30,11 @@ public class SOOverviewViewModel
     public string? MessageBold { get; set; }
     /// <summary>Current grid sort (?sort=&dir=).</summary>
     public SortState Sort { get; set; } = null!;
-    public const string Release = "Release", ReleasePrimaryBin = "Release (Primary Bin)", ReleaseActiveBin = "Release (Active Bin)", ReleaseDraftExpiry = "Release (Draft Expiry)", ReOpen = "Re-Open", GeneratePicklist = "Generate Picklist";
-    /// <summary>The release actions: the same release, differing only in which bins are picked first, or (Draft Expiry) which stock may be taken. All need the Release right.</summary>
-    public static bool IsRelease(string? action) => action is Release or ReleasePrimaryBin or ReleaseActiveBin or ReleaseDraftExpiry;
+    public const string Release = "Release", ReleasePrimaryBin = "Release (Primary Bin)", ReleaseActiveBin = "Release (Active Bin)", ReleaseCustLotRef = "Release (Cust Lot Ref)", ReleaseDraftExpiry = "Release (Draft Expiry)", ReOpen = "Re-Open", GeneratePicklist = "Generate Picklist";
+    /// <summary>The release actions: the same release, differing only in which bins are picked first, or (Cust Lot Ref, Draft Expiry) which stock may be taken. All need the Release right.</summary>
+    public static bool IsRelease(string? action) => action is Release or ReleasePrimaryBin or ReleaseActiveBin or ReleaseCustLotRef or ReleaseDraftExpiry;
     /// <summary>Bulk actions offered for the ticked orders. RTS MarketPlace does nothing yet.</summary>
-    public static readonly string[] Actions = [Release, ReleasePrimaryBin, ReleaseActiveBin, ReleaseDraftExpiry, ReOpen, GeneratePicklist, "RTS MarketPlace"];
+    public static readonly string[] Actions = [Release, ReleasePrimaryBin, ReleaseActiveBin, ReleaseCustLotRef, ReleaseDraftExpiry, ReOpen, GeneratePicklist, "RTS MarketPlace"];
 
     public Company Company { get; set; } = null!;
     public List<SalesOrderList.Row> Items { get; set; } = new();
@@ -64,7 +64,7 @@ public class PicklistViewModel
 public class SOScanViewModel
 {
     /// <summary>One row per item on the order (lines of the same item are added up).</summary>
-    public record ScanItem(string ItemId, string Name, string Barcode, string Uom, int Required);
+    public record ScanItem(string ItemNo, string Name, string Barcode, string Uom, int Required);
 
     public Company Company { get; set; } = null!;
     public SalesHeader Order { get; set; } = null!;
@@ -159,5 +159,5 @@ public class OrderEditViewModel
         [MaxLength(50), Display(Name = "Carrier name")] public string? CarrierName { get; set; }
         [MaxLength(50), Display(Name = "Package tracking no")] public string? PackageTrackingNo { get; set; }
     }
-    public class LineInput { public string? ItemId { get; set; } public string? UOM { get; set; } public int? Quantity { get; set; } public decimal? UnitPrice { get; set; } /* posted by the draft form only */ public string? CustomerLotRef { get; set; } /* the expiration date (yyyy-MM-dd) chosen for the draft line; empty = none */ public string? ExpirationDate { get; set; } /* the saved line this row came from; empty for a new row */ public int? SourceLineNo { get; set; } }
+    public class LineInput { public string? ItemNo { get; set; } public string? UOM { get; set; } public int? Quantity { get; set; } public decimal? UnitPrice { get; set; } /* posted by the draft form only */ public string? CustomerLotRef { get; set; } /* the expiration date (yyyy-MM-dd) chosen for the draft line; empty = none */ public string? ExpirationDate { get; set; } /* the saved line this row came from; empty for a new row */ public int? SourceLineNo { get; set; } }
 }

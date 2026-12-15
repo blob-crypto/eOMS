@@ -10,7 +10,7 @@ namespace OMS.Web.Services.Marketplace;
 
 /// <summary>SO Overview → Marketplaces → ZALORA → Import: the web store's Zalora Seller Center orders in section status_pending created in the
 /// last 14 days (GET /v2/orders, which carries the address and the items). Zalora has one order item per unit, so each becomes its own sales line
-/// of 1 base unit at its unitPrice; cancelled, failed and returned items are left out. The seller SKU must be the Item ID.
+/// of 1 base unit at its unitPrice; cancelled, failed and returned items are left out. The seller SKU must be the Item No.
 /// Credentials come from tblConfigZalora (the user's table): the stored access token is used, and when Zalora rejects it (they last an hour)
 /// a new one is requested with ApplicationId/ApplicationSecret and stored.</summary>
 public class ZaloraImport(AppDbContext db, ILogger<ZaloraImport> log, ImportProgress progress) : MarketplaceImport(db, log, progress)

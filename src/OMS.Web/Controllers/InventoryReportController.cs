@@ -19,9 +19,9 @@ public class InventoryReportController(AppDbContext db, CurrentUserContext cu) :
     private const string MrbPrefix = SOOverviewController.NoImportLocationPrefix;
 
     private static readonly SortMap<Row> Sorts = new SortMap<Row>("item", false)
-        .Add("item", r => r.ItemId).Add("mrb", r => r.Mrb)
+        .Add("item", r => r.ItemNo).Add("mrb", r => r.Mrb)
         .Add("available", r => r.Available).Add("reserved", r => r.Reserved).Add("onhand", r => r.OnHand).Add("onorder", r => r.OnOrder)
-        .TieBreak(r => r.ItemId);
+        .TieBreak(r => r.ItemNo);
 
     [HttpGet(""), HttpGet("Index", Order = 1)]
     public async Task<IActionResult> Index(string? item, string? location, string? sort, string? dir,
@@ -53,7 +53,7 @@ public class InventoryReportController(AppDbContext db, CurrentUserContext cu) :
         var list = await Order(rows, vm.Sort).ToListAsync();
         var items = await ItemInfoAsync(vm.Company.CompanyId, list);
         var info = new List<(string, string)> { ("Company", $"{vm.Company.CompanyId} {vm.Company.Name}") };
-        if (!string.IsNullOrEmpty(vm.Item)) info.Add(("Item ID or name contains", vm.Item));
+        if (!string.IsNullOrEmpty(vm.Item)) info.Add(("Item No or name contains", vm.Item));
         if (!string.IsNullOrEmpty(vm.Location)) info.Add(("Location", vm.Location));
         info.Add(("Exported", $"{DateTime.Now:d MMM yyyy HH:mm} by {cu.User!.Id}"));
         info.Add(("Total available", list.Sum(r => r.Available).ToString("N0")));
@@ -63,11 +63,11 @@ public class InventoryReportController(AppDbContext db, CurrentUserContext cu) :
         info.Add(("Total on order", list.Sum(r => r.OnOrder).ToString("N0")));
         ExcelExport.Column<Row>[] cols =
         [
-            new("Item ID", r => r.ItemId), new("Description", r => items.GetValueOrDefault(r.ItemId).Name ?? ""),
+            new("Item No", r => r.ItemNo), new("Description", r => items.GetValueOrDefault(r.ItemNo).Name ?? ""),
             new("Available", r => r.Available, "#,##0"),
             new("Reserved", r => r.Reserved, "#,##0"), new("MRB", r => r.Mrb, "#,##0"), new("On Hand", r => r.OnHand, "#,##0"),
             new("On Order", r => r.OnOrder, "#,##0"),
-            new("Base UOM", r => items.GetValueOrDefault(r.ItemId).Uom ?? "")
+            new("Base UOM", r => items.GetValueOrDefault(r.ItemNo).Uom ?? "")
         ];
         var file = ExcelExport.Build("Inventory", "Inventory Report", info, cols, list);
         return File(file, ExcelExport.ContentType, $"inventory-{vm.Company.CompanyId}-{DateTime.Today:yyyyMMdd}.xlsx");
@@ -76,32 +76,32 @@ public class InventoryReportController(AppDbContext db, CurrentUserContext cu) :
     /// <summary>The records behind one quantity of a report row (an item, at the filtered location if any): the tblQuantityRemaining records
     /// (Available, MRB, or both for On hand), the reservations of released sales orders (Reserved; also for On hand) or the open purchase order lines.</summary>
     [HttpGet("Details")]
-    public async Task<IActionResult> Details(string? measure, string? itemId, string? location, string? back)
+    public async Task<IActionResult> Details(string? measure, string? itemNo, string? location, string? back)
     {
         await cu.LoadAsync();
         var vm = new InventoryDetailViewModel
         {
-            Company = cu.CurrentCompany!, Measure = measure ?? "", ItemId = itemId ?? "", LocationId = location ?? "",
+            Company = cu.CurrentCompany!, Measure = measure ?? "", ItemNo = itemNo ?? "", LocationId = location ?? "",
             Back = back?.StartsWith('?') == true ? back : ""
         };
         if (vm.Measure is not ("available" or "reserved" or "onhand" or "onorder" or "mrb")) return NotFound();
         var cid = vm.Company.CompanyId;
-        var item = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.ItemId == vm.ItemId).Select(i => new { i.ItemId, i.Description, i.UOM }).FirstOrDefaultAsync();
+        var item = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.ItemNo == vm.ItemNo).Select(i => new { i.ItemNo, i.Description, i.UOM }).FirstOrDefaultAsync();
         if (item == null) return NotFound();
-        (vm.ItemId, vm.ItemName, vm.BaseUom) = (item.ItemId, item.Description ?? "", item.UOM);
+        (vm.ItemNo, vm.ItemName, vm.BaseUom) = (item.ItemNo, item.Description ?? "", item.UOM);
         var loc = vm.LocationId;   // empty = every location
 
         if (vm.ShowStock)
-            vm.Stock = await db.RemainingQuantities.AsNoTracking().Where(x => x.CompanyId == cid && x.ItemId == item.ItemId && (loc == "" || x.LocationId == loc)
+            vm.Stock = await db.RemainingQuantities.AsNoTracking().Where(x => x.CompanyId == cid && x.ItemNo == item.ItemNo && (loc == "" || x.LocationId == loc)
                     && (vm.Measure == "onhand" || x.LocationId.StartsWith(MrbPrefix) == vm.ShowMrb))
                 .OrderBy(x => x.LocationId).ThenBy(x => x.BinCode).ThenBy(x => x.LotNo).ThenBy(x => x.CustomerLotRef)
                 .Select(x => new InventoryDetailViewModel.StockRow(x.LocationId, x.BinCode, x.LotNo, x.CustomerLotRef, x.ExpirationDate, x.UpdatedOn, x.UpdatedBy, x.Quantity)).ToListAsync();
         if (vm.ShowReserved)
-            vm.Reservations = await db.ReservedQuantities.AsNoTracking().Where(x => x.CompanyId == cid && x.ItemId == item.ItemId && (loc == "" || x.LocationId == loc))
+            vm.Reservations = await db.ReservedQuantities.AsNoTracking().Where(x => x.CompanyId == cid && x.ItemNo == item.ItemNo && (loc == "" || x.LocationId == loc))
                 .OrderBy(x => x.DocumentNo).ThenBy(x => x.DocumentLineNo)
                 .Select(x => new InventoryDetailViewModel.ReservedRow(x.DocumentNo, x.DocumentLineNo, x.LocationId, x.BinCode, x.LotNo, x.CustomerLotRef, x.UpdatedOn, x.UpdatedBy, x.Quantity)).ToListAsync();
         if (vm.ShowOnOrder)
-            vm.Orders = await db.PurchaseLines.AsNoTracking().Where(x => x.CompanyId == cid && x.ItemId == item.ItemId
+            vm.Orders = await db.PurchaseLines.AsNoTracking().Where(x => x.CompanyId == cid && x.ItemNo == item.ItemNo
                     && x.Header.Status == "OPEN" && (loc == "" || x.Header.LocationId == loc))
                 .OrderBy(x => x.DocumentNo).ThenBy(x => x.DocumentLineNo)
                 .Select(x => new InventoryDetailViewModel.OrderRow(x.DocumentNo, x.DocumentLineNo, x.Header.LocationId!, x.Header.OrderDate, x.Header.ExpectedDate,
@@ -121,38 +121,38 @@ public class InventoryReportController(AppDbContext db, CurrentUserContext cu) :
         var cid = vm.Company.CompanyId;
 
         var free = db.RemainingQuantities.AsNoTracking().Where(x => x.CompanyId == cid)
-            .Select(x => new { x.ItemId, x.LocationId, Available = x.LocationId.StartsWith(MrbPrefix) ? 0L : (long)x.Quantity, Reserved = 0L, OnOrder = 0L,
+            .Select(x => new { x.ItemNo, x.LocationId, Available = x.LocationId.StartsWith(MrbPrefix) ? 0L : (long)x.Quantity, Reserved = 0L, OnOrder = 0L,
                 Mrb = x.LocationId.StartsWith(MrbPrefix) ? (long)x.Quantity : 0L });
         var held = db.ReservedQuantities.AsNoTracking().Where(x => x.CompanyId == cid)
-            .Select(x => new { x.ItemId, x.LocationId, Available = 0L, Reserved = (long)x.Quantity, OnOrder = 0L, Mrb = 0L });
+            .Select(x => new { x.ItemNo, x.LocationId, Available = 0L, Reserved = (long)x.Quantity, OnOrder = 0L, Mrb = 0L });
         var coming = db.PurchaseLines.AsNoTracking().Where(x => x.CompanyId == cid && x.Header.Status == "OPEN")
-            .Select(x => new { x.ItemId, LocationId = x.Header.LocationId!, Available = 0L, Reserved = 0L, OnOrder = (long)x.BaseQuantity, Mrb = 0L });
+            .Select(x => new { x.ItemNo, LocationId = x.Header.LocationId!, Available = 0L, Reserved = 0L, OnOrder = (long)x.BaseQuantity, Mrb = 0L });
         var stock = free.Concat(held).Concat(coming);
         if (!string.IsNullOrEmpty(vm.Location)) stock = stock.Where(x => x.LocationId == vm.Location);
 
         // One row for every item of the company (zeros when it has no stock); the location filter only narrows the figures.
         var items = db.Items.AsNoTracking().Where(i => i.CompanyId == cid);
-        if (!string.IsNullOrEmpty(vm.Item)) items = items.Where(i => i.ItemId.Contains(vm.Item) || i.Description!.Contains(vm.Item));
+        if (!string.IsNullOrEmpty(vm.Item)) items = items.Where(i => i.ItemNo.Contains(vm.Item) || i.Description!.Contains(vm.Item));
         var rows = items.Select(i => new Row
         {
-            ItemId = i.ItemId,
-            Available = stock.Where(x => x.ItemId == i.ItemId).Sum(x => (long?)x.Available) ?? 0,
-            Reserved = stock.Where(x => x.ItemId == i.ItemId).Sum(x => (long?)x.Reserved) ?? 0,
-            Mrb = stock.Where(x => x.ItemId == i.ItemId).Sum(x => (long?)x.Mrb) ?? 0,
-            OnHand = stock.Where(x => x.ItemId == i.ItemId).Sum(x => (long?)(x.Available + x.Reserved + x.Mrb)) ?? 0,
-            OnOrder = stock.Where(x => x.ItemId == i.ItemId).Sum(x => (long?)x.OnOrder) ?? 0
+            ItemNo = i.ItemNo,
+            Available = stock.Where(x => x.ItemNo == i.ItemNo).Sum(x => (long?)x.Available) ?? 0,
+            Reserved = stock.Where(x => x.ItemNo == i.ItemNo).Sum(x => (long?)x.Reserved) ?? 0,
+            Mrb = stock.Where(x => x.ItemNo == i.ItemNo).Sum(x => (long?)x.Mrb) ?? 0,
+            OnHand = stock.Where(x => x.ItemNo == i.ItemNo).Sum(x => (long?)(x.Available + x.Reserved + x.Mrb)) ?? 0,
+            OnOrder = stock.Where(x => x.ItemNo == i.ItemNo).Sum(x => (long?)x.OnOrder) ?? 0
         });
         return (vm, rows);
     }
 
     /// <summary>The chosen sort, then item (unique) so paging is stable.</summary>
-    private static IQueryable<Row> Order(IQueryable<Row> rows, SortState sort) => Sorts.Apply(rows, sort).ThenBy(r => r.ItemId);
+    private static IQueryable<Row> Order(IQueryable<Row> rows, SortState sort) => Sorts.Apply(rows, sort).ThenBy(r => r.ItemNo);
 
     /// <summary>Item names and base units for the given lines.</summary>
     private async Task<Dictionary<string, (string Name, string Uom)>> ItemInfoAsync(string cid, List<Row> lines)
     {
-        var ids = lines.Select(r => r.ItemId).Distinct().ToList();
-        return (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && ids.Contains(i.ItemId)).Select(i => new { i.ItemId, i.Description, i.UOM }).ToListAsync())
-            .ToDictionary(i => i.ItemId, i => (i.Description ?? "", i.UOM), StringComparer.OrdinalIgnoreCase);
+        var ids = lines.Select(r => r.ItemNo).Distinct().ToList();
+        return (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && ids.Contains(i.ItemNo)).Select(i => new { i.ItemNo, i.Description, i.UOM }).ToListAsync())
+            .ToDictionary(i => i.ItemNo, i => (i.Description ?? "", i.UOM), StringComparer.OrdinalIgnoreCase);
     }
 }

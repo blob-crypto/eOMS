@@ -99,6 +99,6 @@ public class BrandsController(AppDbContext db, CurrentUserContext cu) : OmsContr
             await db.Brands.Where(x => x.CompanyId == cid && x.Brand == old).ExecuteUpdateAsync(s => s.SetProperty(x => x.Brand, name));
             await tx.CommitAsync();
         }
-        return RedirectToAction(nameof(Index));
+        return RedirectBack();
     }
 }

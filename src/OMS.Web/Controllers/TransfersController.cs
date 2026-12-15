@@ -102,12 +102,12 @@ public class TransfersController(AppDbContext db, CurrentUserContext cu, DraftSt
     private async Task BuildDataAsync(TransferViewModel vm)
     {
         var cid = vm.Company.CompanyId;
-        var items = (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid).OrderBy(i => i.ItemId)
-            .Select(i => new { i.ItemId, i.Description, i.UOM, i.IsExpiry }).ToListAsync())
-            .Select(i => new { id = i.ItemId, name = i.Description, uom = i.UOM, expiry = i.IsExpiry }).ToList();
+        var items = (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid).OrderBy(i => i.ItemNo)
+            .Select(i => new { i.ItemNo, i.Description, i.UOM, i.IsExpiry }).ToListAsync())
+            .Select(i => new { id = i.ItemNo, name = i.Description, uom = i.UOM, expiry = i.IsExpiry }).ToList();
         var stock = (await db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid && r.Quantity > 0)
                 .OrderBy(r => r.LocationId).ThenBy(r => r.BinCode).ThenBy(r => r.LotNo).ThenBy(r => r.CustomerLotRef).ToListAsync())
-            .Select(r => new { itemId = r.ItemId, locationId = r.LocationId, binCode = r.BinCode, lotNo = r.LotNo, quantity = r.Quantity,
+            .Select(r => new { itemNo = r.ItemNo, locationId = r.LocationId, binCode = r.BinCode, lotNo = r.LotNo, quantity = r.Quantity,
                 expiry = r.ExpirationDate.Year > 1900 ? r.ExpirationDate.ToString("yyyy-MM-dd") : "", customerLotRef = r.CustomerLotRef });
         // Destinations: the distinct locations of the company's stores (tblLocationStore joined to tblCompanyStore) and all their bins.
         var granted = inventory.GrantedLocationIds(cid);

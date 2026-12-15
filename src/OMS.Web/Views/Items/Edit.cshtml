@@ -13,9 +13,9 @@
                 <h2 class="h6 mb-3">Details</h2>
                 <div class="row g-3">
                     <div class="col-md-4">
-                        <label asp-for="Input.ItemId" class="form-label @(Model.Creating ? "oms-req" : null)"></label>
-                        @if (Model.Creating) { <input asp-for="Input.ItemId" class="form-control text-uppercase" maxlength="50" /> } else { <input asp-for="Input.ItemId" class="form-control" readonly /> }
-                        <span asp-validation-for="Input.ItemId" class="text-danger small"></span>
+                        <label asp-for="Input.ItemNo" class="form-label @(Model.Creating ? "oms-req" : null)"></label>
+                        @if (Model.Creating) { <input asp-for="Input.ItemNo" class="form-control text-uppercase" maxlength="50" /> } else { <input asp-for="Input.ItemNo" class="form-control" readonly /> }
+                        <span asp-validation-for="Input.ItemNo" class="text-danger small"></span>
                     </div>
                     <div class="col-md-8"><label asp-for="Input.Description" class="form-label oms-req"></label><textarea asp-for="Input.Description" class="form-control" rows="2"></textarea><span asp-validation-for="Input.Description" class="text-danger small"></span></div>
                     <div class="col-md-3"><label asp-for="Input.Barcode" class="form-label oms-req"></label><input asp-for="Input.Barcode" class="form-control" required maxlength="50" /><span asp-validation-for="Input.Barcode" class="text-danger small"></span></div>
@@ -94,7 +94,7 @@
                 <h2 class="h6 mb-3">Image</h2>
                 @if (Model.HasImage)
                 {
-                    <img class="item-preview mb-2" alt="Item image" src="@Url.Action("Image", new { id = Model.Input.ItemId, v = Model.UpdatedOn?.Ticks })" />
+                    <img class="item-preview mb-2" alt="Item image" src="@Url.Action("Image", new { id = Model.Input.ItemNo, v = Model.UpdatedOn?.Ticks })" />
                     <div class="form-check mb-2"><input asp-for="RemoveImage" class="form-check-input" /><label asp-for="RemoveImage" class="form-check-label">Clear image (set to blank)</label></div>
                 }
                 <div class="input-group input-group-sm">
@@ -119,10 +119,10 @@
             </div>
         </div>
     </div>
-    <div class="d-flex gap-2"><button class="btn btn-primary">Save</button><a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>@if (!Model.Creating) { <button type="submit" form="delete-form" class="btn btn-outline-danger ms-auto">Delete</button> }</div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">Save</button><a oms-back asp-action="Index" class="btn btn-outline-secondary">Cancel</a>@if (!Model.Creating) { <button type="submit" form="delete-form" class="btn btn-outline-danger ms-auto">Delete</button> }</div>
 </form>
 @if (!Model.Creating)
 {
-    <form id="delete-form" method="post" asp-action="Delete" asp-route-id="@Model.Input.ItemId" data-confirm="Permanently delete item '@Model.Input.ItemId'? This cannot be undone."></form>
+    <form id="delete-form" method="post" asp-action="Delete" asp-route-id="@Model.Input.ItemNo" data-confirm="Permanently delete item '@Model.Input.ItemNo'? This cannot be undone."></form>
 }
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

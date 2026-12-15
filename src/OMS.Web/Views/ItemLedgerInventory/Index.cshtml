@@ -26,7 +26,7 @@ else
 <table class="table table-hover table-sm mb-0 align-middle">
     @{ var sortBy = Model.Sort; }
     <thead><tr>
-        <partial name="_SortHeader" model='new SortHeader("item", "Item ID", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("item", "Item No", sortBy)' />
         <th>Description</th>
         <partial name="_SortHeader" model='new SortHeader("location", "Location", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("bin", "Bin", sortBy)' />
@@ -39,9 +39,9 @@ else
     <tbody>
     @foreach (var r in Model.Items)
     {
-        var info = Model.ItemInfo.GetValueOrDefault(r.ItemId);
+        var info = Model.ItemInfo.GetValueOrDefault(r.ItemNo);
         <tr>
-            <td class="fw-semibold">@r.ItemId</td>
+            <td class="fw-semibold">@r.ItemNo</td>
             <td>@info.Name</td>
             <td>@r.LocationId</td>
             <td>@r.BinCode</td>

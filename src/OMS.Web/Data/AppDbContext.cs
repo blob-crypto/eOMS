@@ -55,7 +55,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<CompanyWebStore>().ToTable("tblCompanyWebStore").HasKey(s => s.WebStoreId);
         b.Entity<BrandInfo>().ToTable("tblBrand").HasKey(x => new { x.CompanyId, x.Brand });
         // The user's own table; HostURL is nchar(10) there.
-        b.Entity<RemainingQuantity>().ToTable("tblQuantityRemaining").HasKey(x => new { x.CompanyId, x.ItemId, x.LocationId, x.BinCode, x.LotNo, x.CustomerLotRef });
+        b.Entity<RemainingQuantity>().ToTable("tblQuantityRemaining").HasKey(x => new { x.CompanyId, x.ItemNo, x.LocationId, x.BinCode, x.LotNo, x.CustomerLotRef });
         b.Entity<ReservedQuantity>().ToTable("tblQuantityReserved").HasKey(x => x.ReservedId);
         b.Entity<ReservedQuantity>().HasIndex(x => new { x.CompanyId, x.DocumentNo });
         b.Entity<IssuedQuantity>().ToTable("tblQuantityIssued").HasKey(x => x.ReservedId);
@@ -68,14 +68,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<SalesHeader>().Property(x => x.Status).IsConcurrencyToken();
         b.Entity<SalesLine>().ToTable("tblSalesLine").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
         b.Entity<SalesLine>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.DocumentNo }).OnDelete(DeleteBehavior.Cascade);
-        b.Entity<SalesLine>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemId }).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<SalesLine>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemNo }).OnDelete(DeleteBehavior.Restrict);
         b.Entity<SalesHeaderDraft>().ToTable("tblSalesHeaderDraft").HasKey(x => new { x.CompanyId, x.DocumentNo });
         b.Entity<SalesHeaderDraft>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<SalesHeaderDraft>().HasOne<CompanyWebStore>().WithMany().HasForeignKey(x => x.WebStoreId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<SalesHeaderDraft>().Property(x => x.Status).IsConcurrencyToken();
         b.Entity<SalesLineDraft>().ToTable("tblSalesLineDraft").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
         b.Entity<SalesLineDraft>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.DocumentNo }).OnDelete(DeleteBehavior.Cascade);
-        b.Entity<SalesLineDraft>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemId }).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<SalesLineDraft>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemNo }).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Supplier>().ToTable("tblCompanySupplier").HasKey(x => new { x.CompanyId, x.SupplierId });
         b.Entity<Supplier>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<PurchaseHeader>().ToTable("tblPurchaseHeader").HasKey(x => new { x.CompanyId, x.DocumentNo });
@@ -83,13 +83,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<PurchaseHeader>().Property(x => x.Status).IsConcurrencyToken();
         b.Entity<PurchaseLine>().ToTable("tblPurchaseLine").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
         b.Entity<PurchaseLine>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.DocumentNo }).OnDelete(DeleteBehavior.Cascade);
-        b.Entity<PurchaseLine>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemId }).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<PurchaseLine>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemNo }).OnDelete(DeleteBehavior.Restrict);
         b.Entity<PurchaseHeaderDraft>().ToTable("tblPurchaseHeaderDraft").HasKey(x => new { x.CompanyId, x.DocumentNo });
         b.Entity<PurchaseHeaderDraft>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<PurchaseHeaderDraft>().Property(x => x.Status).IsConcurrencyToken();
         b.Entity<PurchaseLineDraft>().ToTable("tblPurchaseLineDraft").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
         b.Entity<PurchaseLineDraft>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.DocumentNo }).OnDelete(DeleteBehavior.Cascade);
-        b.Entity<PurchaseLineDraft>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemId }).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<PurchaseLineDraft>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemNo }).OnDelete(DeleteBehavior.Restrict);
         // Friendlier names for the Identity tables.
         b.Entity<ApplicationUser>().ToTable("tblUser");
         b.Entity<AppRole>().ToTable("tblRole");
@@ -127,7 +127,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<RoleModule>().HasKey(x => new { x.RoleId, x.ModuleId });
         b.Entity<RoleModule>().HasOne(x => x.Role).WithMany(r => r.Modules).HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<RoleModule>().HasOne(x => x.Module).WithMany().HasForeignKey(x => x.ModuleId).OnDelete(DeleteBehavior.Cascade);
-        b.Entity<Item>().HasKey(i => new { i.CompanyId, i.ItemId });
+        b.Entity<Item>().HasKey(i => new { i.CompanyId, i.ItemNo });
         b.Entity<Item>().HasOne(i => i.Company).WithMany().HasForeignKey(i => i.CompanyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<ShipTo>().HasKey(s => new { s.CompanyId, s.ShipToId });
         b.Entity<ShipTo>().HasOne(s => s.Company).WithMany().HasForeignKey(s => s.CompanyId).OnDelete(DeleteBehavior.Restrict);
@@ -141,8 +141,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<LocationStore>().ToTable("tblLocationStore").HasKey(x => new { x.LocationId, x.StoreId });
         b.Entity<LocationStore>().HasOne<Location>().WithMany().HasForeignKey(x => x.LocationId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<LocationStore>().HasOne<CompanyStore>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Cascade);
-        b.Entity<ItemUom>().ToTable("tblItemUOM").HasKey(x => new { x.CompanyId, x.ItemId, x.UOM });
-        b.Entity<ItemUom>().HasOne<Item>().WithMany(i => i.Conversions).HasForeignKey(x => new { x.CompanyId, x.ItemId }).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<ItemUom>().ToTable("tblItemUOM").HasKey(x => new { x.CompanyId, x.ItemNo, x.UOM });
+        b.Entity<ItemUom>().HasOne<Item>().WithMany(i => i.Conversions).HasForeignKey(x => new { x.CompanyId, x.ItemNo }).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ItemUom>().HasOne<UnitOfMeasure>().WithMany().HasForeignKey(x => x.UOM).OnDelete(DeleteBehavior.Restrict);
         b.Entity<UnitOfMeasure>().ToTable("tblUOM").HasKey(u => u.UOM);
         b.Entity<Item>().HasOne<UnitOfMeasure>().WithMany().HasForeignKey(i => i.UOM).OnDelete(DeleteBehavior.Restrict);

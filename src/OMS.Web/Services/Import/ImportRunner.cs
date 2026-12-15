@@ -48,7 +48,7 @@ public class ImportRunner(CurrentUserContext cu, IDataProtectionProvider dp)
         if (message == null) { vm.Check.GeneralErrors.AddRange(errors); return c.View("Import", vm); }
         c.TempData["Message"] = message;
         c.TempData["IsError"] = false;
-        return c.LocalRedirect(backUrl);
+        return c.LocalRedirect(ReturnTo.From(c.Request) ?? backUrl);
     }
 
     private record Payload(string CompanyId, List<ImportRaw> Rows);

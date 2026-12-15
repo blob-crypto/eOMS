@@ -44,7 +44,7 @@ public class PurchaseOrderImporter(AppDbContext db, InventoryService inventory, 
         new("Country", "Country", "Required unless a Supplier ID is given. A country name or 2-letter code from the country list.", false, "countrycode"),
         new("Remarks", "Remarks", "Optional. Max 1000 characters."),
         new("OrderNotes", "Order Notes", "Optional. Max 50 characters.", false, "notes"),
-        new("ItemId", "Item ID", "Required. An active item of this company.", true, "item", "sku", "itemidsku"),
+        new("ItemNo", "Item No", "Required. An active item of this company.", true, "item", "sku", "itemidsku", "itemid"),
         new("UOM", "UOM", "Optional. The unit of this line: the item's base unit or one of its unit conversions. Blank = base unit.", false, "unit"),
         new("Quantity", "Quantity", "Required. A whole number of at least 1, in the line's unit.", true, "qty")
     ];
@@ -52,7 +52,7 @@ public class PurchaseOrderImporter(AppDbContext db, InventoryService inventory, 
     public IReadOnlyList<(string Key, string Header, string? Css)> ReviewColumns { get; } =
     [
         (ExtKey, "External Document No", "fw-semibold"), ("LocationId", "Location", null), ("OrderDate", "Order Date", null), ("ExpectedDate", "Expected", null),
-        ("Supplier", "Supplier", null), ("Country", "Country", null), ("ItemId", "Item ID", null), ("UOM", "UOM", null), ("Quantity", "Quantity", "text-end")
+        ("Supplier", "Supplier", null), ("Country", "Country", null), ("ItemNo", "Item No", null), ("UOM", "UOM", null), ("Quantity", "Quantity", "text-end")
     ];
 
     private static readonly Dictionary<string, (string Label, int Max)> SupplierFields = new()
@@ -141,7 +141,7 @@ public class PurchaseOrderImporter(AppDbContext db, InventoryService inventory, 
                 s["ExpectedDate"] = p.ExpectedDate.Year > 1900 ? p.ExpectedDate.ToString("d MMM yyyy") : "";
                 s["Supplier"] = p.Supplier != null ? $"{p.Supplier.SupplierId} · {p.Supplier.Name}" : p.Typed["SupplierName1"];
                 s["Country"] = p.Supplier?.Country ?? p.Typed["Country"];
-                if (line != null) { s["ItemId"] = line.Item.Id; s["UOM"] = line.Uom; }
+                if (line != null) { s["ItemNo"] = line.Item.Id; s["UOM"] = line.Uom; }
             }
             if (group.All(r => errors[r.Row].Count == 0)) plans.Add(p);
         }
@@ -186,7 +186,7 @@ public class PurchaseOrderImporter(AppDbContext db, InventoryService inventory, 
                 foreach (var l in p.Lines)
                 {
                     PurchaseLineBase line = draft ? new PurchaseLineDraft() : new PurchaseLine();
-                    line.CompanyId = companyId; line.DocumentNo = last; line.DocumentLineNo = ++no; line.ItemId = l.Item.Id; line.ItemName = l.Item.Name;
+                    line.CompanyId = companyId; line.DocumentNo = last; line.DocumentLineNo = ++no; line.ItemNo = l.Item.Id; line.ItemName = l.Item.Name;
                     line.UOM = l.Uom; line.Quantity = l.Quantity; line.BaseUOM = l.Item.BaseUom; line.BaseQuantity = l.BaseQuantity;
                     if (line is PurchaseLine pl) ((PurchaseHeader)h).Lines.Add(pl); else ((PurchaseHeaderDraft)h).Lines.Add((PurchaseLineDraft)line);
                 }

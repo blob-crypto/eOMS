@@ -10,7 +10,7 @@ namespace OMS.Web.Services.Marketplace;
 
 /// <summary>SO Overview → Marketplaces → TIKTOK → Import: the web store's TikTok Shop orders with order_status AWAITING_SHIPMENT created in the
 /// last 14 days (POST /order/202309/orders/search, which carries the address and the line items). TikTok has one line item per unit, so each
-/// becomes its own sales line of 1 base unit at its sale_price; cancelled lines are left out. The seller SKU must be the Item ID.
+/// becomes its own sales line of 1 base unit at its sale_price; cancelled lines are left out. The seller SKU must be the Item No.
 /// tblConfigTikTok (the user's table): HostURL, AppKey, AppSecret, ShopCipher, the tokens and their expiries. A call is signed with HMAC-SHA256
 /// over secret + path + sorted query (without sign) + body + secret; refreshing the access token is turned off for now (<see cref="TokenRefresh"/>).</summary>
 public class TikTokImport(AppDbContext db, ILogger<TikTokImport> log, ImportProgress progress) : MarketplaceImport(db, log, progress)

@@ -7,12 +7,12 @@ namespace OMS.Web.ViewModels;
 public class ItemLedgerReportViewModel
 {
     public record Row(long LedgerId, DateTime UpdatedOn, string EntryType, string DocumentNo, string DocumentLineNo, string RefDocumentNo,
-        string ItemId, string? ItemName, string LocationId, string BinCode, string LotNo, int Quantity, string UOM, DateTime ExpirationDate,
+        string ItemNo, string? ItemName, string LocationId, string BinCode, string LotNo, int Quantity, string UOM, DateTime ExpirationDate,
         string CustomerLotRef, string StoreId, string WebStoreId, string Remarks, string UpdatedBy);
 
     public Company Company { get; set; } = null!;
     public string? DocumentNo { get; set; }
-    public string? ItemId { get; set; }
+    public string? ItemNo { get; set; }
     public string? LotNo { get; set; }
     public string? CustomerLotRef { get; set; }
     public DateOnly? From { get; set; }
@@ -33,7 +33,7 @@ public class ItemLedgerInventoryViewModel
     /// <summary>One item / location / bin / lot / customer lot ref with its ledger total. A class (not a record) so EF can sort and page the grouped query.</summary>
     public class Row
     {
-        public string ItemId { get; set; } = "";
+        public string ItemNo { get; set; } = "";
         public string LocationId { get; set; } = "";
         public string BinCode { get; set; } = "";
         public string LotNo { get; set; } = "";
@@ -63,7 +63,7 @@ public class InventoryDetailViewModel
 
     public Company Company { get; set; } = null!;
     public string Measure { get; set; } = "";
-    public string ItemId { get; set; } = "";
+    public string ItemNo { get; set; } = "";
     public string ItemName { get; set; } = "";
     public string BaseUom { get; set; } = "";
     public string LocationId { get; set; } = "";
@@ -91,7 +91,7 @@ public class InventoryDetailViewModel
 public class SalesReportViewModel
 {
     public record Row(DateTime OrderDate, string DocumentNo, string Status, string WebStoreId, string? Portal, string? ExternalDocumentNo,
-        string MarketPlaceOrderId, string? Customer, string? Country, string LocalExport, int LineNo, string ItemId, string? ItemName,
+        string MarketPlaceOrderId, string? Customer, string? Country, string LocalExport, int LineNo, string ItemNo, string? ItemName,
         int Quantity, string? UOM, int BaseQuantity, string? BaseUOM, decimal UnitPrice, decimal TotalPrice);
 
     public static readonly string[] Statuses = ["OPEN", "RELEASED", "COMPLETED"];
@@ -119,7 +119,7 @@ public class InventoryReportViewModel
     /// <summary>One item, over all its locations, bins and lots. A class (not a record) so EF can sort and page the grouped query.</summary>
     public class Row
     {
-        public string ItemId { get; set; } = "";
+        public string ItemNo { get; set; } = "";
         /// <summary>Quantity in tblQuantityRemaining outside MRB locations.</summary>
         public long Available { get; set; }
         /// <summary>Quantity in tblQuantityReserved (released sales orders not yet posted).</summary>

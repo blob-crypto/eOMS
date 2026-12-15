@@ -114,7 +114,7 @@ public class WebStoresController(AppDbContext db, CurrentUserContext cu) : OmsCo
         w!.StoreId = input.StoreId; w.Portal = input.Portal;
         w.UpdatedOn = DateTime.UtcNow; w.UpdatedBy = cu.User?.Id ?? "";
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
+        return RedirectBack();
     }
 }
 

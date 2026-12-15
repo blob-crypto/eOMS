@@ -86,6 +86,6 @@ public class CompaniesController(AppDbContext db, CurrentUserContext cu) : OmsCo
             existing.UpdatedOn = DateTime.UtcNow; existing.UpdatedBy = cu.User?.Id;
         }
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
+        return RedirectBack();
     }
 }

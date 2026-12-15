@@ -170,7 +170,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
     }
     function reindex() {
         body.querySelectorAll('tr').forEach((tr, i) => {
-            tr.querySelector('.so-item').name = `Lines[${i}].ItemId`;
+            tr.querySelector('.so-item').name = `Lines[${i}].ItemNo`;
             tr.querySelector('.so-source').name = `Lines[${i}].SourceLineNo`;
             tr.querySelector('.so-qty').name = `Lines[${i}].Quantity`;
             tr.querySelector('.so-uom').name = `Lines[${i}].UOM`;
@@ -190,7 +190,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
             (priced ? '<td><input type="number" min="0" step="0.01" class="form-control form-control-sm so-price" /></td><td class="text-end so-amt"></td>' : '') +
             '<td><button type="button" class="btn btn-sm btn-outline-danger so-del" title="Remove">&times;</button></td>';
         if (line) {
-            tr.querySelector('.so-item').value = line.itemId || '';
+            tr.querySelector('.so-item').value = line.itemNo || '';
             tr.querySelector('.so-source').value = line.sourceLineNo ?? '';
             if (line.quantity != null) tr.querySelector('.so-qty').value = line.quantity;
             if (priced && line.unitPrice != null) tr.querySelector('.so-price').value = line.unitPrice;
@@ -284,6 +284,7 @@ function omsDraftForm(form, discardForm, status, allLines) {
 }
 
 // Inventory adjustment entry, autosaved as a draft on the server.
+// Each line picks Location, then Bin, then Lot: the lots that have stock in that bin and, when increasing, "New Lot" (numbered by the server when posted).
 (function () {
     const form = document.querySelector('form[data-adj-form]');
     if (!form) return;
@@ -293,34 +294,63 @@ function omsDraftForm(form, discardForm, status, allLines) {
     const body = form.querySelector('[data-adj-lines]'), status = form.querySelector('[data-adj-status]');
     document.getElementById('adj-items').append(...data.items.map(i => { const o = new Option('', i.id); o.label = i.name; return o; }));
 
+    const NEW = 'NEW';
     const $ = (tr, c) => tr.querySelector(c);
-    const key = s => JSON.stringify([s.locationId, s.binCode, s.lotNo || '', s.customerLotRef || '']);
+    const lotKey = s => JSON.stringify([s.lotNo || '', s.customerLotRef || '']);
+    const uniq = a => [...new Set(a)].sort();
 
     function read(tr) {
-        const dir = $(tr, '.adj-dir').value;
-        const place = $(tr, '.adj-place').value ? JSON.parse($(tr, '.adj-place').value) : ['', '', '', ''];
         const qty = parseInt($(tr, '.adj-qty').value, 10);
+        const lotVal = $(tr, '.adj-lot').value, isNew = lotVal === NEW;
+        const lot = lotVal && !isNew ? JSON.parse(lotVal) : ['', ''];
         return {
-            itemId: $(tr, '.adj-item').value.trim(), direction: dir, locationId: place[0], binCode: place[1],
-            lotNo: place[2], customerLotRef: place[3],
+            itemNo: $(tr, '.adj-item').value.trim(), direction: $(tr, '.adj-dir').value,
+            locationId: $(tr, '.adj-loc').value, binCode: $(tr, '.adj-bin').value,
+            lotNo: lot[0], newLot: isNew, customerLotRef: isNew ? $(tr, '.adj-ref').value.trim() : lot[1],
+            expirationDate: isNew ? $(tr, '.adj-exp').value : '',
             quantity: Number.isFinite(qty) ? qty : null, remarks: $(tr, '.adj-remarks').value.trim()
         };
     }
-    const allLines = () => [...body.children].map(read).filter(l => l.itemId || l.quantity != null);
+    const allLines = () => [...body.children].map(read).filter(l => l.itemNo || l.quantity != null);
 
-    // Increase and decrease both pick an existing stock row; expiry date and customer lot ref are shown from it.
+    function fill(sel, options, want, placeholder) {
+        sel.replaceChildren(new Option(placeholder, ''), ...options);
+        sel.value = [...sel.options].some(o => o.value === want) ? want : '';
+    }
+
+    // Location -> Bin -> Lot. Existing lots come from the stock; an increase may also use any bin of the company's stores and create a New Lot.
     function sync(tr, wanted) {
         const it = items.get(upper($(tr, '.adj-item').value));
-        const sel = $(tr, '.adj-place');
-        const keep = wanted ? key(wanted) : sel.value;
-        const stock = it ? data.stock.filter(s => upper(s.itemId) === upper(it.id)) : [];
-        const options = stock.map(s => new Option(`${s.locationId} / ${s.binCode} / ${s.lotNo}${s.customerLotRef ? ' / ref ' + s.customerLotRef : ''} (${s.quantity} on hand)`, key(s)));
-        sel.replaceChildren(new Option(options.length ? '(choose)' : 'No stock for this item', ''), ...options);
-        // Only lots with stock are listed: a saved choice that no longer has any falls back to "(choose)".
-        if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
-        const chosen = sel.value ? stock.find(s => key(s) === sel.value) : null;
-        $(tr, '.adj-exp').value = chosen ? chosen.expiry : '';
-        $(tr, '.adj-ref').value = chosen ? chosen.customerLotRef : '';
+        const inc = $(tr, '.adj-dir').value === '+';
+        const loc = $(tr, '.adj-loc'), bin = $(tr, '.adj-bin'), lot = $(tr, '.adj-lot'), exp = $(tr, '.adj-exp'), ref = $(tr, '.adj-ref');
+        const stock = it ? data.stock.filter(s => upper(s.itemNo) === upper(it.id)) : [];
+        const binsAll = it && inc ? data.bins : [];
+        const wantLoc = wanted ? wanted.locationId : loc.value;
+        const wantBin = wanted ? wanted.binCode : bin.value;
+        const wantLot = wanted ? (wanted.newLot ? NEW : lotKey(wanted)) : lot.value;
+
+        const locs = uniq([...stock.map(s => s.locationId), ...binsAll.map(b => b.locationId)]);
+        fill(loc, locs.map(l => new Option(l, l)), wantLoc, it && !locs.length ? 'No stock for this item' : '(choose)');
+        const bins = uniq([...stock.filter(s => s.locationId === loc.value).map(s => s.binCode), ...binsAll.filter(b => b.locationId === loc.value).map(b => b.binCode)]);
+        fill(bin, bins.map(b => new Option(b, b)), wantBin, '(choose)');
+        const here = stock.filter(s => s.locationId === loc.value && s.binCode === bin.value);
+        const lots = here.map(s => new Option(`${s.lotNo}${s.customerLotRef ? ' / ref ' + s.customerLotRef : ''} (${s.quantity} on hand)`, lotKey(s)));
+        if (inc && bin.value) lots.push(new Option('New Lot', NEW));
+        fill(lot, lots, wantLot, '(choose)');
+
+        const isNew = lot.value === NEW;
+        const chosen = lot.value && !isNew ? here.find(s => lotKey(s) === lot.value) : null;
+        if (isNew) {
+            // A new lot takes the expiry date (items that can expire) and customer lot ref typed here.
+            exp.disabled = !(it && it.expiry); ref.readOnly = false;
+            if (wanted && wanted.newLot) { exp.value = wanted.expirationDate || ''; ref.value = wanted.customerLotRef || ''; }
+            else if (tr.dataset.mode !== 'new') { exp.value = ''; ref.value = ''; }
+            if (exp.disabled) exp.value = '';
+        } else {
+            exp.disabled = true; ref.readOnly = true;
+            exp.value = chosen ? chosen.expiry : ''; ref.value = chosen ? chosen.customerLotRef : '';
+        }
+        tr.dataset.mode = isNew ? 'new' : '';
         $(tr, '.adj-uom').textContent = it ? it.uom : '';
         $(tr, '.adj-name').textContent = it ? it.name : ($(tr, '.adj-item').value.trim() ? 'Not an item of this company' : '');
         $(tr, '.adj-name').classList.toggle('text-danger', !it);
@@ -330,14 +360,16 @@ function omsDraftForm(form, discardForm, status, allLines) {
         const tr = document.createElement('tr');
         tr.innerHTML = '<td><input class="form-control form-control-sm adj-item" list="adj-items" autocomplete="off" /><div class="small adj-name"></div></td>' +
             '<td><select class="form-select form-select-sm adj-dir"><option value="+">Increase</option><option value="-">Decrease</option></select></td>' +
-            '<td><select class="form-select form-select-sm adj-place"></select></td>' +
+            '<td><select class="form-select form-select-sm adj-loc"></select></td>' +
+            '<td><select class="form-select form-select-sm adj-bin"></select></td>' +
+            '<td><select class="form-select form-select-sm adj-lot"></select></td>' +
             '<td><input type="date" class="form-control form-control-sm adj-exp" disabled /></td>' +
-            '<td><input class="form-control form-control-sm adj-ref" readonly /></td>' +
+            '<td><input class="form-control form-control-sm adj-ref" maxlength="50" readonly /></td>' +
             '<td><div class="input-group input-group-sm"><input type="number" min="1" step="1" class="form-control adj-qty" /><span class="input-group-text adj-uom"></span></div></td>' +
             '<td><input class="form-control form-control-sm adj-remarks" maxlength="50" /></td>' +
             '<td><button type="button" class="btn btn-sm btn-outline-danger adj-del" title="Remove">&times;</button></td>';
         if (line) {
-            $(tr, '.adj-item').value = line.itemId || '';
+            $(tr, '.adj-item').value = line.itemNo || '';
             $(tr, '.adj-dir').value = line.direction === '-' ? '-' : '+';
             if (line.quantity != null) $(tr, '.adj-qty').value = line.quantity;
             $(tr, '.adj-remarks').value = line.remarks || '';
@@ -350,7 +382,7 @@ function omsDraftForm(form, discardForm, status, allLines) {
     const changed = omsDraftForm(form, document.getElementById('adj-discard'), status, allLines);
 
     body.addEventListener('input', e => {
-        if (e.target.matches('.adj-item, .adj-dir, .adj-place')) sync(e.target.closest('tr'));
+        if (e.target.matches('.adj-item, .adj-dir, .adj-loc, .adj-bin, .adj-lot')) sync(e.target.closest('tr'));
         changed();
     });
     body.addEventListener('click', e => {
@@ -384,11 +416,11 @@ function omsDraftForm(form, discardForm, status, allLines) {
         const qty = parseInt($(tr, '.trf-qty').value, 10);
         const from = val($(tr, '.trf-from')) || ['', '', '', ''];
         return {
-            itemId: $(tr, '.trf-item').value.trim(), locationId: from[0], binCode: from[1], lotNo: from[2], customerLotRef: from[3],
+            itemNo: $(tr, '.trf-item').value.trim(), locationId: from[0], binCode: from[1], lotNo: from[2], customerLotRef: from[3],
             toLocationId: get('.trf-toloc'), toBinCode: get('.trf-tobin'), quantity: Number.isFinite(qty) ? qty : null, remarks: $(tr, '.trf-remarks').value.trim()
         };
     }
-    const allLines = () => [...body.children].map(read).filter(l => l.itemId || l.quantity != null);
+    const allLines = () => [...body.children].map(read).filter(l => l.itemNo || l.quantity != null);
 
     // Fills a select and re-selects the wanted value. A restored draft keeps a value that is no longer offered visible (posting will explain).
     function fill(sel, values, placeholder, wanted, restoring) {
@@ -402,7 +434,7 @@ function omsDraftForm(form, discardForm, status, allLines) {
     // From: one list of the item's stock (location / bin / lot), as on Adjustments. To: location, then bin; the lot stays the same.
     function sync(tr, line) {
         const it = items.get(upper($(tr, '.trf-item').value));
-        const stock = it ? data.stock.filter(s => upper(s.itemId) === upper(it.id)) : [];
+        const stock = it ? data.stock.filter(s => upper(s.itemNo) === upper(it.id)) : [];
         const pick = (c, prop) => line ? line[prop] || undefined : val($(tr, c));
         const show = (c, prop, values, placeholder) => {
             fill($(tr, c), values, placeholder, pick(c, prop), !!line);
@@ -441,7 +473,7 @@ function omsDraftForm(form, discardForm, status, allLines) {
             '<td><input class="form-control form-control-sm trf-remarks" maxlength="50" /></td>' +
             '<td><button type="button" class="btn btn-sm btn-outline-danger trf-del" title="Remove">&times;</button></td>';
         if (line) {
-            $(tr, '.trf-item').value = line.itemId || '';
+            $(tr, '.trf-item').value = line.itemNo || '';
             if (line.quantity != null) $(tr, '.trf-qty').value = line.quantity;
             $(tr, '.trf-remarks').value = line.remarks || '';
         }
@@ -498,7 +530,7 @@ function omsDraftForm(form, discardForm, status, allLines) {
     try { saved = JSON.parse(localStorage.getItem(storeKey) || '{}'); } catch { }
     // Counts posted back after a failed POST win over the ones saved in this browser.
     const initial = Object.keys(data.scanned || {}).length ? data.scanned : saved;
-    const counts = items.map(i => Math.min(Math.max(0, parseInt(initial[i.itemId], 10) || 0), i.required));
+    const counts = items.map(i => Math.min(Math.max(0, parseInt(initial[i.itemNo], 10) || 0), i.required));
 
     // Beeps (Web Audio, no sound files): one short high beep for a good scan, two low buzzes for a refused one.
     // Browsers only allow sound after a tap or key press, so the audio context is unlocked on the first one.
@@ -542,9 +574,9 @@ function omsDraftForm(form, discardForm, status, allLines) {
             total += n; left += it.required - n;
         });
         $('scan-total').textContent = total; $('scan-total-left').textContent = left;
-        hidden.replaceChildren(...items.map((it, i) => Object.assign(document.createElement('input'), { type: 'hidden', name: `scanned[${it.itemId}]`, value: counts[i] })));
+        hidden.replaceChildren(...items.map((it, i) => Object.assign(document.createElement('input'), { type: 'hidden', name: `scanned[${it.itemNo}]`, value: counts[i] })));
         post.disabled = !done;
-        try { localStorage.setItem(storeKey, JSON.stringify(Object.fromEntries(items.map((it, i) => [it.itemId, counts[i]])))); } catch { }
+        try { localStorage.setItem(storeKey, JSON.stringify(Object.fromEntries(items.map((it, i) => [it.itemNo, counts[i]])))); } catch { }
     }
     function add(barcode, n) {
         barcode = (barcode || '').trim();
@@ -553,11 +585,11 @@ function omsDraftForm(form, discardForm, status, allLines) {
         if (i < 0) return say(`Barcode ${barcode} is not on this order.`, false, true);
         if (!(n >= 1)) return say('Quantity must be 1 or more.', false, true);
         const it = items[i], left = it.required - counts[i];
-        if (left === 0) return say(`${it.itemId} is already complete (${it.required} ${it.uom}).`, false, true);
-        if (n > left) return say(`Too many: only ${left} ${it.uom} of ${it.itemId} left to scan.`, false, true);
+        if (left === 0) return say(`${it.itemNo} is already complete (${it.required} ${it.uom}).`, false, true);
+        if (n > left) return say(`Too many: only ${left} ${it.uom} of ${it.itemNo} left to scan.`, false, true);
         counts[i] += n;
         render();
-        say(`+${n} ${it.itemId} ${it.name}: ${counts[i]} of ${it.required}` + (post.disabled ? '' : '. All items scanned: press POST.'), true, true);
+        say(`+${n} ${it.itemNo} ${it.name}: ${counts[i]} of ${it.required}` + (post.disabled ? '' : '. All items scanned: press POST.'), true, true);
     }
     function addTyped() {
         add(code.value, parseInt(qty.value, 10));
@@ -568,7 +600,7 @@ function omsDraftForm(form, discardForm, status, allLines) {
     $('scan-add').addEventListener('click', addTyped);
     document.querySelectorAll('[data-scan-minus]').forEach(b => b.addEventListener('click', () => {
         const i = Number(b.dataset.scanMinus);
-        if (counts[i] > 0) { counts[i]--; render(); say(`-1 ${items[i].itemId}: ${counts[i]} of ${items[i].required}`, true); }
+        if (counts[i] > 0) { counts[i]--; render(); say(`-1 ${items[i].itemNo}: ${counts[i]} of ${items[i].required}`, true); }
     }));
     $('scan-reset').addEventListener('click', () => {
         if (!confirm('Clear all scanned counts for this order?')) return;

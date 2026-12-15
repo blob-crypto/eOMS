@@ -5,7 +5,7 @@
 </oms-title>
 <form method="get" class="oms-card p-3 mb-3">
     <div class="row g-2 align-items-end">
-        <div class="col-md-3"><label class="form-label small mb-1" for="f-item">Item ID or name</label><input id="f-item" name="item" value="@Model.Item" class="form-control form-control-sm" /></div>
+        <div class="col-md-3"><label class="form-label small mb-1" for="f-item">Item No or name</label><input id="f-item" name="item" value="@Model.Item" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small mb-1" for="f-location">Location</label>
             <select id="f-location" name="location" class="form-select form-select-sm">
                 <option value="">All locations</option>
@@ -24,7 +24,7 @@
 <table class="table table-hover table-sm mb-0 align-middle">
     @{ var sortBy = Model.Sort; }
     <thead><tr>
-        <partial name="_SortHeader" model='new SortHeader("item", "Item ID", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("item", "Item No", sortBy)' />
         <th>Description</th>
         <partial name="_SortHeader" model='new SortHeader("available", "Available", sortBy, "text-end", true)' />
         <partial name="_SortHeader" model='new SortHeader("reserved", "Reserved", sortBy, "text-end", true)' />
@@ -36,15 +36,15 @@
     <tbody>
     @foreach (var r in Model.Items)
     {
-        var info = Model.ItemInfo.GetValueOrDefault(r.ItemId);
+        var info = Model.ItemInfo.GetValueOrDefault(r.ItemNo);
         <tr>
-            <td class="fw-semibold">@r.ItemId</td>
+            <td class="fw-semibold">@r.ItemNo</td>
             <td>@info.Name</td>
-            <td class="text-end">@if (r.Available == 0) { <text>0</text> } else { <a asp-action="Details" asp-route-measure="available" asp-route-itemId="@r.ItemId" asp-route-location="@Model.Location" asp-route-back="@Context.Request.QueryString.Value" title="How this figure was obtained">@r.Available.ToString("N0")</a> }</td>
-            <td class="text-end">@if (r.Reserved == 0) { <text>0</text> } else { <a asp-action="Details" asp-route-measure="reserved" asp-route-itemId="@r.ItemId" asp-route-location="@Model.Location" asp-route-back="@Context.Request.QueryString.Value" title="How this figure was obtained">@r.Reserved.ToString("N0")</a> }</td>
-            <td class="text-end">@if (r.Mrb == 0) { <text>0</text> } else { <a asp-action="Details" asp-route-measure="mrb" asp-route-itemId="@r.ItemId" asp-route-location="@Model.Location" asp-route-back="@Context.Request.QueryString.Value" title="How this figure was obtained">@r.Mrb.ToString("N0")</a> }</td>
-            <td class="text-end fw-semibold">@if (r.OnHand == 0) { <text>0</text> } else { <a asp-action="Details" asp-route-measure="onhand" asp-route-itemId="@r.ItemId" asp-route-location="@Model.Location" asp-route-back="@Context.Request.QueryString.Value" title="How this figure was obtained">@r.OnHand.ToString("N0")</a> }</td>
-            <td class="text-end">@if (r.OnOrder == 0) { <text>0</text> } else { <a asp-action="Details" asp-route-measure="onorder" asp-route-itemId="@r.ItemId" asp-route-location="@Model.Location" asp-route-back="@Context.Request.QueryString.Value" title="How this figure was obtained">@r.OnOrder.ToString("N0")</a> }</td>
+            <td class="text-end">@if (r.Available == 0) { <text>0</text> } else { <a asp-action="Details" asp-route-measure="available" asp-route-itemNo="@r.ItemNo" asp-route-location="@Model.Location" asp-route-back="@Context.Request.QueryString.Value" title="How this figure was obtained">@r.Available.ToString("N0")</a> }</td>
+            <td class="text-end">@if (r.Reserved == 0) { <text>0</text> } else { <a asp-action="Details" asp-route-measure="reserved" asp-route-itemNo="@r.ItemNo" asp-route-location="@Model.Location" asp-route-back="@Context.Request.QueryString.Value" title="How this figure was obtained">@r.Reserved.ToString("N0")</a> }</td>
+            <td class="text-end">@if (r.Mrb == 0) { <text>0</text> } else { <a asp-action="Details" asp-route-measure="mrb" asp-route-itemNo="@r.ItemNo" asp-route-location="@Model.Location" asp-route-back="@Context.Request.QueryString.Value" title="How this figure was obtained">@r.Mrb.ToString("N0")</a> }</td>
+            <td class="text-end fw-semibold">@if (r.OnHand == 0) { <text>0</text> } else { <a asp-action="Details" asp-route-measure="onhand" asp-route-itemNo="@r.ItemNo" asp-route-location="@Model.Location" asp-route-back="@Context.Request.QueryString.Value" title="How this figure was obtained">@r.OnHand.ToString("N0")</a> }</td>
+            <td class="text-end">@if (r.OnOrder == 0) { <text>0</text> } else { <a asp-action="Details" asp-route-measure="onorder" asp-route-itemNo="@r.ItemNo" asp-route-location="@Model.Location" asp-route-back="@Context.Request.QueryString.Value" title="How this figure was obtained">@r.OnOrder.ToString("N0")</a> }</td>
             <td>@info.Uom</td>
         </tr>
     }

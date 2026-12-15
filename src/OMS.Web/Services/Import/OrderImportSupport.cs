@@ -21,14 +21,14 @@ public static class OrderImportSupport
 
     public static async Task<Dictionary<string, ItemInfo>> ActiveItemsAsync(AppDbContext db, string companyId)
     {
-        var conversions = (await db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == companyId).ToListAsync()).ToLookup(u => u.ItemId, StringComparer.OrdinalIgnoreCase);
+        var conversions = (await db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == companyId).ToListAsync()).ToLookup(u => u.ItemNo, StringComparer.OrdinalIgnoreCase);
         return (await db.Items.AsNoTracking().Where(i => i.CompanyId == companyId && i.IsActive)
-                .Select(i => new { i.ItemId, i.Description, i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg }).ToListAsync())
-            .ToDictionary(i => i.ItemId, i =>
+                .Select(i => new { i.ItemNo, i.Description, i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg }).ToListAsync())
+            .ToDictionary(i => i.ItemNo, i =>
             {
                 var units = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { [i.UOM] = 1 };
-                foreach (var u in conversions[i.ItemId]) units.TryAdd(u.UOM, u.Factor);
-                return new ItemInfo(i.ItemId, ItemText.Snapshot(i.Description), i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg, units);
+                foreach (var u in conversions[i.ItemNo]) units.TryAdd(u.UOM, u.Factor);
+                return new ItemInfo(i.ItemNo, ItemText.Snapshot(i.Description), i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg, units);
             }, StringComparer.OrdinalIgnoreCase);
     }
 
@@ -64,9 +64,9 @@ public static class OrderImportSupport
     public static LinePlan? Line(ImportRaw r, List<string> errs, Dictionary<string, ItemInfo> items, bool withPrice)
     {
         var before = errs.Count;   // the list may already hold the row's order-level errors
-        var id = r["ItemId"];
+        var id = r["ItemNo"];
         ItemInfo? item = null;
-        if (id.Length == 0) errs.Add("Item ID is missing.");
+        if (id.Length == 0) errs.Add("Item No is missing.");
         else if (!items.TryGetValue(id, out item)) errs.Add($"'{id}' is not an active item of this company.");
         var uom = r["UOM"].ToUpperInvariant();
         var factor = 0;

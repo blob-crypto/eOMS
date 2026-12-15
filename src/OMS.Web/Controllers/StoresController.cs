@@ -101,6 +101,6 @@ public class StoresController(AppDbContext db, CurrentUserContext cu) : OmsContr
         foreach (var lid in wanted.Where(w => current.All(x => x.LocationId != w)))
             db.LocationStores.Add(new LocationStore { LocationId = lid, StoreId = id });
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
+        return RedirectBack();
     }
 }

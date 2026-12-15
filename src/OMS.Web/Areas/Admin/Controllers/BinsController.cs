@@ -92,7 +92,7 @@ public class BinsController(AppDbContext db, IDataProtectionProvider dp) : OmsCo
         bin!.Description = vm.Input.Description?.Trim() ?? "";
         bin.IsActiveBin = vm.Input.IsActiveBin;
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Index), new { location = lid });
+        return RedirectBack(nameof(Index), new { location = lid });
     }
 
     // Mass import of new bins from an Excel file: upload, review every row (missing data, duplicates), then accept.
@@ -184,7 +184,7 @@ public class BinsController(AppDbContext db, IDataProtectionProvider dp) : OmsCo
         foreach (var l in vm.Lines) db.LocationBins.Add(new LocationBin { LocationId = l.LocationId, BinCode = l.BinCode, Description = l.Description, IsActiveBin = l.Active });
         await db.SaveChangesAsync();
         Flash($"{vm.Lines.Count} bin(s) imported.");
-        return RedirectToAction(nameof(Index));
+        return RedirectBack();
     }
 
     static string Norm(string s) => Regex.Replace(s.ToLowerInvariant(), "[^a-z]", "");

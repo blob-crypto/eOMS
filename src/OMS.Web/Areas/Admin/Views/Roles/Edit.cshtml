@@ -26,7 +26,7 @@
             }
         </div>
     </div>
-    <div class="mt-4 d-flex gap-2"><button class="btn btn-primary">Save</button><a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>@if (!Model.IsNew) { <button type="submit" form="delete-form" class="btn btn-outline-danger ms-auto" disabled="@(Model.DeleteBlocked != null)" title="@Model.DeleteBlocked">Delete</button> }</div>
+    <div class="mt-4 d-flex gap-2"><button class="btn btn-primary">Save</button><a oms-back asp-action="Index" class="btn btn-outline-secondary">Cancel</a>@if (!Model.IsNew) { <button type="submit" form="delete-form" class="btn btn-outline-danger ms-auto" disabled="@(Model.DeleteBlocked != null)" title="@Model.DeleteBlocked">Delete</button> }</div>
 </form>
 @if (!Model.IsNew)
 {
