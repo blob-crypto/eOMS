@@ -101,6 +101,7 @@ public class SalesOrderImporter(AppDbContext db, InventoryService inventory, boo
         var errors = rows.ToDictionary(r => r.Row, _ => new List<string>());
         var show = rows.ToDictionary(r => r.Row, r => new Dictionary<string, string>(r.F));
         var items = await ItemsAsync(db, companyId);
+        var bundles = await Bundles.LoadAsync(db, companyId);
         var webStores = (await db.CompanyWebStores.AsNoTracking().Where(w => w.CompanyId == companyId).ToListAsync())
             .Where(w => !draft || w.Portal == WebStorePortals.Offline).ToList();
         var locations = await inventory.NonMrbLocationIds(companyId).Distinct().ToListAsync();
@@ -166,9 +167,14 @@ public class SalesOrderImporter(AppDbContext db, InventoryService inventory, boo
             p.CarrierName = H("CarrierName", "Carrier name"); MaxLen(ge, p.CarrierName, "Carrier name", 50);
             p.PackageTrackingNo = H("PackageTrackingNo", "Package tracking no"); MaxLen(ge, p.PackageTrackingNo, "Package tracking no", 50);
 
+            var orderable = bundles.Overlay(items, p.WebStoreId);
             foreach (var r in group)
             {
-                var line = Line(r, errors[r.Row], items, withPrice: true);
+                var line = Line(r, errors[r.Row], orderable, withPrice: true);
+                if (line != null && bundles.Find(p.WebStoreId, line.Item.Id) is { } b && (long)line.Quantity * b.Parts.Max(x => x.Quantity) > int.MaxValue)
+                {
+                    errors[r.Row].Add("Quantity is too large."); line = null;
+                }
                 if (line != null) p.Lines.Add(line);
                 var s = show[r.Row];
                 s[ExtKey] = p.Ext; s["WebStoreId"] = p.WebStoreId; s["LocationId"] = p.LocationId; s["OrderDate"] = p.OrderDate.ToString("d MMM yyyy");
@@ -192,12 +198,14 @@ public class SalesOrderImporter(AppDbContext db, InventoryService inventory, boo
     {
         var plans = (List<Plan>)check.Plan!;
         var localExport = draft ? null : await LocalExport.LoadAsync(db);
+        var items = await ItemsAsync(db, companyId);
+        var bundles = await Bundles.LoadAsync(db, companyId);
         for (var attempt = 0; ; attempt++)
         {
             var prefix = DocumentNumbers.Prefix(draft ? "DSO" : "SO");
             var last = draft
                 ? await db.SalesHeaderDrafts.Where(h => h.CompanyId == companyId && h.DocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.DocumentNo)
-                : await DocumentNumbers.LastSalesOrderAsync(db, companyId, prefix);
+                : await DocumentNumbers.LastSalesOrderAsync(db, prefix);
             var numbers = new List<string>();
             var now = DateTime.UtcNow;
             foreach (var p in plans)
@@ -231,9 +239,7 @@ public class SalesOrderImporter(AppDbContext db, InventoryService inventory, boo
                 if (h is SalesHeader so)
                 {
                     so.IsAdHoc = p.ShipTo == null; so.ShipToId = p.ShipTo?.ShipToId ?? "";
-                    // Item weights are per base unit.
-                    so.TotalItemWeightKg = p.Lines.Sum(l => l.Item.WeightKg * l.BaseQuantity);
-                    so.TotalShipWeight = p.Lines.Sum(l => l.Item.ShipWeightKg * l.BaseQuantity);
+                    bundles.ExpandOrder(so, items);   // bundle lines become their child items; weighs the order
                     so.LocalExport = localExport!.For(so.Country);
                 }
                 db.Add(h);

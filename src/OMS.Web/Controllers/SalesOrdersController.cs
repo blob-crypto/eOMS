@@ -47,7 +47,7 @@ public class SalesOrdersController(AppDbContext db, CurrentUserContext cu, Inven
         Db.SalesLines.AddRange(lines.Cast<SalesLine>().ToList());
     }
 
-    protected override Task<string?> LastDocumentNoAsync(string companyId, string prefix) => DocumentNumbers.LastSalesOrderAsync(Db, companyId, prefix);
+    protected override Task<string?> LastDocumentNoAsync(string companyId, string prefix) => DocumentNumbers.LastSalesOrderAsync(Db, prefix);
 
     [HttpGet(""), HttpGet("Index", Order = 1), Authorize(Policy = "OrdersView")]
     public async Task<IActionResult> Index(string? q, string? webStore, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)

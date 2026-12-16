@@ -35,7 +35,7 @@ public class PurchaseOrdersController(AppDbContext db, CurrentUserContext cu, In
         Db.PurchaseLines.AddRange(lines.Cast<PurchaseLine>().ToList());
     }
 
-    protected override Task<string?> LastDocumentNoAsync(string companyId, string prefix) => DocumentNumbers.LastPurchaseOrderAsync(Db, companyId, prefix);
+    protected override Task<string?> LastDocumentNoAsync(string companyId, string prefix) => DocumentNumbers.LastPurchaseOrderAsync(Db, prefix);
 
     [HttpGet(""), HttpGet("Index", Order = 1)]
     public async Task<IActionResult> Index(string? q, string? status, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)

@@ -2,7 +2,9 @@
 @{ var o = Model.Order; ViewData["Title"] = "Split order " + o.DocumentNo;
    var (root, part) = OMS.Web.Services.DocumentNumbers.Split(o.DocumentNo);
    var full = Model.NextPart > OMS.Web.Services.SalesOrderSplit.MaxPart;
-   var single = o.Lines.Sum(l => (long)l.Quantity) < 2; }
+   var bundles = OMS.Web.Services.SalesOrderSplit.BundleLines(o.Lines);
+   var bundleOf = bundles.SelectMany(b => b.Select(l => (l.DocumentLineNo, Lines: b))).ToDictionary(x => x.DocumentLineNo, x => x.Lines);
+   var single = o.Lines.Where(l => !bundleOf.ContainsKey(l.DocumentLineNo)).Sum(l => (long)l.Quantity) + bundles.Sum(b => (long)b[0].BundleQuantity) < 2; }
 <oms-title>
     <div class="me-auto"><h1>Split order @o.DocumentNo</h1><div class="text-muted small">@Model.Company.Name · move quantities to a new order</div></div>
 </oms-title>
@@ -25,10 +27,24 @@ else
         <tbody>
         @foreach (var l in o.Lines.OrderBy(x => x.DocumentLineNo))
         {
+            var bundle = bundleOf.GetValueOrDefault(l.DocumentLineNo);
+            if (bundle != null && bundle[0] == l)
+            {
+                <tr class="table-light">
+                    <td></td><td class="fw-semibold">@l.BundleItemNo</td><td>Bundle (its items move together)</td><td class="text-end">@l.BundleQuantity.ToString("N0")</td><td></td>
+                    <td><input type="number" name="move[@l.DocumentLineNo]" value="@Model.Move.GetValueOrDefault(l.DocumentLineNo)" min="0" max="@l.BundleQuantity" step="1"
+                               class="form-control form-control-sm" aria-label="Number of bundles @l.BundleItemNo to move" disabled="@(full || single)" /></td>
+                </tr>
+            }
             <tr>
                 <td>@l.DocumentLineNo</td><td class="fw-semibold">@l.ItemNo</td><td>@l.ItemName</td><td class="text-end">@l.Quantity.ToString("N0")</td><td>@l.UOM</td>
-                <td><input type="number" name="move[@l.DocumentLineNo]" value="@Model.Move.GetValueOrDefault(l.DocumentLineNo)" min="0" max="@l.Quantity" step="1"
-                           class="form-control form-control-sm" aria-label="Quantity of line @l.DocumentLineNo to move" disabled="@(full || single)" /></td>
+                <td>
+                    @if (bundle == null)
+                    {
+                        <input type="number" name="move[@l.DocumentLineNo]" value="@Model.Move.GetValueOrDefault(l.DocumentLineNo)" min="0" max="@l.Quantity" step="1"
+                               class="form-control form-control-sm" aria-label="Quantity of line @l.DocumentLineNo to move" disabled="@(full || single)" />
+                    }
+                </td>
             </tr>
         }
         </tbody>

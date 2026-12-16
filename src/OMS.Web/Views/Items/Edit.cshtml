@@ -45,6 +45,18 @@
                 </div>
             </div>
             <div class="oms-card p-4 mb-3">
+                <h2 class="h6 mb-3">MEQ</h2>
+                <div class="row g-3">
+                    <div class="col-md-4"><label asp-for="Input.MEQ" class="form-label"></label><input asp-for="Input.MEQ" type="number" step="1" min="0" class="form-control" /><span asp-validation-for="Input.MEQ" class="text-danger small"></span></div>
+                    <div class="col-md-8"><label asp-for="Input.MEQPortal" class="form-label"></label>
+                        <select asp-for="Input.MEQPortal" class="form-select">
+                            <option value="">- None -</option>
+                            @foreach (var p in Model.MeqPortalOptions) { <option value="@p">@p</option> }
+                            @if (Model.SavedMeqPortal != "" && !Model.MeqPortalOptions.Contains(Model.SavedMeqPortal, StringComparer.OrdinalIgnoreCase)) { <option value="@Model.SavedMeqPortal">@Model.SavedMeqPortal (no longer available)</option> }
+                        </select><span asp-validation-for="Input.MEQPortal" class="text-danger small"></span></div>
+                </div>
+            </div>
+            <div class="oms-card p-4 mb-3">
                 <h2 class="h6 mb-3">Customs</h2>
                 <div class="row g-3">
                     <div class="col-md-4"><label asp-for="Input.HSCode" class="form-label"></label><input asp-for="Input.HSCode" class="form-control" maxlength="20" /></div>

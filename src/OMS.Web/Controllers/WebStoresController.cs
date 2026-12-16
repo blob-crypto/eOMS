@@ -45,6 +45,7 @@ public class WebStoresController(AppDbContext db, CurrentUserContext cu) : OmsCo
         if (w == null) Flash("Web store not found.", true);
         else if (await db.SalesHeaders.AnyAsync(h => h.WebStoreId == id)) Flash($"Web store '{id}' has sales orders and cannot be deleted.", true);
         else if (await db.SalesHeaderDrafts.AnyAsync(h => h.WebStoreId == id)) Flash($"Web store '{id}' has draft sales orders and cannot be deleted.", true);
+        else if (await db.ItemBundles.AnyAsync(x => x.WebStoreId == id)) Flash($"Web store '{id}' is used in item bundles and cannot be deleted.", true);
         else
         {
             // Its marketplace configuration rows (the user's own tblConfig* tables, not in the EF model) go with it, in the same transaction.

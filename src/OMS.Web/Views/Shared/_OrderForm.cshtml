@@ -96,7 +96,7 @@
             <tfoot><tr class="fw-semibold"><td colspan="@(Model.PickLotRef ? 9 : 7)" class="text-end">Total</td><td class="text-end" data-so-total>0.00</td><td></td></tr></tfoot>
         </table></div>
         <button type="button" class="btn btn-sm btn-outline-primary" data-so-add>+ Add item</button>
-        <script type="application/json" id="so-data">@Html.Raw(JsonSerializer.Serialize(new { lotRefs = Model.PickLotRef, items = Model.ItemOptions, lines = Model.Lines, shipTos = Model.ShipToOptions.Select(s => new { id = s.ShipToId, name = s.CustomerName1, name2 = s.CustomerName2, phone = s.Phone, email = s.Email, address1 = s.Address1, address2 = s.Address2, city = s.City, state = s.State, postalCode = s.PostalCode, country = s.Country }) }, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("<", "\\u003c"))</script>
+        <script type="application/json" id="so-data">@Html.Raw(JsonSerializer.Serialize(new { lotRefs = Model.PickLotRef, items = Model.ItemOptions, bundles = Model.Bundles, lines = Model.Lines, shipTos = Model.ShipToOptions.Select(s => new { id = s.ShipToId, name = s.CustomerName1, name2 = s.CustomerName2, phone = s.Phone, email = s.Email, address1 = s.Address1, address2 = s.Address2, city = s.City, state = s.State, postalCode = s.PostalCode, country = s.Country }) }, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("<", "\\u003c"))</script>
     </div>
     @if (so != null)
     {

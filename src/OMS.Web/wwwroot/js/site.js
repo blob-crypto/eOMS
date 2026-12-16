@@ -114,7 +114,25 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
     const fmt = (n, d) => n.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
     const priced = !data.incoming;
 
-    const itemOf = tr => byId.get(tr.querySelector('.so-item').value.trim().toUpperCase());
+    // Bundles of the chosen web store come before the items, except on a saved sales line that still names its own item.
+    const storeSel = form.querySelector('#Input_WebStoreId');
+    const bundles = new Map((data.bundles || []).map(b => [`${b.store}|${b.item.id}`.toUpperCase(), b.item]));
+    const itemOf = tr => {
+        const typed = tr.querySelector('.so-item').value.trim().toUpperCase();
+        const bundle = storeSel && typed !== tr.dataset.saved && bundles.get(`${storeSel.value}|${typed}`.toUpperCase());
+        return bundle || byId.get(typed);
+    };
+    // The item list also offers the web store's bundle numbers that are not items.
+    function fillBundleOptions() {
+        const list = form.querySelector('#so-items');
+        if (!list || !storeSel) return;
+        list.querySelectorAll('[data-bundle]').forEach(o => o.remove());
+        (data.bundles || []).filter(b => b.store.toUpperCase() === storeSel.value.toUpperCase() && !byId.has(b.item.id.toUpperCase())).forEach(b => {
+            const o = new Option(b.item.name, b.item.id);
+            o.dataset.bundle = '';
+            list.append(o);
+        });
+    }
     const factorOf = (it, tr) => it?.uoms.find(u => u.uom === tr.querySelector('.so-uom').value)?.factor ?? 1;
     // Offer the picked item's own units; keep the current choice if it is still one of them.
     function fillUoms(tr, wanted) {
@@ -151,7 +169,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
     function recalc() {
         let total = 0;
         body.querySelectorAll('tr').forEach(tr => {
-            const it = byId.get(tr.querySelector('.so-item').value.trim().toUpperCase());
+            const it = itemOf(tr);
             const qty = parseInt(tr.querySelector('.so-qty').value, 10) || 0;
             const base = qty * factorOf(it, tr);
             tr.querySelector('.so-base').textContent = it && qty ? `${fmt(base, 0)} ${it.uom}` : '';
@@ -191,6 +209,7 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
             '<td><button type="button" class="btn btn-sm btn-outline-danger so-del" title="Remove">&times;</button></td>';
         if (line) {
             tr.querySelector('.so-item').value = line.itemNo || '';
+            if (!data.lotRefs && line.sourceLineNo != null) tr.dataset.saved = (line.itemNo || '').toUpperCase();
             tr.querySelector('.so-source').value = line.sourceLineNo ?? '';
             if (line.quantity != null) tr.querySelector('.so-qty').value = line.quantity;
             if (priced && line.unitPrice != null) tr.querySelector('.so-price').value = line.unitPrice;
@@ -245,6 +264,12 @@ document.querySelectorAll('select[data-country-select]').forEach(s => {
         adhoc.addEventListener('change', () => syncCustomer(false));
         syncCustomer(true);
     }
+    storeSel?.addEventListener('change', () => {
+        fillBundleOptions();
+        body.querySelectorAll('tr').forEach(tr => { fillUoms(tr); defaultPrice(tr); });
+        recalc();
+    });
+    fillBundleOptions();
     (data.lines.length ? data.lines : [null]).forEach(addRow);
 })();
 
@@ -722,3 +747,25 @@ document.querySelectorAll('select[data-options-for]').forEach(sel => {
 
 // Print button (the picklist).
 document.querySelectorAll('[data-print]').forEach(b => b.addEventListener('click', () => window.print()));
+
+// Repeating rows (Item Bundles): [data-row-add] appends the [data-row-template] with __key__ replaced by a new number, [data-row-remove]
+// takes its row out (the last one stays), and [data-row-item] shows the chosen item's description (from its datalist) in [data-row-text].
+document.querySelectorAll('[data-rows]').forEach(box => {
+    const body = box.querySelector('[data-rows-body]'), template = box.querySelector('template[data-row-template]');
+    let next = Date.now();
+    box.addEventListener('click', e => {
+        if (e.target.closest('[data-row-add]')) {
+            body.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__key__', String(next++)));
+            body.lastElementChild.querySelector('[data-row-item]').focus();
+        } else if (e.target.closest('[data-row-remove]') && body.querySelectorAll('[data-row]').length > 1) {
+            e.target.closest('[data-row]').remove();
+        }
+    });
+    box.addEventListener('input', e => {
+        const input = e.target.closest('[data-row-item]');
+        if (!input) return;
+        const typed = input.value.trim().toUpperCase();
+        const option = [...input.list.options].find(o => o.value.toUpperCase() === typed);
+        input.closest('[data-row]').querySelector('[data-row-text]').textContent = option ? option.textContent : '';
+    });
+});

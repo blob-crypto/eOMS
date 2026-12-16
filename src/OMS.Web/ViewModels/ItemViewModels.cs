@@ -48,6 +48,9 @@ public class ItemEditViewModel
     /// <summary>The company's brands (tblBrand) offered under Brand, and the brand saved on the item (kept selectable even if it is no longer one of them).</summary>
     [BindNever, ValidateNever] public List<string> Brands { get; set; } = new();
     [BindNever, ValidateNever] public string SavedBrand { get; set; } = "";
+    /// <summary>MEQ Portal choices and the one saved on the item (kept selectable even if no web store uses it any more).</summary>
+    [BindNever, ValidateNever] public List<string> MeqPortalOptions { get; set; } = new();
+    [BindNever, ValidateNever] public string SavedMeqPortal { get; set; } = "";
     [BindNever, ValidateNever] public bool HasImage { get; set; }
     [BindNever, ValidateNever] public DateTime? UpdatedOn { get; set; }
     [BindNever, ValidateNever] public string? UpdatedBy { get; set; }
@@ -73,6 +76,8 @@ public class ItemEditViewModel
         [Range(0, 9999999999999999.99), Display(Name = "Height (cm)")] public decimal HeightCm { get; set; }
         [Display(Name = "Item can expire")] public bool IsExpiry { get; set; }
         [Display(Name = "Over-sized")] public bool IsOverSized { get; set; }
+        [Range(0, int.MaxValue), Display(Name = "MEQ")] public int? MEQ { get; set; }
+        [MaxLength(50), Display(Name = "MEQ Portal")] public string? MEQPortal { get; set; }
         public bool IsActive { get; set; } = true;
     }
 }

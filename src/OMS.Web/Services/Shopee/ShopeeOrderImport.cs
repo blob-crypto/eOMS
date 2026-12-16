@@ -59,14 +59,17 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
 
         var items = await OrderImportSupport.ItemsAsync(db, companyId);
         var countries = await Lookups.CountriesAsync(db);
+        var bundles = await Bundles.LoadAsync(db, companyId);
+        var orderable = bundles.Overlay(items, webStore.WebStoreId);   // the web store's bundle numbers count as items; they are expanded below
         var localExport = await LocalExport.LoadAsync(db);
 
         progress.Work($"Preparing {fresh.Count} new order(s): items, addresses and countries");
         var plans = new List<SalesHeader>();
         foreach (var o in fresh)
         {
-            var (order, problems) = Build(o, companyId, userId, webStore.WebStoreId, locationId, items, countries);
+            var (order, problems) = Build(o, companyId, userId, webStore.WebStoreId, locationId, orderable, countries);
             if (problems.Count > 0) { result.Skipped.Add($"Shopee order {o.OrderSn} not imported: {string.Join(" ", problems)}"); continue; }
+            bundles.ExpandOrder(order!, items);
             order!.LocalExport = localExport.For(order.Country);
             plans.Add(order);
         }
@@ -76,7 +79,7 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
         for (var attempt = 0; ; attempt++)
         {
             var prefix = DocumentNumbers.Prefix("SO");
-            var last = await DocumentNumbers.LastSalesOrderAsync(db, companyId, prefix);
+            var last = await DocumentNumbers.LastSalesOrderAsync(db, prefix);
             foreach (var h in plans)
             {
                 last = DocumentNumbers.Next(prefix, last);

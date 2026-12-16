@@ -76,6 +76,12 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
                 conversions[i.ItemNo].Select(u => new UomOption(u.UOM, u.Factor)).Prepend(new UomOption(i.UOM, 1)).ToList(), i.WeightKg, i.ShipmentWeightKg,
                 lotRefs?[i.ItemNo].Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList() ?? [],
                 expiries[i.ItemNo].OrderBy(x => x).ToList())).ToList();
+        var bundles = await Services.Bundles.LoadAsync(Db, cid);
+        var infos = await Services.Import.OrderImportSupport.ItemsAsync(Db, cid);
+        foreach (var bundle in bundles.All.Where(b => vm.WebStoreOptions.Any(w => w.WebStoreId.Equals(b.WebStoreId, StringComparison.OrdinalIgnoreCase))))
+            if (Services.Bundles.AsItem(bundle, infos) is { } info)
+                vm.Bundles.Add(new(bundle.WebStoreId, new ItemOption(info.Id, info.Name, info.BaseUom, info.Rsp,
+                    bundle.Parts.Min(p => stock.GetValueOrDefault(p.ItemNo) / p.Quantity), [new UomOption(info.BaseUom, 1)], 0, 0, [], [])));
     }
 
     /// <summary>The country as the list spells it, or null when it is not in the list.</summary>
@@ -168,15 +174,28 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             : LinesOf(existing).OfType<SalesLineDraft>().ToDictionary(x => x.DocumentLineNo, x => (Item: x.ItemNo, LotRef: x.CustomerLotRef));
         var savedExpiry = existing == null ? new Dictionary<int, (string Item, string Date)>()
             : LinesOf(existing).OfType<SalesLineDraft>().ToDictionary(x => x.DocumentLineNo, x => (Item: x.ItemNo, Date: x.ExpirationDate.Year > 1900 ? x.ExpirationDate.ToString("yyyy-MM-dd") : ""));
-        // Blank rows are ignored; every other row needs one of this company's items and a positive quantity.
+        // A row naming a bundle of the chosen web store (looked up before the items) is that bundle; a saved sales line keeps its own item.
+        var bundles = await Services.Bundles.LoadAsync(Db, cid);
+        var savedItems = existing == null ? new Dictionary<int, string>() : LinesOf(existing).OfType<SalesLine>().ToDictionary(x => x.DocumentLineNo, x => x.ItemNo);
+        var picked = new Dictionary<LineInput, ItemOption>();
+        var bundleRows = new HashSet<LineInput>();
+        // Blank rows are ignored; every other row needs one of this company's items (or a bundle) and a positive quantity.
         var lines = vm.Lines.Where(l => !string.IsNullOrWhiteSpace(l.ItemNo) || l.Quantity != null).ToList();
         if (lines.Count == 0) ModelState.AddModelError("", "Add at least one item line.");
         for (var i = 0; i < lines.Count; i++)
         {
             var l = lines[i]; var n = i + 1;
             var iid = (l.ItemNo ?? "").Trim();
-            if (!items.TryGetValue(iid, out var it)) { ModelState.AddModelError("", $"Line {n}: '{iid}' is not an item of {vm.Company.Name}."); continue; }
+            var kept = l.SourceLineNo is int was && savedItems.TryGetValue(was, out var wasItem) && wasItem.Equals(iid, StringComparison.OrdinalIgnoreCase);
+            var it = kept ? null : vm.Bundles.FirstOrDefault(b => b.Store.Equals(input.WebStoreId, StringComparison.OrdinalIgnoreCase) && b.Item.Id.Equals(iid, StringComparison.OrdinalIgnoreCase))?.Item;
+            if (it != null)
+            {
+                bundleRows.Add(l);
+                if (l.Quantity is > 0 && (long)l.Quantity.Value * bundles.Find(input.WebStoreId, iid)!.Parts.Max(p => p.Quantity) > int.MaxValue) ModelState.AddModelError("", $"Line {n}: quantity is too large.");
+            }
+            else if (!items.TryGetValue(iid, out it)) { ModelState.AddModelError("", $"Line {n}: '{iid}' is not an item of {vm.Company.Name}."); continue; }
             l.ItemNo = it.Id;
+            picked[l] = it;
             if (string.IsNullOrWhiteSpace(l.UOM)) l.UOM = it.Uom;
             // Customer lot ref (drafts only, optional): one the item has in stock, or the one the line already had.
             if (vm.PickLotRef && !string.IsNullOrWhiteSpace(l.CustomerLotRef))
@@ -231,7 +250,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         // Quantities above the available stock are allowed by design.
         SalesLineBase NewLine(string documentNo, int no, LineInput l)
         {
-            var it = items[l.ItemNo!];
+            var it = picked[l];
             var factor = it.Uoms.First(u => u.Uom == l.UOM).Factor;
             var price = Math.Round(l.UnitPrice ?? it.Price * factor, 2);   // a typed price wins; RSP is per base unit
             var line = CreateLine();
@@ -257,16 +276,25 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             so.LocalExport = localExport!.For(so.Country);
         }
 
+        // Sales orders take the child items of a bundle; a draft keeps the bundle as one line until it is finalized.
+        async Task<List<SalesLineBase>> ExpandAsync(List<SalesLineBase> entered, HashSet<SalesLineBase> toExpand)
+        {
+            if (NewHeader() is not SalesHeader || toExpand.Count == 0) return entered;
+            var infos = await Services.Import.OrderImportSupport.ItemsAsync(Db, cid);
+            return bundles.Expand(entered.Cast<SalesLine>(), input.WebStoreId!, infos, toExpand.Contains).Cast<SalesLineBase>().ToList();
+        }
+
         if (existing != null)
         {
             Fill(existing);
             existing.ActionTaken = "Edit " + ActionSuffix;
             var no = 0;
             var replaced = lines.Select(l => NewLine(existing.DocumentNo, no += DocumentLines.Step, l)).ToList();
+            var toExpand = replaced.Where((_, i) => bundleRows.Contains(lines[i])).ToHashSet();
             // A line that came from a draft or a marketplace keeps its references while its row stays and keeps the same item.
             if (existing is SalesHeader stored)
             {
-                var referenced = stored.Lines.Where(x => x.DraftDocumentLineNo != "" || !string.IsNullOrEmpty(x.PortalOrderId)).ToDictionary(x => x.DocumentLineNo);
+                var referenced = stored.Lines.Where(x => x.DraftDocumentLineNo != "" || !string.IsNullOrEmpty(x.PortalOrderId) || x.BundleItemNo != "").ToDictionary(x => x.DocumentLineNo);
                 for (var i = 0; i < replaced.Count; i++)
                     if (lines[i].SourceLineNo is int source && referenced.Remove(source, out var old) && old.ItemNo == replaced[i].ItemNo)
                     {
@@ -276,8 +304,12 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
                         line.PortalLineItemId = old.PortalLineItemId; line.PortalLineItemVariantId = old.PortalLineItemVariantId;
                         line.PortalPackNo = old.PortalPackNo; line.PortalOrderType = old.PortalOrderType; line.PortalSLA = old.PortalSLA;
                         line.ShippingProviderType = old.ShippingProviderType;
+                        line.BundleItemNo = old.BundleItemNo; line.BundleQuantity = old.BundleQuantity; line.PortalLineNo = old.PortalLineNo;
+                        // A bundle's price may not divide evenly over its units: an unchanged line keeps its exact total.
+                        if (line.Quantity == old.Quantity && line.UnitPrice == old.UnitPrice) line.TotalPrice = old.TotalPrice;
                     }
             }
+            replaced = await ExpandAsync(replaced, toExpand);
             SetLines(existing, replaced);   // the line set is replaced
             Weigh(existing, replaced);
             try { await Db.SaveChangesAsync(); }
@@ -295,6 +327,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             Fill(h);
             var no = 0;
             var added = lines.Select(l => NewLine(documentNo, no += DocumentLines.Step, l)).ToList();
+            added = await ExpandAsync(added, added.Where((_, i) => bundleRows.Contains(lines[i])).ToHashSet());
             SetLines(h, added);
             Weigh(h, added);
             Db.Add(h);

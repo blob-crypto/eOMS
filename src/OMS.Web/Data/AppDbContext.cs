@@ -22,6 +22,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<IssuedQuantity> IssuedQuantities => Set<IssuedQuantity>();
     public DbSet<SalesHeader> SalesHeaders => Set<SalesHeader>();
     public DbSet<ItemLedger> ItemLedgers => Set<ItemLedger>();
+    public DbSet<ItemBundle> ItemBundles => Set<ItemBundle>();
     public DbSet<SalesLine> SalesLines => Set<SalesLine>();
     public DbSet<SalesHeaderDraft> SalesHeaderDrafts => Set<SalesHeaderDraft>();
     public DbSet<SalesLineDraft> SalesLineDrafts => Set<SalesLineDraft>();
@@ -62,12 +63,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<IssuedQuantity>().Property(x => x.ReservedId).ValueGeneratedNever();   // copied from tblQuantityReserved
         b.Entity<IssuedQuantity>().HasIndex(x => new { x.CompanyId, x.DocumentNo });
         b.Entity<ItemLedger>().ToTable("tblItemLedger").HasKey(x => x.LedgerId);
-        b.Entity<SalesHeader>().ToTable("tblSalesHeader").HasKey(x => new { x.CompanyId, x.DocumentNo });
+        b.Entity<SalesHeader>().ToTable("tblSalesHeader").HasKey(x => x.DocumentNo);   // one number sequence for all companies
         b.Entity<SalesHeader>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<SalesHeader>().HasOne<CompanyWebStore>().WithMany().HasForeignKey(x => x.WebStoreId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<SalesHeader>().Property(x => x.Status).IsConcurrencyToken();
         b.Entity<SalesLine>().ToTable("tblSalesLine").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
-        b.Entity<SalesLine>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.DocumentNo }).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<SalesLine>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => x.DocumentNo).OnDelete(DeleteBehavior.Cascade);
         b.Entity<SalesLine>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemNo }).OnDelete(DeleteBehavior.Restrict);
         b.Entity<SalesHeaderDraft>().ToTable("tblSalesHeaderDraft").HasKey(x => new { x.CompanyId, x.DocumentNo });
         b.Entity<SalesHeaderDraft>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
@@ -75,14 +76,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<SalesHeaderDraft>().Property(x => x.Status).IsConcurrencyToken();
         b.Entity<SalesLineDraft>().ToTable("tblSalesLineDraft").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
         b.Entity<SalesLineDraft>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.DocumentNo }).OnDelete(DeleteBehavior.Cascade);
-        b.Entity<SalesLineDraft>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemNo }).OnDelete(DeleteBehavior.Restrict);
+        // No link from draft lines to tblItem: a draft line may name a bundle, which need not be an item.
         b.Entity<Supplier>().ToTable("tblCompanySupplier").HasKey(x => new { x.CompanyId, x.SupplierId });
         b.Entity<Supplier>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
-        b.Entity<PurchaseHeader>().ToTable("tblPurchaseHeader").HasKey(x => new { x.CompanyId, x.DocumentNo });
+        b.Entity<PurchaseHeader>().ToTable("tblPurchaseHeader").HasKey(x => x.DocumentNo);   // one number sequence for all companies
         b.Entity<PurchaseHeader>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<PurchaseHeader>().Property(x => x.Status).IsConcurrencyToken();
         b.Entity<PurchaseLine>().ToTable("tblPurchaseLine").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
-        b.Entity<PurchaseLine>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.DocumentNo }).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<PurchaseLine>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => x.DocumentNo).OnDelete(DeleteBehavior.Cascade);
         b.Entity<PurchaseLine>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemNo }).OnDelete(DeleteBehavior.Restrict);
         b.Entity<PurchaseHeaderDraft>().ToTable("tblPurchaseHeaderDraft").HasKey(x => new { x.CompanyId, x.DocumentNo });
         b.Entity<PurchaseHeaderDraft>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
@@ -141,6 +142,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<LocationStore>().ToTable("tblLocationStore").HasKey(x => new { x.LocationId, x.StoreId });
         b.Entity<LocationStore>().HasOne<Location>().WithMany().HasForeignKey(x => x.LocationId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<LocationStore>().HasOne<CompanyStore>().WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<ItemBundle>().ToTable("tblItemBundle").HasKey(x => new { x.StoreId, x.WebStoreId, x.BundleItemNo, x.ItemNo }).HasName("PK_tblItemBundle_1");
         b.Entity<ItemUom>().ToTable("tblItemUOM").HasKey(x => new { x.CompanyId, x.ItemNo, x.UOM });
         b.Entity<ItemUom>().HasOne<Item>().WithMany(i => i.Conversions).HasForeignKey(x => new { x.CompanyId, x.ItemNo }).OnDelete(DeleteBehavior.Cascade);
         b.Entity<ItemUom>().HasOne<UnitOfMeasure>().WithMany().HasForeignKey(x => x.UOM).OnDelete(DeleteBehavior.Restrict);
@@ -168,6 +170,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             new Module { ModuleId = "MKT001", ModuleGroup = "Outgoing", Name = "Portals" },
             new Module { ModuleId = "CMP001", ModuleGroup = "Admin", Name = "Companies", IsAdmin = true, IsAvailable = true },
             new Module { ModuleId = "ITM001", ModuleGroup = "Inventory", Name = "Items", IsAvailable = true },
+            new Module { ModuleId = "BDL001", ModuleGroup = "Inventory", Name = "Item Bundles", IsAvailable = true },
             new Module { ModuleId = "SHT001", ModuleGroup = "Setup", Name = "Ship-To", IsAvailable = true },
             new Module { ModuleId = "STR001", ModuleGroup = "Setup", Name = "Stores", IsAvailable = true },
             new Module { ModuleId = "WST001", ModuleGroup = "Setup", Name = "Web Stores", IsAvailable = true },
@@ -199,6 +202,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         // Likewise an item is not over-sized unless marked (also for rows that exist when the column is added).
         var overSized = b.Entity<Item>().Property(x => x.IsOverSized).Metadata;
         overSized.SetDefaultValue(false); overSized.ValueGenerated = ValueGenerated.Never;
+        // A bundle component is not the primary one unless marked.
+        var primary = b.Entity<ItemBundle>().Property(x => x.IsPrimary).Metadata;
+        primary.SetDefaultValue(false); primary.ValueGenerated = ValueGenerated.Never;
         // No expiry is stored as 1900-01-01, matching the hand-made table's default.
         b.Entity<RemainingQuantity>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
         // Part of the key (so ApplyColumnDefaults skips it), but rows inserted outside the app still get ''.
@@ -246,6 +252,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         FillSalesLineWebStore();
+        NumberSalesLines();
         EmptyInsteadOfNull();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
@@ -253,6 +260,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         FillSalesLineWebStore();
+        NumberSalesLines();
         EmptyInsteadOfNull();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
@@ -263,8 +271,38 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         foreach (var entry in ChangeTracker.Entries<SalesLine>().Where(e => e.State is EntityState.Added or EntityState.Modified).ToList())
         {
             var line = entry.Entity;
-            var header = line.Header ?? SalesHeaders.Find(line.CompanyId, line.DocumentNo);
+            var header = line.Header ?? SalesHeaders.Find(line.DocumentNo);
             if (header != null) line.WebStoreId = header.WebStoreId;
+        }
+    }
+
+    /// <summary>tblSalesLine.PortalLineNo counts an order's ordered lines 1, 2, 3 ... in line number order (the child lines of one bundle share
+    /// a number); redone for every order whose lines are added, changed or removed, so a removed line leaves no gap.</summary>
+    private void NumberSalesLines()
+    {
+        var changed = ChangeTracker.Entries<SalesLine>().Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToList();
+        foreach (var order in changed.GroupBy(e => (e.Entity.CompanyId, e.Entity.DocumentNo)))
+        {
+            var (companyId, documentNo) = order.Key;
+            var saved = SalesLines.Where(l => l.CompanyId == companyId && l.DocumentNo == documentNo);
+            var numbers = saved.AsNoTracking().Select(l => l.DocumentLineNo).ToHashSet();
+            var lines = order.Where(e => e.State != EntityState.Deleted).ToDictionary(e => e.Entity.DocumentLineNo, e => e.Entity);
+            numbers.ExceptWith(order.Where(e => e.State == EntityState.Deleted).Select(e => e.Entity.DocumentLineNo));
+            numbers.UnionWith(lines.Keys);
+            // The order's other saved lines may move up or down too.
+            var others = numbers.Where(n => !lines.ContainsKey(n)).ToList();
+            if (others.Count > 0)
+                foreach (var line in saved.Where(l => others.Contains(l.DocumentLineNo)).ToList()) lines[line.DocumentLineNo] = line;
+            var position = 0;
+            var bundles = new Dictionary<(int, string), int>();
+            foreach (var n in numbers.Order())
+            {
+                var line = lines[n];
+                if (string.IsNullOrEmpty(line.BundleItemNo) || line.PortalLineNo == 0) { line.PortalLineNo = ++position; continue; }
+                var key = (line.PortalLineNo, line.BundleItemNo);
+                if (!bundles.TryGetValue(key, out var shared)) bundles[key] = shared = ++position;
+                line.PortalLineNo = shared;
+            }
         }
     }
 

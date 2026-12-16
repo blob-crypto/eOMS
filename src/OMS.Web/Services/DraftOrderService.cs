@@ -19,11 +19,12 @@ public class DraftOrderService(AppDbContext db, InventoryService inventory)
             var draft = await db.SalesHeaderDrafts.Include(h => h.Lines).FirstOrDefaultAsync(h => h.CompanyId == companyId && h.DocumentNo == draftNo);
             if (draft == null) return (null, ["Draft sales order not found."]);
             if (draft.Status != "OPEN") return (null, [$"{draftNo} is {draft.Status} and cannot be finalized."]);
-            var errors = await CheckAsync(draft);
+            var bundles = await Bundles.LoadAsync(db, companyId);
+            var errors = await CheckAsync(draft, bundles);
             if (errors.Count > 0) return (null, errors);
 
             var prefix = DocumentNumbers.Prefix("SO");
-            var documentNo = DocumentNumbers.Next(prefix, await DocumentNumbers.LastSalesOrderAsync(db, companyId, prefix));
+            var documentNo = DocumentNumbers.Next(prefix, await DocumentNumbers.LastSalesOrderAsync(db, prefix));
             var now = DateTime.UtcNow;
 
             // Every draft column exists on the sales order too, so they are copied by name; the rest is filled below.
@@ -38,24 +39,25 @@ public class DraftOrderService(AppDbContext db, InventoryService inventory)
             order.IsAdHoc = true;
             order.ShipToId = "";
             order.DraftDocumentNo = draft.DocumentNo;
-            var itemIds = draft.Lines.Select(l => l.ItemNo).Distinct().ToList();
-            var weights = await db.Items.AsNoTracking().Where(i => i.CompanyId == companyId && itemIds.Contains(i.ItemNo))
-                .Select(i => new { i.ItemNo, i.WeightKg, i.ShipmentWeightKg }).ToDictionaryAsync(i => i.ItemNo);
-            order.TotalItemWeightKg = draft.Lines.Sum(l => weights[l.ItemNo].WeightKg * l.BaseQuantity);
-            order.TotalShipWeight = draft.Lines.Sum(l => weights[l.ItemNo].ShipmentWeightKg * l.BaseQuantity);
             order.LocalExport = (await LocalExport.LoadAsync(db)).For(order.Country);
             db.SalesHeaders.Add(order);
-            var no = 0;
+            var lines = new List<SalesLine>();
             foreach (var l in draft.Lines.OrderBy(l => l.DocumentLineNo))
             {
                 var line = new SalesLine();
                 db.Entry(line).CurrentValues.SetValues(l);
+                db.Entry(line).State = EntityState.Detached;
                 line.DocumentNo = documentNo;
-                line.DocumentLineNo = no += DocumentLines.Step;
                 line.DraftDocumentNo = draft.DocumentNo;
                 line.DraftDocumentLineNo = l.DocumentLineNo.ToString();
-                db.SalesLines.Add(line);
+                lines.Add(line);
             }
+            // Bundle lines become their child items, then the lines are numbered and the order weighed.
+            var items = await Import.OrderImportSupport.ItemsAsync(db, companyId);
+            lines = bundles.Expand(lines, draft.WebStoreId, items);
+            db.SalesLines.AddRange(lines);
+            order.TotalItemWeightKg = lines.Sum(l => items[l.ItemNo].WeightKg * l.BaseQuantity);
+            order.TotalShipWeight = lines.Sum(l => items[l.ItemNo].ShipWeightKg * l.BaseQuantity);
 
             draft.Status = Finalized;
             draft.SalesDocumentNo = documentNo;
@@ -70,7 +72,7 @@ public class DraftOrderService(AppDbContext db, InventoryService inventory)
     }
 
     // A draft may be old, so what the sales order depends on is checked again.
-    private async Task<List<string>> CheckAsync(SalesHeaderDraft d)
+    private async Task<List<string>> CheckAsync(SalesHeaderDraft d, Bundles bundles)
     {
         var errors = new List<string>();
         var cid = d.CompanyId;
@@ -82,8 +84,16 @@ public class DraftOrderService(AppDbContext db, InventoryService inventory)
         var ids = d.Lines.Select(l => l.ItemNo).Distinct().ToList();
         var items = (await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && ids.Contains(i.ItemNo)).ToListAsync()).ToDictionary(i => i.ItemNo);
         var units = (await db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == cid && ids.Contains(u.ItemNo)).ToListAsync()).ToDictionary(u => (u.ItemNo, u.UOM), u => u.Factor);
+        var all = await Import.OrderImportSupport.ItemsAsync(db, cid);
         foreach (var l in d.Lines.OrderBy(l => l.DocumentLineNo))
         {
+            // A bundle of the draft's web store is looked up before the items.
+            if (bundles.Find(d.WebStoreId, l.ItemNo) is { } bundle)
+            {
+                if (Bundles.AsItem(bundle, all) == null) errors.Add($"Line {l.DocumentLineNo}: an item of bundle {l.ItemNo} no longer exists.");
+                else if ((long)l.Quantity * bundle.Parts.Max(p => p.Quantity) > int.MaxValue) errors.Add($"Line {l.DocumentLineNo}: the quantity is too large.");
+                continue;
+            }
             if (!items.TryGetValue(l.ItemNo, out var item)) { errors.Add($"Line {l.DocumentLineNo}: item {l.ItemNo} no longer exists."); continue; }
             var factor = l.UOM == item.UOM ? 1 : units.GetValueOrDefault((l.ItemNo, l.UOM ?? ""));
             if (l.BaseUOM != item.UOM || factor == 0 || (long)l.Quantity * factor != l.BaseQuantity)

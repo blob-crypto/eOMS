@@ -90,7 +90,7 @@ public static class Modules
     public const string Dashboard = "DSH001", Orders = "ORD001", OrdersView = "ORD002", DraftOrders = "DSO001",
         ItemLedgerReport = "RPT001", ItemLedgerInventoryReport = "RPT002", SalesReport = "RPT003", InventoryReport = "RPT004", SOAdmin = "SOA001",
         SOOverview = "SOV001", SOOverviewRelease = "SOV002", SOOverviewReopen = "SOV003", SOOverviewScan = "SOV004", SOOverviewMarketplaces = "SOV005", Picklists = "PCK001",
-        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", WebStoreConfig = "WSC001", Brands = "BRD001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", ItemReclass = "RCL001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
+        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", WebStoreConfig = "WSC001", ItemBundles = "BDL001", Brands = "BRD001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", ItemReclass = "RCL001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
         PurchaseOrders = "PUR001", DraftPurchaseOrders = "DPO001", Suppliers = "SUP001";
 }
 
@@ -135,9 +135,30 @@ public class Item
     /// <summary>The bin this item normally sits in (empty = none): a bin code of a non-MRB location of one of the company's stores. Validated in the app, not a foreign key.</summary>
     [MaxLength(50), Display(Name = "Primary bin code")] public string? PrimaryBinCode { get; set; }
 
+    /// <summary>MEQ figure of the item, and the portal it applies to (empty = none; one of the web stores' portals, never OFFLINE).</summary>
+    [Display(Name = "MEQ")] public int MEQ { get; set; }
+    [MaxLength(50), Display(Name = "MEQ Portal")] public string? MEQPortal { get; set; }
+
     public bool IsActive { get; set; } = true;
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
     [MaxLength(50)] public string? UpdatedBy { get; set; }
+}
+
+/// <summary>One component of an item bundle sold on a web store (tblItemBundle, the user's table).
+/// Key = (StoreId, WebStoreId, BundleItemNo, ItemNo). There is no CompanyId: the company is that of the web store.</summary>
+public class ItemBundle
+{
+    [MaxLength(50)] public string StoreId { get; set; } = "";
+    [MaxLength(50)] public string WebStoreId { get; set; } = "";
+    [MaxLength(50)] public string BundleItemNo { get; set; } = "";
+    [MaxLength(50)] public string ItemNo { get; set; } = "";
+    [MaxLength(50)] public string? Portal { get; set; }
+    public int Quantity { get; set; }
+    public bool IsPrimary { get; set; }
+    public int MEQ { get; set; }
+    [MaxLength(50)] public string? MEQPortal { get; set; }
+    [MaxLength(50)] public string? UpdatedBy { get; set; }
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
 }
 
 /// <summary>Global unit of measure (code and description). How many of one unit make another is defined per item in tblItemUOM.</summary>
@@ -349,7 +370,7 @@ public abstract class SalesHeaderBase
     [MaxLength(50)] public string UpdatedBy { get; set; } = "";
 }
 
-/// <summary>A sales order (tblSalesHeader) of one company, placed on one of its web stores. Key = (CompanyId, DocumentNo); DocumentNo is generated (SO-yy-000001).</summary>
+/// <summary>A sales order (tblSalesHeader) of one company, placed on one of its web stores. Key = DocumentNo (one sequence for all companies), generated (SO-yy-000001).</summary>
 public class SalesHeader : SalesHeaderBase
 {
     // The columns a draft does not have.
@@ -413,6 +434,11 @@ public class SalesLine : SalesLineBase
     public SalesHeader Header { get; set; } = null!;
     /// <summary>The order's web store, copied from the header on every save (AppDbContext.FillSalesLineWebStore).</summary>
     [MaxLength(50)] public string? WebStoreId { get; set; }
+    /// <summary>The line's position in its order: 1, 2, 3 ... (AppDbContext.NumberSalesLines).</summary>
+    public int PortalLineNo { get; set; }
+    /// <summary>The bundle and the number of bundles ordered, when the line is a child item of a bundle (empty and 0 otherwise).</summary>
+    [MaxLength(50)] public string BundleItemNo { get; set; } = "";
+    public int BundleQuantity { get; set; }
     /// <summary>The draft line this one was finalized from (empty if it was not).</summary>
     [MaxLength(50)] public string DraftDocumentNo { get; set; } = "";
     [MaxLength(50)] public string DraftDocumentLineNo { get; set; } = "";

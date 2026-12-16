@@ -121,6 +121,9 @@ public class OrderEditViewModel
     [BindNever, ValidateNever] public List<Models.ShipTo> ShipToOptions { get; set; } = new();
     [BindNever, ValidateNever] public List<string> Countries { get; set; } = new();
     public record UomOption(string Uom, int Factor);
+    /// <summary>A bundle number a web store's orders can name, shown to the form like an item.</summary>
+    public record BundleOption(string Store, ItemOption Item);
+    [BindNever, ValidateNever] public List<BundleOption> Bundles { get; set; } = new();
     /// <summary>Active items of the current company with their available quantity (for the picker).</summary>
     public record ItemOption(string Id, string Name, string Uom, decimal Price, int Available, List<UomOption> Uoms, decimal WeightKg, decimal ShipWeightKg, List<string> LotRefs, List<string> Expiries);
     /// <summary>True on draft sales orders: each line has an optional Customer lot ref dropdown.</summary>

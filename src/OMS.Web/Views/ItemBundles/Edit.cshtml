@@ -1,0 +1,97 @@
+@model ItemBundleEditViewModel
+@{
+    ViewData["Title"] = Model.Creating ? "New item bundle" : "Edit item bundle";
+    var descriptions = Model.Items.ToDictionary(i => i.ItemNo, i => i.Description, StringComparer.OrdinalIgnoreCase);
+}
+<oms-title>
+    <div class="me-auto"><h1>@ViewData["Title"]</h1><div class="text-muted small">@Model.Company.Name@if (Model.UpdatedOn != null) { <text> · Last updated @Model.UpdatedOn.Value.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(Model.UpdatedBy) ? " by " + Model.UpdatedBy : "")</text> }</div></div>
+</oms-title>
+<form method="post" asp-action="Edit">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <partial name="_RequiredNote" />
+    <input type="hidden" asp-for="Creating" />
+    <div class="oms-card p-4 mb-3" style="max-width:960px">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Input.WebStoreId" class="form-label @(Model.Creating ? "oms-req" : null)"></label>
+                @if (Model.Creating)
+                {
+                    @* site.js (data-country-select) copies the chosen option's data-code into the locked Portal box. *@
+                    <select asp-for="Input.WebStoreId" class="form-select" autocomplete="off" data-country-select="bundle-portal">
+                        <option value="">(select a web store)</option>
+                        @foreach (var w in Model.WebStores.Where(ItemBundleEditViewModel.HasPortal)) { <option value="@w.WebStoreId" data-code="@w.Portal">@w.WebStoreId</option> }
+                    </select>
+                }
+                else { <input asp-for="Input.WebStoreId" class="form-control" readonly /> }
+                <span asp-validation-for="Input.WebStoreId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label for="bundle-portal" class="form-label">Portal</label>
+                <input id="bundle-portal" class="form-control" value="@Model.WebStores.FirstOrDefault(w => w.WebStoreId.Equals(Model.Input.WebStoreId ?? "", StringComparison.OrdinalIgnoreCase))?.Portal" disabled />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.BundleItemNo" class="form-label @(Model.Creating ? "oms-req" : null)"></label>
+                @if (Model.Creating) { <input asp-for="Input.BundleItemNo" class="form-control" list="bundle-items" maxlength="50" autocomplete="off" /> } else { <input asp-for="Input.BundleItemNo" class="form-control" readonly /> }
+                <span asp-validation-for="Input.BundleItemNo" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Input.MEQ" class="form-label"></label>
+                <input asp-for="Input.MEQ" class="form-control" min="0" />
+                <span asp-validation-for="Input.MEQ" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Input.MEQPortal" class="form-label"></label>
+                <select asp-for="Input.MEQPortal" class="form-select">
+                    <option value="">- None -</option>
+                    @foreach (var p in Model.MeqPortalOptions) { <option value="@p">@p</option> }
+                    @if (Model.SavedMeqPortal != "" && !Model.MeqPortalOptions.Contains(Model.SavedMeqPortal, StringComparer.OrdinalIgnoreCase)) { <option value="@Model.SavedMeqPortal">@Model.SavedMeqPortal (no longer available)</option> }
+                </select>
+                <span asp-validation-for="Input.MEQPortal" class="text-danger small"></span>
+            </div>
+        </div>
+    </div>
+    <div class="oms-card p-4 mb-3" style="max-width:960px" data-rows>
+        <h2 class="h6 mb-3">Items</h2>
+        <table class="table align-middle mb-2">
+            <thead><tr><th class="oms-req">Item No</th><th>Description</th><th class="oms-req" style="width:8rem">Quantity</th><th class="oms-req text-center" style="width:6rem">Primary</th><th style="width:5rem"></th></tr></thead>
+            <tbody data-rows-body>
+                @foreach (var line in Model.Input.Lines)
+                {
+                    var k = line.Key;
+                    <tr data-row>
+                        <td>
+                            <input type="hidden" name="Input.Lines.Index" value="@k" />
+                            <input type="hidden" name="Input.Lines[@k].Key" value="@k" />
+                            <input class="form-control form-control-sm" name="Input.Lines[@k].ItemNo" value="@line.ItemNo" list="bundle-items" maxlength="50" autocomplete="off" aria-label="Item No" required data-row-item />
+                        </td>
+                        <td class="small text-muted" data-row-text>@descriptions.GetValueOrDefault(line.ItemNo ?? "")</td>
+                        <td><input class="form-control form-control-sm" type="number" min="1" step="1" name="Input.Lines[@k].Quantity" value="@line.Quantity" aria-label="Quantity" required /></td>
+                        <td class="text-center"><input class="form-check-input" type="radio" name="Input.Primary" value="@k" checked="@(Model.Input.Primary == k)" aria-label="Primary item" required /></td>
+                        <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-row-remove>Remove</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <template data-row-template>
+            <tr data-row>
+                <td>
+                    <input type="hidden" name="Input.Lines.Index" value="__key__" />
+                    <input type="hidden" name="Input.Lines[__key__].Key" value="__key__" />
+                    <input class="form-control form-control-sm" name="Input.Lines[__key__].ItemNo" list="bundle-items" maxlength="50" autocomplete="off" aria-label="Item No" required data-row-item />
+                </td>
+                <td class="small text-muted" data-row-text></td>
+                <td><input class="form-control form-control-sm" type="number" min="1" step="1" name="Input.Lines[__key__].Quantity" value="1" aria-label="Quantity" required /></td>
+                <td class="text-center"><input class="form-check-input" type="radio" name="Input.Primary" value="__key__" aria-label="Primary item" required /></td>
+                <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-row-remove>Remove</button></td>
+            </tr>
+        </template>
+        <div><button type="button" class="btn btn-sm btn-outline-primary" data-row-add>+ Add item</button></div>
+        <datalist id="bundle-items">@foreach (var i in Model.Items) { <option value="@i.ItemNo">@i.Description</option> }</datalist>
+    </div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">Save</button><a oms-back asp-action="Index" class="btn btn-outline-secondary">Cancel</a>@if (!Model.Creating) { <button type="submit" form="delete-form" class="btn btn-outline-danger ms-auto">Delete</button> }</div>
+</form>
+@if (!Model.Creating)
+{
+    <form id="delete-form" method="post" asp-action="Delete" asp-route-webStore="@Model.Input.WebStoreId" asp-route-bundle="@Model.Input.BundleItemNo" data-confirm="Delete bundle '@Model.Input.BundleItemNo' and all its items from web store '@Model.Input.WebStoreId'? This cannot be undone."></form>
+}
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

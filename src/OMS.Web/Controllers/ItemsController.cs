@@ -67,6 +67,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         else if (await db.SalesLines.AnyAsync(l => l.CompanyId == cid && l.ItemNo == id)) Flash($"Item '{id}' is used on sales orders and cannot be deleted. Mark it inactive instead.", true);
         else if (await db.SalesLineDrafts.AnyAsync(l => l.CompanyId == cid && l.ItemNo == id)) Flash($"Item '{id}' is used on draft sales orders and cannot be deleted. Mark it inactive instead.", true);
         else if (await db.PurchaseLines.AnyAsync(l => l.CompanyId == cid && l.ItemNo == id) || await db.PurchaseLineDrafts.AnyAsync(l => l.CompanyId == cid && l.ItemNo == id)) Flash($"Item '{id}' is used on purchase orders and cannot be deleted. Mark it inactive instead.", true);
+        else if (await db.ItemBundles.AnyAsync(x => (x.ItemNo == id || x.BundleItemNo == id) && db.CompanyWebStores.Any(w => w.WebStoreId == x.WebStoreId && w.CompanyId == cid))) Flash($"Item '{id}' is used in item bundles and cannot be deleted.", true);
         else { var path = item.ImagePath; db.Items.Remove(item); await db.SaveChangesAsync(); images.Delete(path, cid); Flash($"Item '{id}' deleted."); }
         return RedirectToAction(nameof(Index));
     }
@@ -79,6 +80,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         vm.Uoms = await db.Uoms.AsNoTracking().Where(u => u.IsActive).OrderBy(u => u.UOM).Select(u => u.UOM).ToListAsync();
         vm.Brands = await db.Brands.AsNoTracking().Where(b => b.CompanyId == vm.Company.CompanyId).OrderBy(b => b.Brand).Select(b => b.Brand).ToListAsync();
         vm.Countries = await db.Countries.AsNoTracking().OrderBy(c => c.Country).ToListAsync();
+        vm.MeqPortalOptions = await MeqPortals.ListAsync(db);
         // Primary bin choices: bins (active or not) of the locations of the company's stores, never an MRB location.
         var cid = vm.Company.CompanyId;
         vm.Bins = await db.LocationBins.AsNoTracking()
@@ -102,9 +104,10 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
             ItemNo = it.ItemNo, Description = it.Description, HSCode = it.HSCode, CountryOfOrigin = it.CountryOfOrigin, Barcode = it.Barcode, Category = it.Category,
             Brand = it.Brand, UOM = it.UOM, RSP = it.RSP, WeightKg = it.WeightKg, ShipmentWeightKg = it.ShipmentWeightKg,
             LengthCm = it.LengthCm, WidthCm = it.WidthCm, HeightCm = it.HeightCm, IsExpiry = it.IsExpiry, IsOverSized = it.IsOverSized, IsActive = it.IsActive,
-            PrimaryBinCode = it.PrimaryBinCode
+            PrimaryBinCode = it.PrimaryBinCode, MEQ = it.MEQ, MEQPortal = it.MEQPortal
         };
         vm.SavedBin = it.PrimaryBinCode ?? "";
+        vm.SavedMeqPortal = it.MEQPortal ?? "";
         vm.SavedBrand = it.Brand ?? "";
         vm.SavedCategory = it.Category ?? "";
         vm.Conversions = await db.ItemUoms.AsNoTracking().Where(c => c.CompanyId == vm.Company.CompanyId && c.ItemNo == id).OrderBy(c => c.Factor).ThenBy(c => c.UOM)
@@ -176,6 +179,12 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
             else input.Brand = brand;
         }
 
+        // MEQ Portal: empty, a portal of a web store, or left as it already was.
+        vm.SavedMeqPortal = await db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.ItemNo == itemNo).Select(i => i.MEQPortal).FirstOrDefaultAsync() ?? "";
+        var meqPortal = MeqPortals.Accept(input.MEQPortal, vm.MeqPortalOptions, vm.SavedMeqPortal);
+        if (meqPortal == null) ModelState.AddModelError("Input.MEQPortal", "Choose a portal from the list.");
+        else input.MEQPortal = meqPortal;
+
         // Per-item conversions: blank rows are ignored; each unit once, never the base unit, factor > 0.
         var convs = new List<ConvRow>();
         for (var n = 0; n < vm.Conversions.Count; n++)
@@ -243,6 +252,8 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         item.WeightKg = input.WeightKg; item.ShipmentWeightKg = input.ShipmentWeightKg; item.LengthCm = input.LengthCm; item.WidthCm = input.WidthCm; item.HeightCm = input.HeightCm;
         item.IsExpiry = input.IsExpiry;
         item.IsOverSized = input.IsOverSized;
+        item.MEQ = input.MEQ ?? 0;
+        item.MEQPortal = input.MEQPortal;
         item.IsActive = input.IsActive;
         // Replace the item's conversion set: update changed factors, add new units, remove dropped ones.
         var now = DateTime.UtcNow;

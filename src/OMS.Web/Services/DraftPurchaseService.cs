@@ -22,7 +22,7 @@ public class DraftPurchaseService(AppDbContext db, InventoryService inventory)
             if (errors.Count > 0) return (null, errors);
 
             var prefix = DocumentNumbers.Prefix("PO");
-            var documentNo = DocumentNumbers.Next(prefix, await DocumentNumbers.LastPurchaseOrderAsync(db, companyId, prefix));
+            var documentNo = DocumentNumbers.Next(prefix, await DocumentNumbers.LastPurchaseOrderAsync(db, prefix));
             var now = DateTime.UtcNow;
 
             // Every draft column exists on the purchase order too, so they are copied by name.

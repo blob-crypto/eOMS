@@ -75,6 +75,8 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
 
         var items = await OrderImportSupport.ItemsAsync(db, companyId);
         var countries = await Lookups.CountriesAsync(db);
+        var bundles = await Bundles.LoadAsync(db, companyId);
+        var orderable = bundles.Overlay(items, webStore.WebStoreId);   // the web store's bundle numbers count as items; they are expanded below
         var defaultCountry = countries.FirstOrDefault(c => c.CountryCode.Equals(lazada.Country, StringComparison.OrdinalIgnoreCase))?.Country ?? "";
         var localExport = await LocalExport.LoadAsync(db);
 
@@ -82,8 +84,9 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
         var plans = new List<SalesHeader>();
         foreach (var o in fresh)
         {
-            var (order, problems) = Build(o, companyId, userId, webStore.WebStoreId, locationId, items, countries, defaultCountry);
+            var (order, problems) = Build(o, companyId, userId, webStore.WebStoreId, locationId, orderable, countries, defaultCountry);
             if (problems.Count > 0) { result.Skipped.Add($"Lazada order {o.OrderNumber} not imported: {string.Join(" ", problems)}"); continue; }
+            bundles.ExpandOrder(order!, items);
             order!.LocalExport = localExport.For(order.Country);
             plans.Add(order);
         }
@@ -93,7 +96,7 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
         for (var attempt = 0; ; attempt++)
         {
             var prefix = DocumentNumbers.Prefix("SO");
-            var last = await DocumentNumbers.LastSalesOrderAsync(db, companyId, prefix);
+            var last = await DocumentNumbers.LastSalesOrderAsync(db, prefix);
             foreach (var h in plans)
             {
                 last = DocumentNumbers.Next(prefix, last);

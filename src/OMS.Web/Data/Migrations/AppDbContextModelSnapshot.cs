@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216115351_PortalColumnNames";
+    public override string LastMigrationId => "20261216143438_OrderNumberKeys";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -513,6 +513,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("decimal(18,2)")
                     .HasDefaultValue(0m);
 
+                b.Property<int>("MEQ")
+                    .HasColumnType("int")
+                    .HasDefaultValue(0);
+
+                b.Property<string>("MEQPortal")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
                 b.Property<string>("PrimaryBinCode")
                     .IsRequired()
                     .HasMaxLength(50)
@@ -563,6 +573,64 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("[Barcode] <> N''");
 
                 b.ToTable("tblItem");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.ItemBundle", b =>
+            {
+                b.Property<string>("StoreId")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("WebStoreId")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("BundleItemNo")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("ItemNo")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<bool>("IsPrimary")
+                    .HasColumnType("bit")
+                    .HasDefaultValue(false);
+
+                b.Property<int>("MEQ")
+                    .HasColumnType("int")
+                    .HasDefaultValue(0);
+
+                b.Property<string>("MEQPortal")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Portal")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("int")
+                    .HasDefaultValue(0);
+
+                b.Property<string>("UpdatedBy")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<DateTime>("UpdatedOn")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.HasKey("StoreId", "WebStoreId", "BundleItemNo", "ItemNo")
+                    .HasName("PK_tblItemBundle_1");
+
+                b.ToTable("tblItemBundle");
             });
 
         modelBuilder.Entity("OMS.Web.Models.ItemLedger", b =>
@@ -931,6 +999,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     },
                     new
                     {
+                        ModuleId = "BDL001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Inventory",
+                        Name = "Item Bundles"
+                    },
+                    new
+                    {
                         ModuleId = "SHT001",
                         IsAdmin = false,
                         IsAvailable = true,
@@ -1101,10 +1177,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("OMS.Web.Models.PurchaseHeader", b =>
             {
-                b.Property<string>("CompanyId")
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
-
                 b.Property<string>("DocumentNo")
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
@@ -1132,6 +1204,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
+
+                b.Property<string>("CompanyId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
 
                 b.Property<string>("ContactPerson")
                     .IsRequired()
@@ -1248,7 +1325,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2")
                     .HasDefaultValueSql("GETDATE()");
 
-                b.HasKey("CompanyId", "DocumentNo");
+                b.HasKey("DocumentNo");
+
+                b.HasIndex("CompanyId");
 
                 b.ToTable("tblPurchaseHeader");
             });
@@ -1487,6 +1566,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("CompanyId", "DocumentNo", "DocumentLineNo");
 
+                b.HasIndex("DocumentNo");
+
                 b.HasIndex("CompanyId", "ItemNo");
 
                 b.ToTable("tblPurchaseLine");
@@ -1689,10 +1770,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("OMS.Web.Models.SalesHeader", b =>
             {
-                b.Property<string>("CompanyId")
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
-
                 b.Property<string>("DocumentNo")
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
@@ -1732,6 +1809,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
+
+                b.Property<string>("CompanyId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
 
                 b.Property<string>("Country")
                     .IsRequired()
@@ -1915,7 +1997,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
-                b.HasKey("CompanyId", "DocumentNo");
+                b.HasKey("DocumentNo");
+
+                b.HasIndex("CompanyId");
 
                 b.HasIndex("WebStoreId");
 
@@ -2104,6 +2188,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(10)")
                     .HasDefaultValue("");
 
+                b.Property<string>("BundleItemNo")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<int>("BundleQuantity")
+                    .HasColumnType("int")
+                    .HasDefaultValue(0);
+
                 b.Property<string>("DraftDocumentLineNo")
                     .IsRequired()
                     .HasMaxLength(50)
@@ -2138,6 +2232,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
+
+                b.Property<int>("PortalLineNo")
+                    .HasColumnType("int")
+                    .HasDefaultValue(0);
 
                 b.Property<string>("PortalOrderId")
                     .IsRequired()
@@ -2203,6 +2301,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("CompanyId", "DocumentNo", "DocumentLineNo");
 
+                b.HasIndex("DocumentNo");
+
                 b.HasIndex("CompanyId", "ItemNo");
 
                 b.ToTable("tblSalesLine");
@@ -2250,7 +2350,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("ItemNo")
                     .IsRequired()
                     .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
 
                 b.Property<int>("Quantity")
                     .HasColumnType("int")
@@ -2273,8 +2374,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue(0m);
 
                 b.HasKey("CompanyId", "DocumentNo", "DocumentLineNo");
-
-                b.HasIndex("CompanyId", "ItemNo");
 
                 b.ToTable("tblSalesLineDraft");
             });
@@ -2702,7 +2801,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             {
                 b.HasOne("OMS.Web.Models.PurchaseHeader", "Header")
                     .WithMany("Lines")
-                    .HasForeignKey("CompanyId", "DocumentNo")
+                    .HasForeignKey("DocumentNo")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
@@ -2789,7 +2888,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             {
                 b.HasOne("OMS.Web.Models.SalesHeader", "Header")
                     .WithMany("Lines")
-                    .HasForeignKey("CompanyId", "DocumentNo")
+                    .HasForeignKey("DocumentNo")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
@@ -2808,12 +2907,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .WithMany("Lines")
                     .HasForeignKey("CompanyId", "DocumentNo")
                     .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
-                b.HasOne("OMS.Web.Models.Item", null)
-                    .WithMany()
-                    .HasForeignKey("CompanyId", "ItemNo")
-                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
                 b.Navigation("Header");

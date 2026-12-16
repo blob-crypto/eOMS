@@ -3,7 +3,8 @@ using OMS.Web.Data;
 
 namespace OMS.Web.Services;
 
-/// <summary>Order numbers: code, two-digit year and a running number per company that restarts every year (SO-26-000001, DSO-26-000001).</summary>
+/// <summary>Order numbers: code, two-digit year and a running number that restarts every year (SO-26-000001, DSO-26-000001). Sales and purchase
+/// order numbers are shared by all companies and unique (unique index on DocumentNo); draft and stock document numbers are per company.</summary>
 public static class DocumentNumbers
 {
     public static string Prefix(string code) => $"{code}-{DateTime.Today:yy}-";
@@ -16,18 +17,18 @@ public static class DocumentNumbers
         documentNo.Length > 2 && documentNo[^2] == '-' && documentNo[^1] is >= '1' and <= '9' ? (documentNo[..^2], documentNo[^1] - '0') : (documentNo, 0);
 
     /// <summary>Highest sales order number in use, counting numbers a finalized draft points to, so a deleted order's number is not handed to another one.</summary>
-    public static async Task<string?> LastSalesOrderAsync(AppDbContext db, string companyId, string prefix)
+    public static async Task<string?> LastSalesOrderAsync(AppDbContext db, string prefix)
     {
-        var order = await db.SalesHeaders.Where(h => h.CompanyId == companyId && h.DocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.DocumentNo);
-        var drafted = await db.SalesHeaderDrafts.Where(h => h.CompanyId == companyId && h.SalesDocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.SalesDocumentNo);
+        var order = await db.SalesHeaders.Where(h => h.DocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.DocumentNo);
+        var drafted = await db.SalesHeaderDrafts.Where(h => h.SalesDocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.SalesDocumentNo);
         return string.CompareOrdinal(order, drafted) >= 0 ? order : drafted;
     }
 
     /// <summary>The same for purchase orders.</summary>
-    public static async Task<string?> LastPurchaseOrderAsync(AppDbContext db, string companyId, string prefix)
+    public static async Task<string?> LastPurchaseOrderAsync(AppDbContext db, string prefix)
     {
-        var order = await db.PurchaseHeaders.Where(h => h.CompanyId == companyId && h.DocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.DocumentNo);
-        var drafted = await db.PurchaseHeaderDrafts.Where(h => h.CompanyId == companyId && h.PurchaseDocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.PurchaseDocumentNo);
+        var order = await db.PurchaseHeaders.Where(h => h.DocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.DocumentNo);
+        var drafted = await db.PurchaseHeaderDrafts.Where(h => h.PurchaseDocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.PurchaseDocumentNo);
         return string.CompareOrdinal(order, drafted) >= 0 ? order : drafted;
     }
 }

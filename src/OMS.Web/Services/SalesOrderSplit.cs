@@ -38,6 +38,23 @@ public static class SalesOrderSplit
 
         var lines = order.Lines.OrderBy(l => l.DocumentLineNo).ToList();
         if (move.Any(m => m.Value != 0 && lines.All(l => l.DocumentLineNo != m.Key))) return Fail("The order's lines have changed. Try again.");
+        // A bundle moves whole: the number posted on its first line is the number of bundles, and every child line gives its share.
+        var shares = move.ToDictionary(m => m.Key, m => m.Value);
+        var movedBundles = new Dictionary<int, int>();
+        foreach (var bundle in BundleLines(lines))
+        {
+            var first = bundle[0];
+            var count = move.GetValueOrDefault(first.DocumentLineNo);
+            if (count < 0 || count > first.BundleQuantity) return Fail($"Bundle {first.BundleItemNo}: enter a quantity from 0 to {first.BundleQuantity}.");
+            foreach (var l in bundle)
+            {
+                if ((long)l.Quantity * count % first.BundleQuantity != 0)
+                    return Fail($"The lines of bundle {first.BundleItemNo} were changed, so they cannot be shared out that way. Move all of it or none.");
+                shares[l.DocumentLineNo] = (int)((long)l.Quantity * count / first.BundleQuantity);
+                movedBundles[l.DocumentLineNo] = count;
+            }
+        }
+        move = shares;
         foreach (var l in lines)
         {
             var q = move.GetValueOrDefault(l.DocumentLineNo);
@@ -59,19 +76,25 @@ public static class SalesOrderSplit
         var weights = await db.Items.AsNoTracking().Where(i => i.CompanyId == companyId && ids.Contains(i.ItemNo))
             .Select(i => new { i.ItemNo, i.WeightKg, i.ShipmentWeightKg }).ToDictionaryAsync(i => i.ItemNo, StringComparer.OrdinalIgnoreCase);
 
-        SalesLine CopyLine(SalesLine source, string no, int lineNo, int quantity)
+        SalesLine CopyLine(SalesLine source, string no, int lineNo, bool moving)
         {
             var copy = new SalesLine();
             db.Entry(copy).CurrentValues.SetValues(source);
             copy.DocumentNo = no; copy.DocumentLineNo = lineNo;
-            Set(copy, quantity);
+            Set(copy, source.DocumentLineNo, moving);
             return copy;
         }
-        // The unit factor is kept: BaseQuantity is always Quantity x factor.
-        static void Set(SalesLine line, int quantity)
+        // Gives a line (still holding the original figures) the moved or the staying share. The unit factor is kept, and the two totals add
+        // up to the original one, even for a bundle price that does not divide evenly.
+        void Set(SalesLine line, int sourceNo, bool moving)
         {
+            var go = move.GetValueOrDefault(sourceNo);
             var factor = line.BaseQuantity / line.Quantity;
-            line.Quantity = quantity; line.BaseQuantity = quantity * factor; line.TotalPrice = line.UnitPrice * quantity;
+            var goTotal = Math.Round(line.TotalPrice * go / line.Quantity, 2);
+            var quantity = moving ? go : line.Quantity - go;
+            line.TotalPrice = moving ? goTotal : line.TotalPrice - goTotal;
+            line.Quantity = quantity; line.BaseQuantity = quantity * factor;
+            if (movedBundles.TryGetValue(sourceNo, out var count)) line.BundleQuantity = moving ? count : line.BundleQuantity - count;
         }
         SalesHeader CopyHeader(string no)
         {
@@ -94,7 +117,7 @@ public static class SalesOrderSplit
         created.PackageTrackingNo = ""; created.TrackingURL = ""; created.AWBPath = ""; created.ShipmentDocID = ""; created.IsAWBCreated = false;
         var no = 0;
         var createdLines = lines.Where(l => move.GetValueOrDefault(l.DocumentLineNo) > 0)
-            .Select(l => CopyLine(l, newNo, no += DocumentLines.Step, move[l.DocumentLineNo])).ToList();
+            .Select(l => CopyLine(l, newNo, no += DocumentLines.Step, moving: true)).ToList();
         Finish(created, createdLines);
         db.SalesHeaders.Add(created);
         db.SalesLines.AddRange(createdLines);
@@ -104,13 +127,13 @@ public static class SalesOrderSplit
         if (keptNo == oldNo)
         {
             foreach (var l in lines.Except(staying)) db.SalesLines.Remove(l);
-            foreach (var l in staying) Set(l, l.Quantity - move.GetValueOrDefault(l.DocumentLineNo));
+            foreach (var l in staying) Set(l, l.DocumentLineNo, moving: false);
             Finish(order, staying);
         }
         else
         {
             var kept = CopyHeader(keptNo);
-            var keptLines = staying.Select(l => CopyLine(l, keptNo, l.DocumentLineNo, l.Quantity - move.GetValueOrDefault(l.DocumentLineNo))).ToList();
+            var keptLines = staying.Select(l => CopyLine(l, keptNo, l.DocumentLineNo, moving: false)).ToList();
             Finish(kept, keptLines);
             db.SalesHeaders.Add(kept);
             db.SalesLines.AddRange(keptLines);
@@ -159,24 +182,50 @@ public static class SalesOrderSplit
         if (order.Status != "OPEN" || other.Status != "OPEN") return (null, "Both orders must be OPEN to be joined.");
         if (order.UpdatedOn.Ticks != version || other.UpdatedOn.Ticks != otherVersion) return (null, "One of the orders was changed by someone else. Check them and try again.");
 
-        static object Same(SalesLine l) => (l.ItemNo, l.UOM, l.BaseUOM, l.BaseQuantity / l.Quantity, l.UnitPrice, l.DraftDocumentNo, l.DraftDocumentLineNo,
+        static object Same(SalesLine l) => (l.BundleItemNo, l.ItemNo, l.UOM, l.BaseUOM, l.BaseQuantity / l.Quantity, l.UnitPrice, l.DraftDocumentNo, l.DraftDocumentLineNo,
             l.PortalOrderId ?? "", l.PortalOrderLineId ?? "", l.PortalLineItemId ?? "", l.PortalLineItemVariantId ?? "", l.PortalPackNo ?? "");
         var lines = order.Lines.OrderBy(l => l.DocumentLineNo).ToList();
         var last = lines.Count == 0 ? 0 : lines[^1].DocumentLineNo;
-        foreach (var source in other.Lines.OrderBy(l => l.DocumentLineNo))
+        void Add(SalesLine match, SalesLine source)
         {
-            var match = lines.FirstOrDefault(l => Same(l).Equals(Same(source)));
-            if (match != null)
-            {
-                var factor = match.BaseQuantity / match.Quantity;
-                match.Quantity += source.Quantity; match.BaseQuantity = match.Quantity * factor; match.TotalPrice = match.UnitPrice * match.Quantity;
-                continue;
-            }
+            var factor = match.BaseQuantity / match.Quantity;
+            match.Quantity += source.Quantity; match.BaseQuantity = match.Quantity * factor; match.TotalPrice += source.TotalPrice;
+        }
+        void Append(SalesLine source, int portalLineNo)
+        {
             var copy = new SalesLine();
             db.Entry(copy).CurrentValues.SetValues(source);
-            copy.DocumentNo = order.DocumentNo; copy.DocumentLineNo = last += DocumentLines.Step;
+            copy.DocumentNo = order.DocumentNo; copy.DocumentLineNo = last += DocumentLines.Step; copy.PortalLineNo = portalLineNo;
             db.SalesLines.Add(copy);
             lines.Add(copy);
+        }
+        // Bundles join as a whole: the same bundle in the same make-up adds up, any other is appended under its own line number.
+        var mine = BundleLines(lines);
+        var theirs = BundleLines(other.Lines);
+        var group = 0;
+        foreach (var bundle in theirs)
+        {
+            var target = mine.FirstOrDefault(m => m.Count == bundle.Count && bundle.All(s => m.Count(t => Same(t).Equals(Same(s))
+                && (long)t.Quantity * s.BundleQuantity == (long)s.Quantity * t.BundleQuantity) == 1));
+            if (target == null)
+            {
+                group--;
+                foreach (var source in bundle) Append(source, group);
+                continue;
+            }
+            foreach (var source in bundle)
+            {
+                var match = target.First(t => Same(t).Equals(Same(source)));
+                Add(match, source);
+                match.BundleQuantity += source.BundleQuantity;
+            }
+        }
+        var inBundles = theirs.SelectMany(b => b).ToHashSet();
+        foreach (var source in other.Lines.Where(l => !inBundles.Contains(l)).OrderBy(l => l.DocumentLineNo))
+        {
+            var match = lines.FirstOrDefault(l => Same(l).Equals(Same(source)));
+            if (match != null) Add(match, source);
+            else Append(source, 0);
         }
 
         var ids = lines.Select(l => l.ItemNo).Distinct().ToList();
@@ -201,6 +250,10 @@ public static class SalesOrderSplit
         await tx.CommitAsync();
         return (number, null);
     }
+
+    /// <summary>The child lines of each bundle line of an order, in line number order.</summary>
+    public static List<List<SalesLine>> BundleLines(IEnumerable<SalesLine> lines) => lines.Where(l => !string.IsNullOrEmpty(l.BundleItemNo) && l.BundleQuantity > 0)
+        .OrderBy(l => l.DocumentLineNo).GroupBy(l => (l.PortalLineNo, l.BundleItemNo)).Select(g => g.ToList()).ToList();
 
     /// <summary>The parts (base-1 ... base-9) of a split order, whatever their status.</summary>
     public static IQueryable<SalesHeader> Family(AppDbContext db, string companyId, string root) =>
