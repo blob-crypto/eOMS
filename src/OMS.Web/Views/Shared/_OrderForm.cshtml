@@ -86,7 +86,7 @@
     </div>
     <div class="oms-card p-4 mb-3">
         <h2 class="h6 mb-1">Items</h2>
-        <div class="text-muted small mb-3">Only this company's active items can be chosen. The available quantity is shown for each; ordering more than is available is allowed. Available and Base qty are in the item&rsquo;s base unit; the price is per selected unit.@(Model.PickLotRef ? " Customer lot ref is optional and lists the references the item has in stock." : "")</div>
+        <div class="text-muted small mb-3">Only this company's items can be chosen (inactive ones included). The available quantity is shown for each; ordering more than is available is allowed. Available and Base qty are in the item&rsquo;s base unit; the price is per selected unit.@(Model.PickLotRef ? " Customer lot ref is optional and lists the references the item has in stock." : "")</div>
         <datalist id="so-items">
             @foreach (var i in Model.ItemOptions) { <option value="@i.Id" label="@i.Name - available @i.Available.ToString("N0") @i.Uom"></option> }
         </datalist>

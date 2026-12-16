@@ -96,6 +96,8 @@ public class SalesOrderDetailsViewModel
     public Company Company { get; set; } = null!;
     public SalesHeader Order { get; set; } = null!;
     public string? Portal { get; set; }
+    /// <summary>Another OPEN part of the same split order exists.</summary>
+    public bool CanJoin { get; set; }
 }
 
 public class DraftOrderDetailsViewModel
@@ -160,4 +162,29 @@ public class OrderEditViewModel
         [MaxLength(50), Display(Name = "Package tracking no")] public string? PackageTrackingNo { get; set; }
     }
     public class LineInput { public string? ItemNo { get; set; } public string? UOM { get; set; } public int? Quantity { get; set; } public decimal? UnitPrice { get; set; } /* posted by the draft form only */ public string? CustomerLotRef { get; set; } /* the expiration date (yyyy-MM-dd) chosen for the draft line; empty = none */ public string? ExpirationDate { get; set; } /* the saved line this row came from; empty for a new row */ public int? SourceLineNo { get; set; } }
+}
+
+/// <summary>The Split Order screen.</summary>
+public class SalesOrderSplitViewModel
+{
+    public Company Company { get; set; } = null!;
+    public SalesHeader Order { get; set; } = null!;
+    public string? From { get; set; }
+    public string? Error { get; set; }
+    /// <summary>The part number the new order would get.</summary>
+    public int NextPart { get; set; }
+    public Dictionary<int, int> Move { get; set; } = [];
+}
+
+/// <summary>The Join Order screen.</summary>
+public class SalesOrderJoinViewModel
+{
+    public Company Company { get; set; } = null!;
+    public SalesHeader Order { get; set; } = null!;
+    public string? From { get; set; }
+    public string? Error { get; set; }
+    /// <summary>The number the order gets back if the join leaves no other part.</summary>
+    public string? RevertsTo { get; set; }
+    /// <summary>The other OPEN parts of the split order.</summary>
+    public List<SalesHeader> Others { get; set; } = [];
 }

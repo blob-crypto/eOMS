@@ -176,7 +176,7 @@ public class TikTokImport(AppDbContext db, ILogger<TikTokImport> log, ImportProg
             Tracking = Str(o, "tracking_number") is { Length: > 0 } t ? t : Str(first, "tracking_number"),
             Lines = live.Select(i => new MpLine(Str(i, "seller_sku"), 1, Num(i, "sale_price"),
                 LineId: Str(i, "id"), ItemRef: Str(i, "product_id"), VariantRef: Str(i, "sku_id"), PackNo: Str(i, "package_id"),
-                OrderType: Str(o, "order_type"), Sla: sla is { } s ? Minute(s) : "")).ToList()
+                OrderType: Str(o, "order_type"), Sla: sla is { } s ? Minute(s) : "", ProviderType: Str(o, "fulfillment_type"))).ToList()
         };
     }
 }

@@ -35,11 +35,13 @@ public class DraftPurchaseService(AppDbContext db, InventoryService inventory)
             order.ActionTaken = "Finalize Draft PO";
             order.UpdatedOn = now; order.UpdatedBy = userId;
             db.PurchaseHeaders.Add(order);
-            foreach (var l in draft.Lines)
+            var no = 0;
+            foreach (var l in draft.Lines.OrderBy(l => l.DocumentLineNo))
             {
                 var line = new PurchaseLine();
                 db.Entry(line).CurrentValues.SetValues(l);
                 line.DocumentNo = documentNo;
+                line.DocumentLineNo = no += DocumentLines.Step;
                 line.DraftDocumentNo = draft.DocumentNo;
                 line.DraftDocumentLineNo = l.DocumentLineNo.ToString();
                 db.PurchaseLines.Add(line);
@@ -63,7 +65,7 @@ public class DraftPurchaseService(AppDbContext db, InventoryService inventory)
         var errors = new List<string>();
         var cid = d.CompanyId;
         if (!await inventory.NonMrbLocationIds(cid).AnyAsync(l => l == d.LocationId)) errors.Add($"Location '{d.LocationId}' is not a receiving location of this company's stores. Edit the draft and choose one.");
-        if (new[] { d.SupplierName1, d.Address1, d.PostalCode, d.Country }.Any(string.IsNullOrWhiteSpace)) errors.Add("Supplier name, address line 1, postal code and country are required.");
+        if (new[] { d.SupplierName, d.Address1, d.PostalCode, d.Country }.Any(string.IsNullOrWhiteSpace)) errors.Add("Supplier name, address line 1, postal code and country are required.");
         if (d.Lines.Count == 0) errors.Add("There are no item lines.");
 
         var ids = d.Lines.Select(l => l.ItemNo).Distinct().ToList();

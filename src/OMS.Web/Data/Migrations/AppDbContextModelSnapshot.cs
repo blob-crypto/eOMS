@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215151327_ItemIdToItemNo";
+    public override string LastMigrationId => "20261216062806_SalesLineWebStoreId";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -979,6 +979,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     },
                     new
                     {
+                        ModuleId = "RCL001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Warehouse",
+                        Name = "Item Reclass"
+                    },
+                    new
+                    {
                         ModuleId = "ROL001",
                         IsAdmin = false,
                         IsAvailable = true,
@@ -1216,13 +1224,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
-                b.Property<string>("SupplierName1")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("SupplierName2")
+                b.Property<string>("SupplierName")
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)")
@@ -1376,13 +1378,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
-                b.Property<string>("SupplierName1")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("SupplierName2")
+                b.Property<string>("SupplierName")
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)")
@@ -2196,6 +2192,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(18, 2)
                     .HasColumnType("decimal(18,2)")
                     .HasDefaultValue(0m);
+
+                b.Property<string>("WebStoreId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
 
                 b.HasKey("CompanyId", "DocumentNo", "DocumentLineNo");
 

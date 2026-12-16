@@ -10,7 +10,7 @@ public static class OrderImportSupport
 {
     public const string ExtKey = "ExternalDocumentNo";
 
-    /// <summary>An active item of the company with the units it can be ordered in (base unit = factor 1, plus its tblItemUOM conversions).</summary>
+    /// <summary>An item of the company with the units it can be ordered in (base unit = factor 1, plus its tblItemUOM conversions).</summary>
     public record ItemInfo(string Id, string Name, string BaseUom, decimal Rsp, decimal WeightKg, decimal ShipWeightKg, Dictionary<string, int> Units);
 
     /// <summary>One checked order line: item, the unit as typed (or the base unit), quantity in that unit, its factor and the price (sales only).</summary>
@@ -19,10 +19,11 @@ public static class OrderImportSupport
         public int BaseQuantity => Quantity * Factor;
     }
 
-    public static async Task<Dictionary<string, ItemInfo>> ActiveItemsAsync(AppDbContext db, string companyId)
+    /// <summary>The company's items. Sales take inactive items too (user rule, 2026-12-16); purchases pass <paramref name="activeOnly"/>.</summary>
+    public static async Task<Dictionary<string, ItemInfo>> ItemsAsync(AppDbContext db, string companyId, bool activeOnly = false)
     {
         var conversions = (await db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == companyId).ToListAsync()).ToLookup(u => u.ItemNo, StringComparer.OrdinalIgnoreCase);
-        return (await db.Items.AsNoTracking().Where(i => i.CompanyId == companyId && i.IsActive)
+        return (await db.Items.AsNoTracking().Where(i => i.CompanyId == companyId && (!activeOnly || i.IsActive))
                 .Select(i => new { i.ItemNo, i.Description, i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg }).ToListAsync())
             .ToDictionary(i => i.ItemNo, i =>
             {
@@ -59,7 +60,7 @@ public static class OrderImportSupport
         return value;
     }
 
-    /// <summary>Checks one line row: an active item, a unit of that item (blank = base unit), a whole quantity of at least 1 and,
+    /// <summary>Checks one line row: an item, a unit of that item (blank = base unit), a whole quantity of at least 1 and,
     /// for sales, an optional price of 0 or more (blank = RSP x unit factor).</summary>
     public static LinePlan? Line(ImportRaw r, List<string> errs, Dictionary<string, ItemInfo> items, bool withPrice)
     {
@@ -67,7 +68,7 @@ public static class OrderImportSupport
         var id = r["ItemNo"];
         ItemInfo? item = null;
         if (id.Length == 0) errs.Add("Item No is missing.");
-        else if (!items.TryGetValue(id, out item)) errs.Add($"'{id}' is not an active item of this company.");
+        else if (!items.TryGetValue(id, out item)) errs.Add(withPrice ? $"'{id}' is not an item of this company." : $"'{id}' is not an active item of this company.");
         var uom = r["UOM"].ToUpperInvariant();
         var factor = 0;
         if (item != null)

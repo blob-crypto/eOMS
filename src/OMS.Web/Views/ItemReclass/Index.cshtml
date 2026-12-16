@@ -1,0 +1,52 @@
+@model ItemReclassViewModel
+@{ ViewData["Title"] = "Item Reclass"; }
+<oms-title>
+    <div class="me-auto"><h1>Item Reclass</h1><div class="text-muted small">@Model.Company.Name · change the expiration date of a lot; its earlier transactions are updated too</div></div>
+</oms-title>
+@if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-6">
+        <label for="f-item" class="form-label small mb-1">Item (can expire, with stock)</label>
+        <select id="f-item" name="item" class="form-select form-select-sm" data-autosubmit>
+            <option value="">(choose)</option>
+            @foreach (var i in Model.ItemOptions) { <option value="@i.ItemNo" selected="@(i.ItemNo == Model.Item)">@i.ItemNo · @i.Description</option> }
+        </select>
+    </div>
+    <div class="col-auto align-self-end"><button class="btn btn-sm btn-outline-secondary">Show lots</button></div>
+</form>
+@if (Model.ItemOptions.Count == 0) { <div class="alert alert-info py-2">No item that can expire has stock.</div> }
+else if (Model.Item != null)
+{
+    <partial name="_RequiredNote" />
+    <div class="oms-card oms-grid-scroll">
+    <table class="table table-hover mb-0 align-middle">
+        <thead><tr>
+            <th>Lot No</th><th>Location / Bin</th><th>Customer lot ref</th><th class="text-end">Available</th><th class="text-end">Reserved</th>
+            <th>Current expiry</th><th class="oms-req">New expiry</th>
+        </tr></thead>
+        <tbody>
+        @foreach (var lot in Model.Lots)
+        {
+            <tr>
+                <td class="fw-semibold">@lot.LotNo</td>
+                <td>@foreach (var p in lot.Positions) { <div>@p</div> }</td>
+                <td>@string.Join(", ", lot.Refs)</td>
+                <td class="text-end">@lot.Available.ToString("N0")</td>
+                <td class="text-end">@lot.Reserved.ToString("N0")</td>
+                <td>@foreach (var d in lot.Expiries) { <div>@(d.Year > 1900 ? d.ToString("yyyy-MM-dd") : "(none)")</div> }</td>
+                <td>
+                    <form method="post" asp-action="Change" class="d-flex gap-2"
+                          data-confirm="Change the expiration date of lot @lot.LotNo? Its earlier transactions are updated too.">
+                        <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
+                        <input type="hidden" name="item" value="@Model.Item" />
+                        <input type="hidden" name="lot" value="@lot.LotNo" />
+                        <input type="date" name="expiry" class="form-control form-control-sm" style="width:165px" required aria-label="New expiry of lot @lot.LotNo" />
+                        <button class="btn btn-sm btn-outline-primary">Change</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+}

@@ -1,0 +1,53 @@
+@model SalesOrderJoinViewModel
+@{ var o = Model.Order; ViewData["Title"] = "Join order " + o.DocumentNo;
+   string Items(SalesHeader h) => string.Join(", ", h.Lines.OrderBy(l => l.DocumentLineNo).Select(l => $"{l.ItemNo} x {l.Quantity:N0} {l.UOM}"));
+   string Customer(SalesHeader h) => string.Join("|", h.CustomerName1, h.CustomerName2, h.Address1, h.Address2, h.City, h.State, h.PostalCode, h.Country, h.Phone, h.Email);
+   // Header fields that differ are lost from the part that is joined, so they are shown before it is done.
+   List<string> Differences(SalesHeader h)
+   {
+       var d = new List<string>();
+       if (h.WebStoreId != o.WebStoreId) d.Add("web store");
+       if (h.LocationId != o.LocationId) d.Add("location");
+       if (Customer(h) != Customer(o)) d.Add("customer");
+       if (h.CarrierName != o.CarrierName) d.Add("carrier");
+       if (h.PackageTrackingNo != o.PackageTrackingNo) d.Add("tracking no");
+       if (h.Remarks != o.Remarks) d.Add("remarks");
+       if (h.OrderNotes != o.OrderNotes) d.Add("order notes");
+       return d;
+   } }
+<oms-title>
+    <div class="me-auto"><h1>Join order @o.DocumentNo</h1><div class="text-muted small">@Model.Company.Name · bring another part of this split order back into it</div></div>
+</oms-title>
+@if (Model.Error != null) { <div class="alert alert-danger py-2">@Model.Error</div> }
+@if (Model.Others.Count == 0) { <div class="alert alert-warning py-2">There is no other OPEN part of this order to join.</div> }
+else { <div class="alert alert-info py-2">The chosen order's lines move to <strong>@o.DocumentNo</strong> and the chosen order is deleted. @o.DocumentNo keeps its own customer and shipping details.@if (Model.RevertsTo != null) { <text> No other parts will be left, so it becomes <strong>@Model.RevertsTo</strong> again.</text> }</div> }
+<div class="mb-2 small text-muted">@o.DocumentNo now has: @Items(o)</div>
+<form method="post" asp-action="Join" asp-route-id="@o.DocumentNo" asp-route-from="@Model.From" data-confirm="Join the chosen order into @o.DocumentNo?">
+    <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
+    <input type="hidden" name="version" value="@o.UpdatedOn.Ticks" />
+    @if (Model.Others.Count > 0)
+    {
+    <div class="oms-card mb-3">
+    <table class="table table-hover mb-0 align-middle">
+        <thead><tr><th class="oms-req">Join</th><th>Document No</th><th>Status</th><th>Items</th><th>Different from @o.DocumentNo</th></tr></thead>
+        <tbody>
+        @foreach (var h in Model.Others)
+        {
+            var differences = Differences(h);
+            <tr>
+                <td><input type="radio" class="form-check-input" name="other" value="@h.DocumentNo|@h.UpdatedOn.Ticks" id="j-@h.DocumentNo" required checked="@(Model.Others.Count == 1)" /></td>
+                <td><label for="j-@h.DocumentNo" class="fw-semibold">@h.DocumentNo</label></td>
+                <td><span class="badge text-bg-@StatusTone.For(h.Status)">@h.Status</span></td>
+                <td>@Items(h)</td>
+                <td class="@(differences.Count > 0 ? "text-danger" : "text-muted")">@(differences.Count > 0 ? string.Join(", ", differences) : "-")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+    }
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary btn-sm" disabled="@(Model.Others.Count == 0)">Join order</button>
+        <a oms-back href="@Url.Action("View", new { id = o.DocumentNo, from = Model.From })" class="btn btn-outline-secondary btn-sm">Cancel</a>
+    </div>
+</form>

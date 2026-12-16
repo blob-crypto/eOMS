@@ -9,7 +9,11 @@ public static class DocumentNumbers
     public static string Prefix(string code) => $"{code}-{DateTime.Today:yy}-";
 
     public static string Next(string prefix, string? last) =>
-        prefix + ((last != null && int.TryParse(last.AsSpan(prefix.Length), out var n) ? n : 0) + 1).ToString("D6");
+        prefix + ((last != null && int.TryParse(Split(last).Base.AsSpan(prefix.Length), out var n) ? n : 0) + 1).ToString("D6");
+
+    /// <summary>A split sales order is numbered base-1 ... base-9 (SO-26-000001-2). Part is 0 for a number that was never split.</summary>
+    public static (string Base, int Part) Split(string documentNo) =>
+        documentNo.Length > 2 && documentNo[^2] == '-' && documentNo[^1] is >= '1' and <= '9' ? (documentNo[..^2], documentNo[^1] - '0') : (documentNo, 0);
 
     /// <summary>Highest sales order number in use, counting numbers a finalized draft points to, so a deleted order's number is not handed to another one.</summary>
     public static async Task<string?> LastSalesOrderAsync(AppDbContext db, string companyId, string prefix)

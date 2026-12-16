@@ -57,7 +57,7 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
         result.AlreadyImported = orders.Count - fresh.Count;
         if (fresh.Count == 0) return result;
 
-        var items = await OrderImportSupport.ActiveItemsAsync(db, companyId);
+        var items = await OrderImportSupport.ItemsAsync(db, companyId);
         var countries = await Lookups.CountriesAsync(db);
         var localExport = await LocalExport.LoadAsync(db);
 
@@ -188,7 +188,7 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
             }
         if (lines.Count == 0) problems.Add("it has no order items.");
         var unknown = lines.Select(l => l.Sku).Where(s => s == "" || !items.ContainsKey(s)).Distinct().ToList();
-        if (unknown.Count > 0) problems.Add("SKU " + string.Join(", ", unknown.Select(s => s == "" ? "(blank)" : $"'{s}'")) + " is not the Item No of an active item.");
+        if (unknown.Count > 0) problems.Add("SKU " + string.Join(", ", unknown.Select(s => s == "" ? "(blank)" : $"'{s}'")) + " is not the Item No of an item.");
         if (problems.Count > 0) return (null, problems);
 
         var carrier = LazadaClient.Str(o.Detail, "shipping_carrier");
@@ -213,7 +213,7 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
             var price = Math.Round(l.Price, 2);
             h.Lines.Add(new SalesLine
             {
-                CompanyId = companyId, DocumentLineNo = ++no, ItemNo = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = l.Qty,
+                CompanyId = companyId, DocumentLineNo = no += DocumentLines.Step, ItemNo = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = l.Qty,
                 BaseUOM = item.BaseUom, BaseQuantity = l.Qty, UnitPrice = price, TotalPrice = price * l.Qty,
                 MarketPlaceOrderID = Cut(o.OrderSn, 50), MarketPlaceOrderLineID = Cut(LazadaClient.Str(l.Raw, "order_item_id"), 50),
                 MarketPlaceLineItemId = Cut(LazadaClient.Str(l.Raw, "item_id"), 50), MarketPlaceLineItemVariantId = Cut(LazadaClient.Str(l.Raw, "model_id"), 50),

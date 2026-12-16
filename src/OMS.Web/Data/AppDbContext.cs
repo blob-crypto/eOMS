@@ -174,6 +174,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             new Module { ModuleId = "BRD001", ModuleGroup = "Setup", Name = "Brands", IsAvailable = true },
             new Module { ModuleId = "ADJ001", ModuleGroup = "Warehouse", Name = "Inventory Adjustments", IsAvailable = true },
             new Module { ModuleId = "TRF001", ModuleGroup = "Warehouse", Name = "Inventory Transfers", IsAvailable = true },
+            new Module { ModuleId = "RCL001", ModuleGroup = "Warehouse", Name = "Item Reclass", IsAvailable = true },
             new Module { ModuleId = "ROL001", ModuleGroup = "Admin", Name = "Roles", IsAvailable = true },
             new Module { ModuleId = "UOM001", ModuleGroup = "Admin", Name = "Units of measure", IsAvailable = true },
             new Module { ModuleId = "LOC001", ModuleGroup = "Admin", Name = "Locations", IsAvailable = true },
@@ -243,14 +244,27 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     // Text columns default to '', so never store NULL from the app: normalise before saving.
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        FillSalesLineWebStore();
         EmptyInsteadOfNull();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        FillSalesLineWebStore();
         EmptyInsteadOfNull();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>tblSalesLine.WebStoreId always follows its order: set on every new or changed line, whichever screen or import saves it.</summary>
+    private void FillSalesLineWebStore()
+    {
+        foreach (var entry in ChangeTracker.Entries<SalesLine>().Where(e => e.State is EntityState.Added or EntityState.Modified).ToList())
+        {
+            var line = entry.Entity;
+            var header = line.Header ?? SalesHeaders.Find(line.CompanyId, line.DocumentNo);
+            if (header != null) line.WebStoreId = header.WebStoreId;
+        }
     }
 
     private void EmptyInsteadOfNull()

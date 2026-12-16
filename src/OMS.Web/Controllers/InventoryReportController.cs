@@ -105,7 +105,7 @@ public class InventoryReportController(AppDbContext db, CurrentUserContext cu) :
                     && x.Header.Status == "OPEN" && (loc == "" || x.Header.LocationId == loc))
                 .OrderBy(x => x.DocumentNo).ThenBy(x => x.DocumentLineNo)
                 .Select(x => new InventoryDetailViewModel.OrderRow(x.DocumentNo, x.DocumentLineNo, x.Header.LocationId!, x.Header.OrderDate, x.Header.ExpectedDate,
-                    x.Header.SupplierName1, x.Quantity, x.UOM, x.BaseQuantity)).ToListAsync();
+                    x.Header.SupplierName, x.Quantity, x.UOM, x.BaseQuantity)).ToListAsync();
         return View(vm);
     }
 

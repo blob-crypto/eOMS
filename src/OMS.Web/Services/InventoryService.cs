@@ -145,7 +145,7 @@ public class InventoryService(AppDbContext db)
             ledger.Add(new ItemLedger
             {
                 EntryType = l.Direction == "+" ? EntryTypes.PositiveAdjustment : EntryTypes.NegativeAdjustment,
-                DocumentNo = documentNo, DocumentLineNo = n.ToString(),
+                DocumentNo = documentNo, DocumentLineNo = (n * DocumentLines.Step).ToString(),
                 CompanyId = companyId, ItemNo = item.ItemNo, LocationId = row.LocationId, BinCode = row.BinCode, LotNo = row.LotNo,
                 Quantity = l.Direction == "+" ? qty : -qty, UOM = item.UOM, ExpirationDate = row.ExpirationDate, CustomerLotRef = row.CustomerLotRef,
                 Remarks = remarks, UpdatedBy = userId, UpdatedOn = now
@@ -232,7 +232,7 @@ public class InventoryService(AppDbContext db)
 
             ItemLedger Entry(string type, RemainingQuantity row, int signed) => new()
             {
-                EntryType = type, DocumentNo = documentNo, DocumentLineNo = n.ToString(),
+                EntryType = type, DocumentNo = documentNo, DocumentLineNo = (n * DocumentLines.Step).ToString(),
                 CompanyId = companyId, ItemNo = item.ItemNo, LocationId = row.LocationId, BinCode = row.BinCode, LotNo = row.LotNo,
                 Quantity = signed, UOM = item.UOM, ExpirationDate = row.ExpirationDate, CustomerLotRef = row.CustomerLotRef,
                 Remarks = remarks, UpdatedBy = userId, UpdatedOn = now
@@ -644,6 +644,66 @@ public class InventoryService(AppDbContext db)
 
     private static readonly DateTime NoExpiry = new(1900, 1, 1);
 
+
+    /// <summary>
+    /// Changes the expiration date of one lot of an item (Item Reclass screen): every record carrying the lot takes the new date (stock, reserved and
+    /// issued stock, item ledger rows, the purchase line that received it), and one zero-quantity ITEM RECLASS ledger row per stock position records
+    /// the old and new date. Draft sales lines asking for the old date follow it when no other stock of the item still has that date.
+    /// </summary>
+    public async Task<(string? DocumentNo, string? Error)> ReclassExpiryAsync(string companyId, string userId, string itemNo, string lotNo, DateTime newDate)
+    {
+        newDate = newDate.Date;
+        if (newDate.Year < 2000 || newDate.Year > 2199) return (null, "Enter a valid expiration date.");
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        db.ChangeTracker.Clear();
+
+        var item = await db.Items.AsNoTracking().FirstOrDefaultAsync(i => i.CompanyId == companyId && i.ItemNo == itemNo);
+        if (item == null) return (null, "Item not found.");
+        if (!item.IsExpiry) return (null, $"{item.ItemNo} is not an item that can expire.");
+
+        var stock = await db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == companyId && r.ItemNo == item.ItemNo && r.LotNo == lotNo).ToListAsync();
+        var reserved = await db.ReservedQuantities.AsNoTracking().Where(r => r.CompanyId == companyId && r.ItemNo == item.ItemNo && r.LotNo == lotNo).ToListAsync();
+        var positions = stock.Select(r => (r.LocationId, r.BinCode, r.CustomerLotRef, r.ExpirationDate))
+            .Concat(reserved.Select(r => (r.LocationId, r.BinCode, r.CustomerLotRef, r.ExpirationDate))).ToList();
+        if (positions.Count == 0) return (null, $"Lot {lotNo} of {item.ItemNo} has no stock.");
+        if (positions.All(p => p.ExpirationDate.Date == newDate)) return (null, $"Lot {lotNo} already expires on {newDate:yyyy-MM-dd}.");
+        var oldDates = positions.Select(p => p.ExpirationDate.Date).Distinct().ToList();
+
+        var documentNo = await NextDocumentNoAsync(companyId, "RCL");
+        await db.RemainingQuantities.Where(r => r.CompanyId == companyId && r.ItemNo == item.ItemNo && r.LotNo == lotNo)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.ExpirationDate, newDate));
+        await db.ReservedQuantities.Where(r => r.CompanyId == companyId && r.ItemNo == item.ItemNo && r.LotNo == lotNo)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.ExpirationDate, newDate));
+        await db.IssuedQuantities.Where(r => r.CompanyId == companyId && r.ItemNo == item.ItemNo && r.LotNo == lotNo)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.ExpirationDate, newDate));
+        await db.ItemLedgers.Where(r => r.CompanyId == companyId && r.ItemNo == item.ItemNo && r.LotNo == lotNo)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.ExpirationDate, newDate));
+        await db.PurchaseLines.Where(r => r.CompanyId == companyId && r.ItemNo == item.ItemNo && r.LotNo == lotNo)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.ExpirationDate, newDate));
+        // A draft sales line asks for a date, not a lot: move it only when the old date no longer exists among the item's stock.
+        foreach (var old in oldDates.Where(d => d.Year > 1900))
+        {
+            if (await db.RemainingQuantities.AnyAsync(r => r.CompanyId == companyId && r.ItemNo == item.ItemNo && r.ExpirationDate == old)
+                || await db.ReservedQuantities.AnyAsync(r => r.CompanyId == companyId && r.ItemNo == item.ItemNo && r.ExpirationDate == old)) continue;
+            await db.SalesLineDrafts.Where(l => l.CompanyId == companyId && l.ItemNo == item.ItemNo && l.ExpirationDate == old)
+                .ExecuteUpdateAsync(s => s.SetProperty(l => l.ExpirationDate, newDate));
+        }
+
+        static string Show(DateTime d) => d.Year > 1900 ? d.ToString("yyyy-MM-dd") : "none";
+        var now = DateTime.UtcNow;
+        var line = 0;
+        foreach (var p in positions.GroupBy(p => (p.LocationId, p.BinCode, p.CustomerLotRef)))
+            db.ItemLedgers.Add(new ItemLedger
+            {
+                EntryType = EntryTypes.ItemReclass, DocumentNo = documentNo, DocumentLineNo = (line += DocumentLines.Step).ToString(), CompanyId = companyId,
+                ItemNo = item.ItemNo, LocationId = p.Key.LocationId, BinCode = p.Key.BinCode, LotNo = lotNo, CustomerLotRef = p.Key.CustomerLotRef,
+                Quantity = 0, UOM = item.UOM, ExpirationDate = newDate, Remarks = $"Expiry {Show(p.First().ExpirationDate)} -> {Show(newDate)}",
+                UpdatedBy = userId, UpdatedOn = now
+            });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return (documentNo, null);
+    }
     // ADJ-26-000001 / TRF-26-000001: two-digit year and a running number per company that restarts every year.
     private async Task<string> NextDocumentNoAsync(string companyId, string code)
     {

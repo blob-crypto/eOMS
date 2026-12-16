@@ -37,7 +37,7 @@
             <td class="fw-semibold"><a asp-action="View" asp-route-id="@o.DocumentNo" class="text-decoration-none">@o.DocumentNo</a>@if (!string.IsNullOrEmpty(o.ExternalDocumentNo)) { <div class="text-muted small">@o.ExternalDocumentNo</div> }</td>
             <td class="text-nowrap">@(o.PurchaseDocumentNo == "" ? "-" : o.PurchaseDocumentNo)</td>
             <td class="text-nowrap">@o.OrderDate.ToString("d MMM yyyy")</td>
-            <td>@o.SupplierName1</td>
+            <td>@o.SupplierName</td>
             <td>@o.LocationId</td>
             <td class="text-end">@o.Lines</td>
             <td class="text-end">@o.Qty.ToString("N0")</td>

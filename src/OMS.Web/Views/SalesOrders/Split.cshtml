@@ -1,0 +1,41 @@
+@model SalesOrderSplitViewModel
+@{ var o = Model.Order; ViewData["Title"] = "Split order " + o.DocumentNo;
+   var (root, part) = OMS.Web.Services.DocumentNumbers.Split(o.DocumentNo);
+   var full = Model.NextPart > OMS.Web.Services.SalesOrderSplit.MaxPart;
+   var single = o.Lines.Sum(l => (long)l.Quantity) < 2; }
+<oms-title>
+    <div class="me-auto"><h1>Split order @o.DocumentNo</h1><div class="text-muted small">@Model.Company.Name · move quantities to a new order</div></div>
+</oms-title>
+@if (Model.Error != null) { <div class="alert alert-danger py-2">@Model.Error</div> }
+@if (full) { <div class="alert alert-warning py-2">This order cannot be split again: -@OMS.Web.Services.SalesOrderSplit.MaxPart is the last split number.</div> }
+else if (single) { <div class="alert alert-warning py-2">This order has a single quantity, so there is nothing to split.</div> }
+else
+{
+    <div class="alert alert-info py-2">
+        @if (part == 0) { <text>This order becomes <strong>@root-1</strong> and the new order <strong>@root-@Model.NextPart</strong>.</text> }
+        else { <text>This order stays <strong>@o.DocumentNo</strong> and the new order is <strong>@root-@Model.NextPart</strong>.</text> }
+    </div>
+}
+<form method="post" asp-action="Split" asp-route-id="@o.DocumentNo" asp-route-from="@Model.From" data-confirm="Split order @o.DocumentNo?">
+    <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
+    <input type="hidden" name="version" value="@o.UpdatedOn.Ticks" />
+    <div class="oms-card mb-3">
+    <table class="table table-hover mb-0 align-middle">
+        <thead><tr><th>#</th><th>Item No</th><th>Description</th><th class="text-end">Qty</th><th>UOM</th><th style="width:200px">Move to new order</th></tr></thead>
+        <tbody>
+        @foreach (var l in o.Lines.OrderBy(x => x.DocumentLineNo))
+        {
+            <tr>
+                <td>@l.DocumentLineNo</td><td class="fw-semibold">@l.ItemNo</td><td>@l.ItemName</td><td class="text-end">@l.Quantity.ToString("N0")</td><td>@l.UOM</td>
+                <td><input type="number" name="move[@l.DocumentLineNo]" value="@Model.Move.GetValueOrDefault(l.DocumentLineNo)" min="0" max="@l.Quantity" step="1"
+                           class="form-control form-control-sm" aria-label="Quantity of line @l.DocumentLineNo to move" disabled="@(full || single)" /></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary btn-sm" disabled="@(full || single)">Split order</button>
+        <a oms-back href="@Url.Action("View", new { id = o.DocumentNo, from = Model.From })" class="btn btn-outline-secondary btn-sm">Cancel</a>
+    </div>
+</form>

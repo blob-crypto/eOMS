@@ -90,7 +90,7 @@ public static class Modules
     public const string Dashboard = "DSH001", Orders = "ORD001", OrdersView = "ORD002", DraftOrders = "DSO001",
         ItemLedgerReport = "RPT001", ItemLedgerInventoryReport = "RPT002", SalesReport = "RPT003", InventoryReport = "RPT004", SOAdmin = "SOA001",
         SOOverview = "SOV001", SOOverviewRelease = "SOV002", SOOverviewReopen = "SOV003", SOOverviewScan = "SOV004", SOOverviewMarketplaces = "SOV005", Picklists = "PCK001",
-        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", Brands = "BRD001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
+        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", Brands = "BRD001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", ItemReclass = "RCL001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
         PurchaseOrders = "PUR001", DraftPurchaseOrders = "DPO001", Suppliers = "SUP001";
 }
 
@@ -383,6 +383,12 @@ public class SalesHeaderDraft : SalesHeaderBase
     public List<SalesLineDraft> Lines { get; set; } = new();
 }
 
+/// <summary>Document line numbers go 1000, 2000, 3000 ... on every document (user rule, 2026-12-16); documents saved before keep theirs.</summary>
+public static class DocumentLines
+{
+    public const int Step = 1000;
+}
+
 /// <summary>Columns shared by sales order lines and draft lines. Quantity is in the chosen UOM; BaseQuantity (in the base unit) may exceed the available stock.</summary>
 public abstract class SalesLineBase
 {
@@ -405,6 +411,8 @@ public abstract class SalesLineBase
 public class SalesLine : SalesLineBase
 {
     public SalesHeader Header { get; set; } = null!;
+    /// <summary>The order's web store, copied from the header on every save (AppDbContext.FillSalesLineWebStore).</summary>
+    [MaxLength(50)] public string? WebStoreId { get; set; }
     /// <summary>The draft line this one was finalized from (empty if it was not).</summary>
     [MaxLength(50)] public string DraftDocumentNo { get; set; } = "";
     [MaxLength(50)] public string DraftDocumentLineNo { get; set; } = "";
@@ -465,8 +473,7 @@ public abstract class PurchaseHeaderBase
     /// <summary>The supplier the details were copied from (a snapshot). Empty when IsAdHoc.</summary>
     [MaxLength(50), Display(Name = "Supplier")] public string? SupplierId { get; set; }
     [Display(Name = "Ad hoc")] public bool IsAdHoc { get; set; }
-    [MaxLength(100), Display(Name = "Supplier name 1")] public string? SupplierName1 { get; set; }
-    [MaxLength(100), Display(Name = "Supplier name 2")] public string? SupplierName2 { get; set; }
+    [MaxLength(100), Display(Name = "Supplier name")] public string? SupplierName { get; set; }
     [MaxLength(150), Display(Name = "Contact person")] public string? ContactPerson { get; set; }
     [MaxLength(50)] public string? Phone { get; set; }
     [MaxLength(150)] public string? Email { get; set; }
@@ -572,4 +579,5 @@ public static class EntryTypes
     public const string Reserved = "RESERVED", ReOpen = "RE-OPEN";   // Reserved and ReOpen are no longer written by release / re-open; rows from before stay in the ledger
     public const string SalesIssue = "SALES ISSUE", UndoSalesIssue = "UNDO SALES ISSUE";
     public const string PurchaseReceipt = "PURCHASE RECEIPT";
+    public const string ItemReclass = "ITEM RECLASS";   // quantity 0: records an expiry date change (old and new date in Remarks)
 }

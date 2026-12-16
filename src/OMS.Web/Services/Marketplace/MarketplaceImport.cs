@@ -22,7 +22,7 @@ public sealed class MarketplaceImportResult
 
 /// <summary>One marketplace order line. Quantity is in the item's base unit.</summary>
 public sealed record MpLine(string Sku, int Quantity, decimal UnitPrice, string LineId = "", string ItemRef = "", string VariantRef = "",
-    string PackNo = "", string OrderType = "", string Sla = "");
+    string PackNo = "", string OrderType = "", string Sla = "", string ProviderType = "");
 
 /// <summary>One marketplace order as read from the portal. Country is a name or a 2-letter code; <see cref="Number"/> becomes the External Document No.</summary>
 public sealed class MpOrder
@@ -47,7 +47,7 @@ public sealed class MpOrder
 }
 
 /// <summary>Shared part of the Zalora, WooCommerce and TikTok imports (SO Overview → Marketplaces): creates one OPEN sales order per marketplace
-/// order not imported yet, in the location chosen at Import. A line's SKU must be the OMS Item No of an active item; an order with another SKU or
+/// order not imported yet, in the location chosen at Import. A line's SKU must be the OMS Item No of an item; an order with another SKU or
 /// without the address fields a sales order needs is skipped and reported (the others still go in, all in one save).
 /// Every call is logged in tblAPILog.</summary>
 public abstract class MarketplaceImport(AppDbContext db, ILogger log, ImportProgress progress)
@@ -97,7 +97,7 @@ public abstract class MarketplaceImport(AppDbContext db, ILogger log, ImportProg
         result.AlreadyImported = orders.Count - fresh.Count;
         if (fresh.Count == 0) return result;
 
-        var items = await OrderImportSupport.ActiveItemsAsync(db, companyId);
+        var items = await OrderImportSupport.ItemsAsync(db, companyId);
         var countries = await Lookups.CountriesAsync(db);
         var localExport = await LocalExport.LoadAsync(db);
 
@@ -149,7 +149,7 @@ public abstract class MarketplaceImport(AppDbContext db, ILogger log, ImportProg
         if (country == "") problems.Add(countryText == "" ? "it has no country." : $"country '{countryText}' is not in the country list.");
         if (o.Lines.Count == 0) problems.Add("it has no open order items.");
         var unknown = o.Lines.Select(l => l.Sku.Trim()).Where(s => s == "" || !items.ContainsKey(s)).Distinct().ToList();
-        if (unknown.Count > 0) problems.Add("SKU " + string.Join(", ", unknown.Select(s => s == "" ? "(blank)" : $"'{s}'")) + " is not the Item No of an active item.");
+        if (unknown.Count > 0) problems.Add("SKU " + string.Join(", ", unknown.Select(s => s == "" ? "(blank)" : $"'{s}'")) + " is not the Item No of an item.");
         if (problems.Count > 0) return (null, problems);
 
         var h = new SalesHeader
@@ -170,11 +170,12 @@ public abstract class MarketplaceImport(AppDbContext db, ILogger log, ImportProg
             var price = Math.Round(l.UnitPrice, 2);
             h.Lines.Add(new SalesLine
             {
-                CompanyId = companyId, DocumentLineNo = ++no, ItemNo = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = l.Quantity,
+                CompanyId = companyId, DocumentLineNo = no += DocumentLines.Step, ItemNo = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = l.Quantity,
                 BaseUOM = item.BaseUom, BaseQuantity = l.Quantity, UnitPrice = price, TotalPrice = price * l.Quantity,
                 MarketPlaceOrderID = Cut(o.Id, 50), MarketPlaceOrderLineID = Cut(l.LineId, 50), MarketPlaceLineItemId = Cut(l.ItemRef, 50),
                 MarketPlaceLineItemVariantId = Cut(l.VariantRef, 50), MarketPlacePackNo = Cut(l.PackNo, 50),
-                MarketPlaceOrderType = Cut(l.OrderType, 50), MarketPlaceSLA = Cut(l.Sla, 50)
+                MarketPlaceOrderType = Cut(l.OrderType, 50), MarketPlaceSLA = Cut(l.Sla, 50),
+                ShippingProviderType = Cut(l.ProviderType, 50)
             });
         }
         h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemNo].WeightKg * l.BaseQuantity);

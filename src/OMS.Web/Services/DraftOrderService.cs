@@ -45,11 +45,13 @@ public class DraftOrderService(AppDbContext db, InventoryService inventory)
             order.TotalShipWeight = draft.Lines.Sum(l => weights[l.ItemNo].ShipmentWeightKg * l.BaseQuantity);
             order.LocalExport = (await LocalExport.LoadAsync(db)).For(order.Country);
             db.SalesHeaders.Add(order);
-            foreach (var l in draft.Lines)
+            var no = 0;
+            foreach (var l in draft.Lines.OrderBy(l => l.DocumentLineNo))
             {
                 var line = new SalesLine();
                 db.Entry(line).CurrentValues.SetValues(l);
                 line.DocumentNo = documentNo;
+                line.DocumentLineNo = no += DocumentLines.Step;
                 line.DraftDocumentNo = draft.DocumentNo;
                 line.DraftDocumentLineNo = l.DocumentLineNo.ToString();
                 db.SalesLines.Add(line);
@@ -82,7 +84,7 @@ public class DraftOrderService(AppDbContext db, InventoryService inventory)
         var units = (await db.ItemUoms.AsNoTracking().Where(u => u.CompanyId == cid && ids.Contains(u.ItemNo)).ToListAsync()).ToDictionary(u => (u.ItemNo, u.UOM), u => u.Factor);
         foreach (var l in d.Lines.OrderBy(l => l.DocumentLineNo))
         {
-            if (!items.TryGetValue(l.ItemNo, out var item) || !item.IsActive) { errors.Add($"Line {l.DocumentLineNo}: item {l.ItemNo} is no longer active."); continue; }
+            if (!items.TryGetValue(l.ItemNo, out var item)) { errors.Add($"Line {l.DocumentLineNo}: item {l.ItemNo} no longer exists."); continue; }
             var factor = l.UOM == item.UOM ? 1 : units.GetValueOrDefault((l.ItemNo, l.UOM ?? ""));
             if (l.BaseUOM != item.UOM || factor == 0 || (long)l.Quantity * factor != l.BaseQuantity)
                 errors.Add($"Line {l.DocumentLineNo}: the units of item {l.ItemNo} have changed. Edit and save the draft, then finalize.");

@@ -68,8 +68,8 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         var expiries = (!vm.PickLotRef ? [] : await Db.RemainingQuantities.AsNoTracking().Where(r => r.CompanyId == cid && r.Quantity > 0 && r.ExpirationDate > new DateTime(1900, 1, 1))
                 .Select(r => new { r.ItemNo, r.ExpirationDate }).Distinct().ToListAsync())
             .Select(r => (r.ItemNo, Date: r.ExpirationDate.Date.ToString("yyyy-MM-dd"))).Distinct().ToLookup(r => r.ItemNo, r => r.Date, StringComparer.OrdinalIgnoreCase);
-        // Only this company's own (active) items can be picked.
-        vm.ItemOptions = (await Db.Items.AsNoTracking().Where(i => i.CompanyId == cid && i.IsActive).OrderBy(i => i.ItemNo)
+        // Only this company's own items can be picked; inactive ones too, so they can still be sold (user rule, 2026-12-16).
+        vm.ItemOptions = (await Db.Items.AsNoTracking().Where(i => i.CompanyId == cid).OrderBy(i => i.ItemNo)
             .Select(i => new { i.ItemNo, i.Description, i.UOM, i.RSP, i.WeightKg, i.ShipmentWeightKg }).ToListAsync())
             // Units an item can be ordered in: its base unit (factor 1) and its own tblItemUOM conversions.
             .Select(i => new ItemOption(i.ItemNo, ItemText.Snapshot(i.Description), i.UOM, i.RSP, stock.GetValueOrDefault(i.ItemNo),
@@ -175,7 +175,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
         {
             var l = lines[i]; var n = i + 1;
             var iid = (l.ItemNo ?? "").Trim();
-            if (!items.TryGetValue(iid, out var it)) { ModelState.AddModelError("", $"Line {n}: '{iid}' is not an active item of {vm.Company.Name}."); continue; }
+            if (!items.TryGetValue(iid, out var it)) { ModelState.AddModelError("", $"Line {n}: '{iid}' is not an item of {vm.Company.Name}."); continue; }
             l.ItemNo = it.Id;
             if (string.IsNullOrWhiteSpace(l.UOM)) l.UOM = it.Uom;
             // Customer lot ref (drafts only, optional): one the item has in stock, or the one the line already had.
@@ -262,7 +262,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             Fill(existing);
             existing.ActionTaken = "Edit " + ActionSuffix;
             var no = 0;
-            var replaced = lines.Select(l => NewLine(existing.DocumentNo, ++no, l)).ToList();
+            var replaced = lines.Select(l => NewLine(existing.DocumentNo, no += DocumentLines.Step, l)).ToList();
             // A line that came from a draft or a marketplace keeps its references while its row stays and keeps the same item.
             if (existing is SalesHeader stored)
             {
@@ -294,7 +294,7 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             h.CompanyId = cid; h.DocumentNo = documentNo; h.Status = "OPEN"; h.ActionTaken = "Insert " + ActionSuffix; h.DocumentDate = DateTime.Now;
             Fill(h);
             var no = 0;
-            var added = lines.Select(l => NewLine(documentNo, ++no, l)).ToList();
+            var added = lines.Select(l => NewLine(documentNo, no += DocumentLines.Step, l)).ToList();
             SetLines(h, added);
             Weigh(h, added);
             Db.Add(h);

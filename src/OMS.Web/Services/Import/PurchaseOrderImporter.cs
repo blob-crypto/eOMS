@@ -31,8 +31,7 @@ public class PurchaseOrderImporter(AppDbContext db, InventoryService inventory, 
         new("OrderDate", "Order Date", "Optional. A date, for example 2026-12-31 or 31/12/2026. Blank = today.", false, "date"),
         new("ExpectedDate", "Expected Date", "Optional. The expected delivery date. Blank = none.", false, "expected"),
         new("SupplierId", "Supplier ID", "Optional. A supplier of this company: its details are copied to the order and the supplier columns are ignored. Blank = type the supplier in.", false, "supplier"),
-        new("SupplierName1", "Supplier Name 1", "Required unless a Supplier ID is given. Max 100 characters.", false, "suppliername", "name"),
-        new("SupplierName2", "Supplier Name 2", "Optional. Max 100 characters.", false, "name2"),
+        new("SupplierName", "Supplier Name", "Required unless a Supplier ID is given. Max 100 characters.", false, "suppliername", "name"),
         new("ContactPerson", "Contact Person", "Optional. Max 150 characters.", false, "contact"),
         new("Phone", "Phone", "Optional. Max 50 characters."),
         new("Email", "Email", "Optional. Max 150 characters."),
@@ -57,7 +56,7 @@ public class PurchaseOrderImporter(AppDbContext db, InventoryService inventory, 
 
     private static readonly Dictionary<string, (string Label, int Max)> SupplierFields = new()
     {
-        ["SupplierName1"] = ("Supplier name 1", 100), ["SupplierName2"] = ("Supplier name 2", 100), ["ContactPerson"] = ("Contact person", 150), ["Phone"] = ("Phone", 50), ["Email"] = ("Email", 150),
+        ["SupplierName"] = ("Supplier name", 100), ["ContactPerson"] = ("Contact person", 150), ["Phone"] = ("Phone", 50), ["Email"] = ("Email", 150),
         ["Address1"] = ("Address line 1", 300), ["Address2"] = ("Address line 2", 300), ["City"] = ("City", 100), ["State"] = ("State", 100),
         ["PostalCode"] = ("Postal code", 20), ["Country"] = ("Country", 100)
     };
@@ -77,7 +76,7 @@ public class PurchaseOrderImporter(AppDbContext db, InventoryService inventory, 
         var check = new ImportCheck();
         var errors = rows.ToDictionary(r => r.Row, _ => new List<string>());
         var show = rows.ToDictionary(r => r.Row, r => new Dictionary<string, string>(r.F));
-        var items = await ActiveItemsAsync(db, companyId);
+        var items = await ItemsAsync(db, companyId, activeOnly: true);
         var locations = await inventory.NonMrbLocationIds(companyId).Distinct().ToListAsync();
         var suppliers = await db.Suppliers.AsNoTracking().Where(s => s.CompanyId == companyId).ToListAsync();
         var countries = await Lookups.CountriesAsync(db);
@@ -123,7 +122,7 @@ public class PurchaseOrderImporter(AppDbContext db, InventoryService inventory, 
             }
             else
             {
-                foreach (var key in new[] { "SupplierName1", "Address1", "PostalCode" })
+                foreach (var key in new[] { "SupplierName", "Address1", "PostalCode" })
                     if (p.Typed[key].Length == 0) ge.Add($"{SupplierFields[key].Label} is missing.");
                 var country = Lookups.Country(ge, countries, p.Typed["Country"], required: true);
                 if (country != null) p.Typed["Country"] = country.Country;
@@ -139,7 +138,7 @@ public class PurchaseOrderImporter(AppDbContext db, InventoryService inventory, 
                 var s = show[r.Row];
                 s[ExtKey] = p.Ext; s["LocationId"] = p.LocationId; s["OrderDate"] = p.OrderDate.ToString("d MMM yyyy");
                 s["ExpectedDate"] = p.ExpectedDate.Year > 1900 ? p.ExpectedDate.ToString("d MMM yyyy") : "";
-                s["Supplier"] = p.Supplier != null ? $"{p.Supplier.SupplierId} · {p.Supplier.Name}" : p.Typed["SupplierName1"];
+                s["Supplier"] = p.Supplier != null ? $"{p.Supplier.SupplierId} · {p.Supplier.Name}" : p.Typed["SupplierName"];
                 s["Country"] = p.Supplier?.Country ?? p.Typed["Country"];
                 if (line != null) { s["ItemNo"] = line.Item.Id; s["UOM"] = line.Uom; }
             }
@@ -173,20 +172,20 @@ public class PurchaseOrderImporter(AppDbContext db, InventoryService inventory, 
                 h.IsAdHoc = p.Supplier == null; h.SupplierId = p.Supplier?.SupplierId ?? "";
                 if (p.Supplier is { } s)
                 {
-                    h.SupplierName1 = s.Name; h.SupplierName2 = ""; h.ContactPerson = s.ContactPerson; h.Phone = s.Phone; h.Email = s.Email; h.Address1 = s.Address1; h.Address2 = s.Address2;
+                    h.SupplierName = s.Name; h.ContactPerson = s.ContactPerson; h.Phone = s.Phone; h.Email = s.Email; h.Address1 = s.Address1; h.Address2 = s.Address2;
                     h.City = s.City; h.State = s.State; h.PostalCode = s.PostalCode; h.Country = s.Country;
                 }
                 else
                 {
                     var t = p.Typed;
-                    h.SupplierName1 = t["SupplierName1"]; h.SupplierName2 = t["SupplierName2"]; h.ContactPerson = t["ContactPerson"]; h.Phone = t["Phone"]; h.Email = t["Email"]; h.Address1 = t["Address1"];
+                    h.SupplierName = t["SupplierName"]; h.ContactPerson = t["ContactPerson"]; h.Phone = t["Phone"]; h.Email = t["Email"]; h.Address1 = t["Address1"];
                     h.Address2 = t["Address2"]; h.City = t["City"]; h.State = t["State"]; h.PostalCode = t["PostalCode"]; h.Country = t["Country"];
                 }
                 var no = 0;
                 foreach (var l in p.Lines)
                 {
                     PurchaseLineBase line = draft ? new PurchaseLineDraft() : new PurchaseLine();
-                    line.CompanyId = companyId; line.DocumentNo = last; line.DocumentLineNo = ++no; line.ItemNo = l.Item.Id; line.ItemName = l.Item.Name;
+                    line.CompanyId = companyId; line.DocumentNo = last; line.DocumentLineNo = no += DocumentLines.Step; line.ItemNo = l.Item.Id; line.ItemName = l.Item.Name;
                     line.UOM = l.Uom; line.Quantity = l.Quantity; line.BaseUOM = l.Item.BaseUom; line.BaseQuantity = l.BaseQuantity;
                     if (line is PurchaseLine pl) ((PurchaseHeader)h).Lines.Add(pl); else ((PurchaseHeaderDraft)h).Lines.Add((PurchaseLineDraft)line);
                 }

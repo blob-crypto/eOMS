@@ -83,7 +83,7 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
         vm.Input = new PurchaseEditViewModel.InputModel
         {
             OrderDate = h.OrderDate, ExpectedDate = h.ExpectedDate.Year > 1900 ? h.ExpectedDate : null, ExternalDocumentNo = h.ExternalDocumentNo,
-            IsAdHoc = h.IsAdHoc, SupplierId = h.SupplierId, SupplierName1 = h.SupplierName1, SupplierName2 = h.SupplierName2, ContactPerson = h.ContactPerson, Phone = h.Phone, Email = h.Email,
+            IsAdHoc = h.IsAdHoc, SupplierId = h.SupplierId, SupplierName = h.SupplierName, ContactPerson = h.ContactPerson, Phone = h.Phone, Email = h.Email,
             Address1 = h.Address1, Address2 = h.Address2, City = h.City, State = h.State, PostalCode = h.PostalCode, Country = ListedCountry(vm, h.Country) ?? h.Country,
             Remarks = h.Remarks, OrderNotes = h.OrderNotes, LocationId = h.LocationId
         };
@@ -131,7 +131,7 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
         {
             foreach (var (field, label, value) in new[]
             {
-                ("SupplierName1", "Supplier name 1", supplier != null ? supplier.Name : input.SupplierName1),
+                ("SupplierName", "Supplier name", supplier != null ? supplier.Name : input.SupplierName),
                 ("Address1", "Address line 1", supplier != null ? supplier.Address1 : input.Address1),
                 ("PostalCode", "Postal code", supplier != null ? supplier.PostalCode : input.PostalCode),
                 ("Country", "Country", supplier != null ? supplier.Country : input.Country)
@@ -168,13 +168,13 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
             h.IsAdHoc = input.IsAdHoc; h.SupplierId = supplier?.SupplierId ?? "";
             if (supplier != null)
             {
-                h.SupplierName1 = supplier.Name; h.SupplierName2 = ""; h.ContactPerson = supplier.ContactPerson; h.Phone = supplier.Phone; h.Email = supplier.Email;
+                h.SupplierName = supplier.Name; h.ContactPerson = supplier.ContactPerson; h.Phone = supplier.Phone; h.Email = supplier.Email;
                 h.Address1 = supplier.Address1; h.Address2 = supplier.Address2; h.City = supplier.City; h.State = supplier.State;
                 h.PostalCode = supplier.PostalCode; h.Country = supplier.Country;
             }
             else
             {
-                h.SupplierName1 = input.SupplierName1?.Trim(); h.SupplierName2 = input.SupplierName2?.Trim(); h.ContactPerson = input.ContactPerson?.Trim(); h.Phone = input.Phone?.Trim(); h.Email = input.Email?.Trim();
+                h.SupplierName = input.SupplierName?.Trim(); h.ContactPerson = input.ContactPerson?.Trim(); h.Phone = input.Phone?.Trim(); h.Email = input.Email?.Trim();
                 h.Address1 = input.Address1?.Trim(); h.Address2 = input.Address2?.Trim(); h.City = input.City?.Trim(); h.State = input.State?.Trim();
                 h.PostalCode = input.PostalCode?.Trim(); h.Country = input.Country?.Trim();
             }
@@ -195,7 +195,7 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
             Fill(existing);
             existing.ActionTaken = "Edit " + ActionSuffix;
             var no = 0;
-            var replaced = lines.Select(l => NewLine(existing.DocumentNo, ++no, l)).ToList();
+            var replaced = lines.Select(l => NewLine(existing.DocumentNo, no += DocumentLines.Step, l)).ToList();
             // A line that came from a draft keeps saying so while its row stays and keeps the same item.
             if (existing is PurchaseHeader stored)
             {
@@ -222,7 +222,7 @@ public abstract class PurchaseControllerBase(AppDbContext db, CurrentUserContext
             h.CompanyId = cid; h.DocumentNo = documentNo; h.Status = "OPEN"; h.ActionTaken = "Insert " + ActionSuffix; h.DocumentDate = DateTime.Now;
             Fill(h);
             var no = 0;
-            SetLines(h, lines.Select(l => NewLine(documentNo, ++no, l)).ToList());
+            SetLines(h, lines.Select(l => NewLine(documentNo, no += DocumentLines.Step, l)).ToList());
             Db.Add(h);
             try { await Db.SaveChangesAsync(); }
             catch (DbUpdateException) when (attempt < 3) { Db.ChangeTracker.Clear(); continue; }   // someone else took this number: try the next

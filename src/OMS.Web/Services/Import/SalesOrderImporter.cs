@@ -7,7 +7,7 @@ namespace OMS.Web.Services.Import;
 
 /// <summary>Imports new sales orders, or draft sales orders (<paramref name="draft"/>), into the current company: one row per line, grouped
 /// into orders by External Document No (see <see cref="OrderImportSupport"/>). Same rules as the edit screen: a web store of the company
-/// (drafts: OFFLINE only), a store location, the customer from a Ship-To (sales orders only) or typed in, active items in one of their units.
+/// (drafts: OFFLINE only), a store location, the customer from a Ship-To (sales orders only) or typed in, items (active or not) in one of their units.
 /// An External Document No already used by an order of that kind is refused, so a file cannot be imported twice. New orders are OPEN.</summary>
 public class SalesOrderImporter(AppDbContext db, InventoryService inventory, bool draft) : IImporter
 {
@@ -51,7 +51,7 @@ public class SalesOrderImporter(AppDbContext db, InventoryService inventory, boo
     ];
     private static readonly ImportColumn[] Lines =
     [
-        new("ItemNo", "Item No", "Required. An active item of this company.", true, "item", "sku", "itemidsku", "itemid"),
+        new("ItemNo", "Item No", "Required. An item of this company.", true, "item", "sku", "itemidsku", "itemid"),
         new("UOM", "UOM", "Optional. The unit of this line: the item's base unit or one of its unit conversions. Blank = base unit.", false, "unit"),
         new("Quantity", "Quantity", "Required. A whole number of at least 1, in the line's unit.", true, "qty"),
         new("UnitPrice", "Unit Price", "Optional. Price per unit of this line, 0 or more (rounded to 2 decimals). Blank = RSP x the unit's factor.", false, "price")
@@ -100,7 +100,7 @@ public class SalesOrderImporter(AppDbContext db, InventoryService inventory, boo
         var check = new ImportCheck();
         var errors = rows.ToDictionary(r => r.Row, _ => new List<string>());
         var show = rows.ToDictionary(r => r.Row, r => new Dictionary<string, string>(r.F));
-        var items = await ActiveItemsAsync(db, companyId);
+        var items = await ItemsAsync(db, companyId);
         var webStores = (await db.CompanyWebStores.AsNoTracking().Where(w => w.CompanyId == companyId).ToListAsync())
             .Where(w => !draft || w.Portal == WebStorePortals.Offline).ToList();
         var locations = await inventory.NonMrbLocationIds(companyId).Distinct().ToListAsync();
@@ -223,7 +223,7 @@ public class SalesOrderImporter(AppDbContext db, InventoryService inventory, boo
                 {
                     SalesLineBase line = draft ? new SalesLineDraft() : new SalesLine();
                     var price = l.UnitPrice ?? Math.Round(l.Item.Rsp * l.Factor, 2);   // RSP is per base unit
-                    line.CompanyId = companyId; line.DocumentNo = last; line.DocumentLineNo = ++no; line.ItemNo = l.Item.Id; line.ItemName = l.Item.Name;
+                    line.CompanyId = companyId; line.DocumentNo = last; line.DocumentLineNo = no += DocumentLines.Step; line.ItemNo = l.Item.Id; line.ItemName = l.Item.Name;
                     line.UOM = l.Uom; line.Quantity = l.Quantity; line.BaseUOM = l.Item.BaseUom; line.BaseQuantity = l.BaseQuantity;
                     line.UnitPrice = price; line.TotalPrice = price * l.Quantity;
                     if (line is SalesLine sl) ((SalesHeader)h).Lines.Add(sl); else ((SalesHeaderDraft)h).Lines.Add((SalesLineDraft)line);
