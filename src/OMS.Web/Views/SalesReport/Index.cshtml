@@ -49,7 +49,7 @@
         <partial name="_SortHeader" model='new SortHeader("webstore", "Web Store", sortBy)' />
         <th>Portal</th>
         <partial name="_SortHeader" model='new SortHeader("external", "External Document No", sortBy)' />
-        <partial name="_SortHeader" model='new SortHeader("mporderid", "MarketPlace Order ID", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("mporderid", "Portal Order ID", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("customer", "Customer", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("country", "Country", sortBy)' />
         <th>Local/Export</th>
@@ -73,7 +73,7 @@
             <td>@r.WebStoreId</td>
             <td><partial name="_PortalBadge" model="r.Portal" /></td>
             <td>@r.ExternalDocumentNo</td>
-            <td>@r.MarketPlaceOrderId</td>
+            <td>@r.PortalOrderId</td>
             <td>@r.Customer</td>
             <td>@r.Country</td>
             <td>@r.LocalExport</td>

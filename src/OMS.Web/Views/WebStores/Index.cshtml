@@ -1,3 +1,4 @@
+@inject OMS.Web.Services.CurrentUserContext Cu
 @model WebStoreIndexViewModel
 @{ ViewData["Title"] = "Web Stores"; }
 <oms-title>
@@ -43,6 +44,7 @@
             <td>@{ var st = Model.StatusOf(w); }@if (st != "") { <span class="badge @(st.Equals("ONLINE", StringComparison.OrdinalIgnoreCase) ? "text-bg-success" : "text-bg-secondary")">@st</span> }</td>
             <td class="text-muted small">@w.UpdatedOn.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(w.UpdatedBy) ? " by " + w.UpdatedBy : "")</td>
             <td class="text-end text-nowrap">
+                @if (Cu.HasModule(Modules.WebStoreConfig) && OMS.Web.Services.PortalConfig.For(w.Portal) != null) { <a asp-controller="WebStoreConfig" asp-action="Edit" asp-route-id="@w.WebStoreId" class="btn btn-sm btn-outline-secondary">Config</a> }
                 <a asp-action="Edit" asp-route-id="@w.WebStoreId" class="btn btn-sm btn-outline-primary">Edit</a>
             </td>
         </tr>

@@ -62,13 +62,13 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
         if (orders.Count == 0) return result;
         progress.Work($"Checking which of the {orders.Count} order(s) are already in OMS");
 
-        // Already imported: same Lazada order ID (MarketPlace LAZADA) or the order number as External Document No, in any status.
+        // Already imported: same Lazada order ID (Portal LAZADA) or the order number as External Document No, in any status.
         var ids = orders.Select(o => o.OrderId).ToList();
         var numbers = orders.Select(o => o.OrderNumber).ToList();
         var done = await db.SalesHeaders.AsNoTracking()
-            .Where(h => h.CompanyId == companyId && ((h.MarketPlace == WebStorePortals.Lazada && ids.Contains(h.MarketPlaceOrderId)) || numbers.Contains(h.ExternalDocumentNo!)))
-            .Select(h => new { h.MarketPlaceOrderId, h.ExternalDocumentNo }).ToListAsync();
-        var doneKeys = new HashSet<string>(done.SelectMany(d => new[] { "id:" + d.MarketPlaceOrderId, "no:" + d.ExternalDocumentNo }), StringComparer.OrdinalIgnoreCase);
+            .Where(h => h.CompanyId == companyId && ((h.Portal == WebStorePortals.Lazada && ids.Contains(h.PortalOrderId)) || numbers.Contains(h.ExternalDocumentNo!)))
+            .Select(h => new { h.PortalOrderId, h.ExternalDocumentNo }).ToListAsync();
+        var doneKeys = new HashSet<string>(done.SelectMany(d => new[] { "id:" + d.PortalOrderId, "no:" + d.ExternalDocumentNo }), StringComparer.OrdinalIgnoreCase);
         var fresh = orders.Where(o => !doneKeys.Contains("id:" + o.OrderId) && !doneKeys.Contains("no:" + o.OrderNumber)).ToList();
         result.AlreadyImported = orders.Count - fresh.Count;
         if (fresh.Count == 0) return result;
@@ -109,7 +109,7 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
             }
         }
         result.Created.AddRange(plans.Select(h => h.DocumentNo));
-        foreach (var h in plans) await lazada.LinkLogAsync(h.MarketPlaceOrderId ?? "", h.DocumentNo);   // tblAPILog rows of that order get its SO number
+        foreach (var h in plans) await lazada.LinkLogAsync(h.PortalOrderId ?? "", h.DocumentNo);   // tblAPILog rows of that order get its SO number
         return result;
     }
 
@@ -196,7 +196,7 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
         {
             CompanyId = companyId, Status = "OPEN", ActionTaken = "Import Lazada SO", DocumentDate = DateTime.Now, OrderDate = o.OrderDate,
             WebStoreId = webStoreId, LocationId = locationId, ExternalDocumentNo = Cut(o.OrderNumber, 100),
-            MarketPlace = WebStorePortals.Lazada, MarketPlaceOrderId = Cut(o.OrderId, 50), MarketPlaceStatus = Cut(o.Status, 50),
+            Portal = WebStorePortals.Lazada, PortalOrderId = Cut(o.OrderId, 50), PortalStatus = Cut(o.Status, 50),
             IsAdHoc = true, ShipToId = "",
             CustomerName1 = Cut(name, 100), Phone = Cut(A("phone"), 50), Address1 = Cut(address1, 300), Address2 = Cut(address2, 300),
             City = Cut(A("city"), 100), State = Cut(A("addressDsitrict") is { Length: > 0 } dist ? dist : A("region"), 100), PostalCode = Cut(postal, 20), Country = country,
@@ -213,12 +213,11 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
             {
                 CompanyId = companyId, DocumentLineNo = no += DocumentLines.Step, ItemNo = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = 1,
                 BaseUOM = item.BaseUom, BaseQuantity = 1, UnitPrice = price, TotalPrice = price,
-                MarketPlaceOrderID = Cut(o.OrderId, 50), MarketPlaceOrderLineID = Cut(LazadaClient.Str(i, "order_item_id"), 50),
-                MarketPlaceLineItemId = Cut(LazadaClient.Str(i, "product_id"), 50), MarketPlaceLineItemVariantId = Cut(LazadaClient.Str(i, "sku_id"), 50),
-                MarketPlacePackNo = Cut(LazadaClient.Str(i, "package_id"), 50), MarketPlaceOrderType = Cut(LazadaClient.Str(i, "order_type"), 50),
-                MarketPlaceSLA = Cut(LazadaClient.Str(i, "fulfillment_sla"), 200),
-                ShippingProviderType = Cut(LazadaClient.Str(i, "shipping_provider_type"), 50),
-                MarketPlaceSLATimeStamp = Cut(LazadaClient.Str(i, "sla_time_stamp"), 50)
+                PortalOrderId = Cut(o.OrderId, 50), PortalOrderLineId = Cut(LazadaClient.Str(i, "order_item_id"), 50),
+                PortalLineItemId = Cut(LazadaClient.Str(i, "product_id"), 50), PortalLineItemVariantId = Cut(LazadaClient.Str(i, "sku_id"), 50),
+                PortalPackNo = Cut(LazadaClient.Str(i, "package_id"), 50), PortalOrderType = Cut(LazadaClient.Str(i, "order_type"), 50),
+                PortalSLA = Cut(LazadaClient.Str(i, "fulfillment_sla"), 200),
+                ShippingProviderType = Cut(LazadaClient.Str(i, "shipping_provider_type"), 50)
             });
         }
         h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemNo].WeightKg * l.BaseQuantity);

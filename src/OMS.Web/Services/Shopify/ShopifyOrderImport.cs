@@ -59,13 +59,13 @@ public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<
         if (orders.Count == 0) return result;
         progress.Work($"Checking which of the {orders.Count} order(s) are already in OMS");
 
-        // Already imported: same Shopify order ID (MarketPlace SHOPIFY) or the order name as External Document No, in any status.
+        // Already imported: same Shopify order ID (Portal SHOPIFY) or the order name as External Document No, in any status.
         var ids = orders.Select(o => o.Id).ToList();
         var names = orders.Select(o => o.Name).ToList();
         var done = await db.SalesHeaders.AsNoTracking()
-            .Where(h => h.CompanyId == companyId && ((h.MarketPlace == WebStorePortals.Shopify && ids.Contains(h.MarketPlaceOrderId!)) || names.Contains(h.ExternalDocumentNo!)))
-            .Select(h => new { h.MarketPlaceOrderId, h.ExternalDocumentNo }).ToListAsync();
-        var doneKeys = new HashSet<string>(done.SelectMany(d => new[] { "id:" + d.MarketPlaceOrderId, "no:" + d.ExternalDocumentNo }), StringComparer.OrdinalIgnoreCase);
+            .Where(h => h.CompanyId == companyId && ((h.Portal == WebStorePortals.Shopify && ids.Contains(h.PortalOrderId!)) || names.Contains(h.ExternalDocumentNo!)))
+            .Select(h => new { h.PortalOrderId, h.ExternalDocumentNo }).ToListAsync();
+        var doneKeys = new HashSet<string>(done.SelectMany(d => new[] { "id:" + d.PortalOrderId, "no:" + d.ExternalDocumentNo }), StringComparer.OrdinalIgnoreCase);
         var fresh = orders.Where(o => !doneKeys.Contains("id:" + o.Id) && !doneKeys.Contains("no:" + o.Name)).ToList();
         result.AlreadyImported = orders.Count - fresh.Count;
         if (fresh.Count == 0) return result;
@@ -201,7 +201,7 @@ public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<
         {
             CompanyId = companyId, Status = "OPEN", ActionTaken = "Import Shopify SO", DocumentDate = DateTime.Now, OrderDate = o.OrderDate,
             WebStoreId = webStoreId, LocationId = locationId, ExternalDocumentNo = Cut(o.Name, 100),
-            MarketPlace = WebStorePortals.Shopify, MarketPlaceOrderId = Cut(o.Id, 50), MarketPlaceStatus = Cut(o.Status, 50),
+            Portal = WebStorePortals.Shopify, PortalOrderId = Cut(o.Id, 50), PortalStatus = Cut(o.Status, 50),
             IsAdHoc = true, ShipToId = "",
             CustomerName1 = Cut(name, 100), Phone = Cut(phone, 50), Address1 = Cut(address1, 300), Address2 = Cut(A("address2"), 300),
             City = Cut(A("city"), 100), State = Cut(A("province"), 100), PostalCode = Cut(postal, 20), Country = country,
@@ -217,8 +217,8 @@ public class ShopifyOrderImport(AppDbContext db, ShopifyClient shopify, ILogger<
             {
                 CompanyId = companyId, DocumentLineNo = no += DocumentLines.Step, ItemNo = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = l.Qty,
                 BaseUOM = item.BaseUom, BaseQuantity = l.Qty, UnitPrice = price, TotalPrice = price * l.Qty,
-                MarketPlaceOrderID = Cut(o.Id, 50), MarketPlaceOrderLineID = Cut(GidNo(l.Raw, ""), 50),
-                MarketPlaceLineItemId = Cut(GidNo(l.Raw, "product"), 50), MarketPlaceLineItemVariantId = Cut(GidNo(l.Raw, "variant"), 50)
+                PortalOrderId = Cut(o.Id, 50), PortalOrderLineId = Cut(GidNo(l.Raw, ""), 50),
+                PortalLineItemId = Cut(GidNo(l.Raw, "product"), 50), PortalLineItemVariantId = Cut(GidNo(l.Raw, "variant"), 50)
             });
         }
         h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemNo].WeightKg * l.BaseQuantity);

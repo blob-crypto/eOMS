@@ -1,0 +1,52 @@
+@using OMS.Web.Services
+@model WebStoreConfigViewModel
+@{ ViewData["Title"] = "Web store configuration"; }
+<oms-title>
+    <div class="me-auto"><h1>@Model.WebStoreId configuration</h1><div class="text-muted small">@Model.Company.Name · <partial name="_PortalBadge" model="Model.Portal.Name" /> · @Model.Portal.Table</div></div>
+</oms-title>
+@if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
+@if (!Model.Exists) { <div class="alert alert-info py-2">This web store has no configuration yet. Saving creates it.</div> }
+<form method="post" asp-action="Edit" asp-route-id="@Model.WebStoreId" autocomplete="off">
+    <div class="oms-card p-4 mb-3" style="max-width:960px">
+        <div class="row g-3">
+            @foreach (var f in Model.Portal.Fields)
+            {
+                var name = $"values[{f.Column}]";
+                var value = Model.Values.GetValueOrDefault(f.Column) ?? "";
+                <div class="@(f.Kind == ConfigKind.LongText || f.MaxLength >= 300 || f.Column == "HostURL" ? "col-12" : "col-md-6")">
+                    @if (f.Kind == ConfigKind.Switch)
+                    {
+                        <div class="form-check form-switch mt-md-4">
+                            <input type="checkbox" class="form-check-input" id="f-@f.Column" name="@name" value="true" checked="@(value == "true")" />
+                            <label class="form-check-label" for="f-@f.Column">@f.Label</label>
+                        </div>
+                    }
+                    else
+                    {
+                        <label class="form-label" for="f-@f.Column">@f.Label</label>
+                        if (f.Kind == ConfigKind.Status)
+                        {
+                            <select class="form-select" id="f-@f.Column" name="@name">
+                                <option value="OFFLINE" selected="@(!value.Equals("ONLINE", StringComparison.OrdinalIgnoreCase))">OFFLINE</option>
+                                <option value="ONLINE" selected="@value.Equals("ONLINE", StringComparison.OrdinalIgnoreCase)">ONLINE</option>
+                            </select>
+                        }
+                        else if (f.Kind == ConfigKind.DateTime)
+                        {
+                            <input type="datetime-local" step="1" class="form-control" id="f-@f.Column" name="@name" value="@value" />
+                        }
+                        else if (f.Kind == ConfigKind.LongText)
+                        {
+                            <textarea class="form-control font-monospace small" id="f-@f.Column" name="@name" rows="5" maxlength="@f.MaxLength">@value</textarea>
+                        }
+                        else
+                        {
+                            <input class="form-control" id="f-@f.Column" name="@name" maxlength="@f.MaxLength" value="@value" />
+                        }
+                    }
+                </div>
+            }
+        </div>
+    </div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">Save</button><a oms-back asp-controller="WebStores" asp-action="Index" class="btn btn-outline-secondary">Cancel</a></div>
+</form>

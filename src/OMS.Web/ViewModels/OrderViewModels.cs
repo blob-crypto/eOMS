@@ -33,8 +33,8 @@ public class SOOverviewViewModel
     public const string Release = "Release", ReleasePrimaryBin = "Release (Primary Bin)", ReleaseActiveBin = "Release (Active Bin)", ReleaseCustLotRef = "Release (Cust Lot Ref)", ReleaseDraftExpiry = "Release (Draft Expiry)", ReOpen = "Re-Open", GeneratePicklist = "Generate Picklist";
     /// <summary>The release actions: the same release, differing only in which bins are picked first, or (Cust Lot Ref, Draft Expiry) which stock may be taken. All need the Release right.</summary>
     public static bool IsRelease(string? action) => action is Release or ReleasePrimaryBin or ReleaseActiveBin or ReleaseCustLotRef or ReleaseDraftExpiry;
-    /// <summary>Bulk actions offered for the ticked orders. RTS MarketPlace does nothing yet.</summary>
-    public static readonly string[] Actions = [Release, ReleasePrimaryBin, ReleaseActiveBin, ReleaseCustLotRef, ReleaseDraftExpiry, ReOpen, GeneratePicklist, "RTS MarketPlace"];
+    /// <summary>Bulk actions offered for the ticked orders. RTS Portal does nothing yet.</summary>
+    public static readonly string[] Actions = [Release, ReleasePrimaryBin, ReleaseActiveBin, ReleaseCustLotRef, ReleaseDraftExpiry, ReOpen, GeneratePicklist, "RTS Portal"];
 
     public Company Company { get; set; } = null!;
     public List<SalesOrderList.Row> Items { get; set; } = new();

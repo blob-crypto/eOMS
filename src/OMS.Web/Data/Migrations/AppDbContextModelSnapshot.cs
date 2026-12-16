@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216062806_SalesLineWebStoreId";
+    public override string LastMigrationId => "20261216115351_PortalColumnNames";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -879,7 +879,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsAdmin = false,
                         IsAvailable = true,
                         ModuleGroup = "Outgoing",
-                        Name = "SO Overview - Marketplaces"
+                        Name = "SO Overview - Portals"
                     },
                     new
                     {
@@ -911,7 +911,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsAdmin = false,
                         IsAvailable = false,
                         ModuleGroup = "Outgoing",
-                        Name = "Marketplaces"
+                        Name = "Portals"
                     },
                     new
                     {
@@ -952,6 +952,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsAvailable = true,
                         ModuleGroup = "Setup",
                         Name = "Web Stores"
+                    },
+                    new
+                    {
+                        ModuleId = "WSC001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Setup",
+                        Name = "Web Store Config"
                     },
                     new
                     {
@@ -1785,24 +1793,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
-                b.Property<string>("MarketPlace")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("MarketPlaceOrderId")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("MarketPlaceStatus")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
-                    .HasDefaultValue("");
-
                 b.Property<DateTime>("OrderDate")
                     .HasColumnType("datetime2")
                     .HasDefaultValueSql("GETDATE()");
@@ -1828,6 +1818,24 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("PickListGenCount")
                     .HasColumnType("int")
                     .HasDefaultValue(0);
+
+                b.Property<string>("Portal")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("PortalOrderId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("PortalStatus")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
 
                 b.Property<string>("PostalCode")
                     .IsRequired()
@@ -2119,52 +2127,46 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
-                b.Property<string>("MarketPlaceLineItemId")
+                b.Property<string>("PortalLineItemId")
                     .IsRequired()
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
-                b.Property<string>("MarketPlaceLineItemVariantId")
+                b.Property<string>("PortalLineItemVariantId")
                     .IsRequired()
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
-                b.Property<string>("MarketPlaceOrderID")
+                b.Property<string>("PortalOrderId")
                     .IsRequired()
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
-                b.Property<string>("MarketPlaceOrderLineID")
+                b.Property<string>("PortalOrderLineId")
                     .IsRequired()
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
-                b.Property<string>("MarketPlaceOrderType")
+                b.Property<string>("PortalOrderType")
                     .IsRequired()
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
-                b.Property<string>("MarketPlacePackNo")
+                b.Property<string>("PortalPackNo")
                     .IsRequired()
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
-                b.Property<string>("MarketPlaceSLA")
+                b.Property<string>("PortalSLA")
                     .IsRequired()
                     .HasMaxLength(200)
                     .HasColumnType("nvarchar(200)")
-                    .HasDefaultValue("");
-
-                b.Property<string>("MarketPlaceSLATimeStamp")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
 
                 b.Property<int>("Quantity")

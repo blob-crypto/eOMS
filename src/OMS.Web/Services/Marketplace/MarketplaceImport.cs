@@ -89,10 +89,10 @@ public abstract class MarketplaceImport(AppDbContext db, ILogger log, ImportProg
         var ws = webStore.WebStoreId;
         var global = GlobalIds;
         var done = await db.SalesHeaders.AsNoTracking()
-            .Where(h => h.CompanyId == companyId && ((h.WebStoreId == ws && (ids.Contains(h.MarketPlaceOrderId!) || numbers.Contains(h.ExternalDocumentNo!)))
-                || (global && h.MarketPlace == portal && ids.Contains(h.MarketPlaceOrderId!))))
-            .Select(h => new { h.MarketPlaceOrderId, h.ExternalDocumentNo }).ToListAsync();
-        var doneKeys = new HashSet<string>(done.SelectMany(d => new[] { "id:" + d.MarketPlaceOrderId, "no:" + d.ExternalDocumentNo }), StringComparer.OrdinalIgnoreCase);
+            .Where(h => h.CompanyId == companyId && ((h.WebStoreId == ws && (ids.Contains(h.PortalOrderId!) || numbers.Contains(h.ExternalDocumentNo!)))
+                || (global && h.Portal == portal && ids.Contains(h.PortalOrderId!))))
+            .Select(h => new { h.PortalOrderId, h.ExternalDocumentNo }).ToListAsync();
+        var doneKeys = new HashSet<string>(done.SelectMany(d => new[] { "id:" + d.PortalOrderId, "no:" + d.ExternalDocumentNo }), StringComparer.OrdinalIgnoreCase);
         var fresh = orders.Where(o => !doneKeys.Contains("id:" + o.Id) && !doneKeys.Contains("no:" + o.Number)).ToList();
         result.AlreadyImported = orders.Count - fresh.Count;
         if (fresh.Count == 0) return result;
@@ -156,7 +156,7 @@ public abstract class MarketplaceImport(AppDbContext db, ILogger log, ImportProg
         {
             CompanyId = companyId, Status = "OPEN", ActionTaken = $"Import {Name} SO", DocumentDate = DateTime.Now, OrderDate = o.OrderDate,
             WebStoreId = webStoreId, LocationId = locationId, ExternalDocumentNo = Cut(o.Number, 100),
-            MarketPlace = Portal, MarketPlaceOrderId = Cut(o.Id, 50), MarketPlaceStatus = Cut(o.Status, 50),
+            Portal = Portal, PortalOrderId = Cut(o.Id, 50), PortalStatus = Cut(o.Status, 50),
             IsAdHoc = true, ShipToId = "",
             CustomerName1 = Cut(o.Name, 100), Phone = Cut(o.Phone, 50), Email = Cut(o.Email, 200), Address1 = Cut(o.Address1, 300), Address2 = Cut(o.Address2, 300),
             City = Cut(o.City, 100), State = Cut(o.State, 100), PostalCode = Cut(o.PostalCode, 20), Country = country,
@@ -172,9 +172,9 @@ public abstract class MarketplaceImport(AppDbContext db, ILogger log, ImportProg
             {
                 CompanyId = companyId, DocumentLineNo = no += DocumentLines.Step, ItemNo = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = l.Quantity,
                 BaseUOM = item.BaseUom, BaseQuantity = l.Quantity, UnitPrice = price, TotalPrice = price * l.Quantity,
-                MarketPlaceOrderID = Cut(o.Id, 50), MarketPlaceOrderLineID = Cut(l.LineId, 50), MarketPlaceLineItemId = Cut(l.ItemRef, 50),
-                MarketPlaceLineItemVariantId = Cut(l.VariantRef, 50), MarketPlacePackNo = Cut(l.PackNo, 50),
-                MarketPlaceOrderType = Cut(l.OrderType, 50), MarketPlaceSLA = Cut(l.Sla, 50),
+                PortalOrderId = Cut(o.Id, 50), PortalOrderLineId = Cut(l.LineId, 50), PortalLineItemId = Cut(l.ItemRef, 50),
+                PortalLineItemVariantId = Cut(l.VariantRef, 50), PortalPackNo = Cut(l.PackNo, 50),
+                PortalOrderType = Cut(l.OrderType, 50), PortalSLA = Cut(l.Sla, 50),
                 ShippingProviderType = Cut(l.ProviderType, 50)
             });
         }
@@ -242,7 +242,7 @@ public abstract class MarketplaceImport(AppDbContext db, ILogger log, ImportProg
         try
         {
             await db.Database.ExecuteSqlAsync($"""
-                INSERT INTO dbo.tblAPILog (DocumentNo, MarketPlaceOrderId, URL, Payload, Response, UpdatedBy, UpdatedOn)
+                INSERT INTO dbo.tblAPILog (DocumentNo, PortalOrderId, URL, Payload, Response, UpdatedBy, UpdatedOn)
                 VALUES ('', '', {Cut(url, 4000)}, {LazadaClient.Mask(payload)}, {LazadaClient.Mask(response)}, {Cut(userId, 100)}, {DateTime.Now})
                 """);
         }

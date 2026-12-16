@@ -99,7 +99,7 @@ public class ShopifyClient(AppDbContext db, ILogger<ShopifyClient> log, OMS.Web.
         try
         {
             await db.Database.ExecuteSqlAsync($"""
-                INSERT INTO dbo.tblAPILog (DocumentNo, MarketPlaceOrderId, URL, Payload, Response, UpdatedBy, UpdatedOn)
+                INSERT INTO dbo.tblAPILog (DocumentNo, PortalOrderId, URL, Payload, Response, UpdatedBy, UpdatedOn)
                 VALUES ('', '', {Cut(endpoint, 4000)}, {payload}, {LazadaClient.Mask(response)}, {Cut(UserId, 100)}, {DateTime.Now})
                 """);
         }

@@ -160,7 +160,7 @@ public static class SalesOrderSplit
         if (order.UpdatedOn.Ticks != version || other.UpdatedOn.Ticks != otherVersion) return (null, "One of the orders was changed by someone else. Check them and try again.");
 
         static object Same(SalesLine l) => (l.ItemNo, l.UOM, l.BaseUOM, l.BaseQuantity / l.Quantity, l.UnitPrice, l.DraftDocumentNo, l.DraftDocumentLineNo,
-            l.MarketPlaceOrderID ?? "", l.MarketPlaceOrderLineID ?? "", l.MarketPlaceLineItemId ?? "", l.MarketPlaceLineItemVariantId ?? "", l.MarketPlacePackNo ?? "");
+            l.PortalOrderId ?? "", l.PortalOrderLineId ?? "", l.PortalLineItemId ?? "", l.PortalLineItemVariantId ?? "", l.PortalPackNo ?? "");
         var lines = order.Lines.OrderBy(l => l.DocumentLineNo).ToList();
         var last = lines.Count == 0 ? 0 : lines[^1].DocumentLineNo;
         foreach (var source in other.Lines.OrderBy(l => l.DocumentLineNo))
@@ -236,8 +236,8 @@ public static class SalesOrderSplit
         var fromNo = from.DocumentNo;
         await db.ItemLedgers.Where(l => l.CompanyId == companyId && l.DocumentNo == fromNo).ExecuteUpdateAsync(s => s.SetProperty(l => l.DocumentNo, toNo));
         // tblAPILog has no company, so only the rows of this marketplace order are renamed.
-        var marketPlaceId = from.MarketPlaceOrderId ?? "";
-        if (marketPlaceId != "")
-            await db.Database.ExecuteSqlAsync($"UPDATE tblAPILog SET DocumentNo = {toNo} WHERE DocumentNo = {fromNo} AND MarketPlaceOrderId = {marketPlaceId}");
+        var portalOrderId = from.PortalOrderId ?? "";
+        if (portalOrderId != "")
+            await db.Database.ExecuteSqlAsync($"UPDATE tblAPILog SET DocumentNo = {toNo} WHERE DocumentNo = {fromNo} AND PortalOrderId = {portalOrderId}");
     }
 }

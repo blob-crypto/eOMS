@@ -10,11 +10,11 @@
     <div class="col-md-3"><div class="text-muted small">Total ship weight (kg)</div>@Model.TotalShipWeight.ToString("N2")</div>
     <div class="col-md-3"><div class="text-muted small">Document date</div>@Model.DocumentDate.ToString("d MMM yyyy HH:mm")</div>
     <div class="col-md-3"><div class="text-muted small">Posting date</div>@(Model.PostingDate.Year > 1900 ? Model.PostingDate.ToString("d MMM yyyy") : "-")</div>
-    <div class="col-md-3"><div class="text-muted small">MarketPlace</div>@if (string.IsNullOrEmpty(Model.MarketPlace)) { <text>-</text> } else { <partial name="_PortalBadge" model="Model.MarketPlace" /> }</div>
-    <div class="col-md-3"><div class="text-muted small">MarketPlace order ID</div>@Show(Model.MarketPlaceOrderId)</div>
-    <div class="col-md-3"><div class="text-muted small">MarketPlace status</div>@Show(Model.MarketPlaceStatus)</div>
-    <div class="col-md-3"><div class="text-muted small">MarketPlace order type</div>@Show(Distinct(l => l.MarketPlaceOrderType))</div>
-    <div class="col-md-3"><div class="text-muted small">MarketPlace SLA</div>@Show(Distinct(l => l.MarketPlaceSLA))</div>
+    <div class="col-md-3"><div class="text-muted small">Portal</div>@if (string.IsNullOrEmpty(Model.Portal)) { <text>-</text> } else { <partial name="_PortalBadge" model="Model.Portal" /> }</div>
+    <div class="col-md-3"><div class="text-muted small">Portal order ID</div>@Show(Model.PortalOrderId)</div>
+    <div class="col-md-3"><div class="text-muted small">Portal status</div>@Show(Model.PortalStatus)</div>
+    <div class="col-md-3"><div class="text-muted small">Portal order type</div>@Show(Distinct(l => l.PortalOrderType))</div>
+    <div class="col-md-3"><div class="text-muted small">Portal SLA</div>@Show(Distinct(l => l.PortalSLA))</div>
     <div class="col-md-3"><div class="text-muted small">Shipment method code</div>@Show(Model.ShipmentMethodCode)</div>
     <div class="col-md-3"><div class="text-muted small">Local / export</div>@Show(Model.LocalExport)</div>
     <div class="col-md-3"><div class="text-muted small">Shipment doc ID</div>@Show(Model.ShipmentDocID)</div>

@@ -133,11 +133,11 @@ public class WebStoreIndexViewModel
     public Company Company { get; set; } = null!;
     public List<CompanyWebStore> Items { get; set; } = new();
     public List<CompanyStore> StoreOptions { get; set; } = new();
-    /// <summary>tblConfigLazada.Status by WebStoreId, for the current company (filled only when the page shows a Lazada web store).</summary>
-    public Dictionary<string, string> LazadaStatus { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-    /// <summary>Status shown in the grid: for Lazada its tblConfigLazada.Status, OFFLINE when it has no row; empty for other portals.</summary>
+    /// <summary>Status of each web store's configuration row (tblConfig* of its portal) by WebStoreId, for the current company.</summary>
+    public Dictionary<string, string> Statuses { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Status shown in the grid: the configuration's Status, OFFLINE when it has no row; empty for a web store whose portal has no configuration (OFFLINE).</summary>
     public string StatusOf(CompanyWebStore w) =>
-        w.Portal != WebStorePortals.Lazada ? "" : LazadaStatus.TryGetValue(w.WebStoreId, out var s) ? s : WebStorePortals.Offline;
+        Services.PortalConfig.For(w.Portal) == null ? "" : Statuses.GetValueOrDefault(w.WebStoreId) is { Length: > 0 } s ? s : "OFFLINE";
     public string? Q { get; set; }
     public string? Store { get; set; }
     public string? Portal { get; set; }

@@ -266,16 +266,16 @@ public abstract class OrderControllerBase(AppDbContext db, CurrentUserContext cu
             // A line that came from a draft or a marketplace keeps its references while its row stays and keeps the same item.
             if (existing is SalesHeader stored)
             {
-                var referenced = stored.Lines.Where(x => x.DraftDocumentLineNo != "" || !string.IsNullOrEmpty(x.MarketPlaceOrderID)).ToDictionary(x => x.DocumentLineNo);
+                var referenced = stored.Lines.Where(x => x.DraftDocumentLineNo != "" || !string.IsNullOrEmpty(x.PortalOrderId)).ToDictionary(x => x.DocumentLineNo);
                 for (var i = 0; i < replaced.Count; i++)
                     if (lines[i].SourceLineNo is int source && referenced.Remove(source, out var old) && old.ItemNo == replaced[i].ItemNo)
                     {
                         var line = (SalesLine)replaced[i];
                         line.DraftDocumentNo = old.DraftDocumentNo; line.DraftDocumentLineNo = old.DraftDocumentLineNo;
-                        line.MarketPlaceOrderID = old.MarketPlaceOrderID; line.MarketPlaceOrderLineID = old.MarketPlaceOrderLineID;
-                        line.MarketPlaceLineItemId = old.MarketPlaceLineItemId; line.MarketPlaceLineItemVariantId = old.MarketPlaceLineItemVariantId;
-                        line.MarketPlacePackNo = old.MarketPlacePackNo; line.MarketPlaceOrderType = old.MarketPlaceOrderType; line.MarketPlaceSLA = old.MarketPlaceSLA;
-                        line.ShippingProviderType = old.ShippingProviderType; line.MarketPlaceSLATimeStamp = old.MarketPlaceSLATimeStamp;
+                        line.PortalOrderId = old.PortalOrderId; line.PortalOrderLineId = old.PortalOrderLineId;
+                        line.PortalLineItemId = old.PortalLineItemId; line.PortalLineItemVariantId = old.PortalLineItemVariantId;
+                        line.PortalPackNo = old.PortalPackNo; line.PortalOrderType = old.PortalOrderType; line.PortalSLA = old.PortalSLA;
+                        line.ShippingProviderType = old.ShippingProviderType;
                     }
             }
             SetLines(existing, replaced);   // the line set is replaced

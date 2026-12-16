@@ -47,12 +47,12 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
         if (orders.Count == 0) return result;
         progress.Work($"Checking which of the {orders.Count} order(s) are already in OMS");
 
-        // Already imported: same Shopee order number (MarketPlace SHOPEE) or as External Document No, in any status.
+        // Already imported: same Shopee order number (Portal SHOPEE) or as External Document No, in any status.
         var numbers = orders.Select(o => o.OrderSn).ToList();
         var done = await db.SalesHeaders.AsNoTracking()
-            .Where(h => h.CompanyId == companyId && ((h.MarketPlace == WebStorePortals.Shopee && numbers.Contains(h.MarketPlaceOrderId!)) || numbers.Contains(h.ExternalDocumentNo!)))
-            .Select(h => new { h.MarketPlaceOrderId, h.ExternalDocumentNo }).ToListAsync();
-        var doneKeys = new HashSet<string>(done.SelectMany(d => new[] { d.MarketPlaceOrderId ?? "", d.ExternalDocumentNo ?? "" }), StringComparer.OrdinalIgnoreCase);
+            .Where(h => h.CompanyId == companyId && ((h.Portal == WebStorePortals.Shopee && numbers.Contains(h.PortalOrderId!)) || numbers.Contains(h.ExternalDocumentNo!)))
+            .Select(h => new { h.PortalOrderId, h.ExternalDocumentNo }).ToListAsync();
+        var doneKeys = new HashSet<string>(done.SelectMany(d => new[] { d.PortalOrderId ?? "", d.ExternalDocumentNo ?? "" }), StringComparer.OrdinalIgnoreCase);
         var fresh = orders.Where(o => !doneKeys.Contains(o.OrderSn)).ToList();
         result.AlreadyImported = orders.Count - fresh.Count;
         if (fresh.Count == 0) return result;
@@ -92,7 +92,7 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
             }
         }
         result.Created.AddRange(plans.Select(h => h.DocumentNo));
-        foreach (var h in plans) await shopee.LinkLogAsync(h.MarketPlaceOrderId ?? "", h.DocumentNo);   // tblAPILog rows of that order get its SO number
+        foreach (var h in plans) await shopee.LinkLogAsync(h.PortalOrderId ?? "", h.DocumentNo);   // tblAPILog rows of that order get its SO number
         return result;
     }
 
@@ -197,7 +197,7 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
         {
             CompanyId = companyId, Status = "OPEN", ActionTaken = "Import Shopee SO", DocumentDate = DateTime.Now, OrderDate = o.OrderDate,
             WebStoreId = webStoreId, LocationId = locationId, ExternalDocumentNo = Cut(o.OrderSn, 100),
-            MarketPlace = WebStorePortals.Shopee, MarketPlaceOrderId = Cut(o.OrderSn, 50), MarketPlaceStatus = Cut(o.Status, 50),
+            Portal = WebStorePortals.Shopee, PortalOrderId = Cut(o.OrderSn, 50), PortalStatus = Cut(o.Status, 50),
             IsAdHoc = true, ShipToId = "",
             CustomerName1 = Cut(name, 100), Phone = Cut(A("phone"), 50), Address1 = Cut(address1, 300), Address2 = "",
             City = Cut(A("city"), 100), State = Cut(A("state"), 100), PostalCode = Cut(postal, 20), Country = country,
@@ -215,9 +215,9 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
             {
                 CompanyId = companyId, DocumentLineNo = no += DocumentLines.Step, ItemNo = item.Id, ItemName = item.Name, UOM = item.BaseUom, Quantity = l.Qty,
                 BaseUOM = item.BaseUom, BaseQuantity = l.Qty, UnitPrice = price, TotalPrice = price * l.Qty,
-                MarketPlaceOrderID = Cut(o.OrderSn, 50), MarketPlaceOrderLineID = Cut(LazadaClient.Str(l.Raw, "order_item_id"), 50),
-                MarketPlaceLineItemId = Cut(LazadaClient.Str(l.Raw, "item_id"), 50), MarketPlaceLineItemVariantId = Cut(LazadaClient.Str(l.Raw, "model_id"), 50),
-                MarketPlacePackNo = Cut(PackageOf(o.Detail, l.Raw), 50), MarketPlaceSLA = sla   // Shopee has no order type
+                PortalOrderId = Cut(o.OrderSn, 50), PortalOrderLineId = Cut(LazadaClient.Str(l.Raw, "order_item_id"), 50),
+                PortalLineItemId = Cut(LazadaClient.Str(l.Raw, "item_id"), 50), PortalLineItemVariantId = Cut(LazadaClient.Str(l.Raw, "model_id"), 50),
+                PortalPackNo = Cut(PackageOf(o.Detail, l.Raw), 50), PortalSLA = sla   // Shopee has no order type
             });
         }
         h.TotalItemWeightKg = h.Lines.Sum(l => items[l.ItemNo].WeightKg * l.BaseQuantity);

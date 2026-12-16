@@ -78,8 +78,8 @@ public class ShopeeClient(AppDbContext db, ILogger<ShopeeClient> log, OMS.Web.Se
         Convert.ToHexString(new HMACSHA256(Encoding.UTF8.GetBytes(config.PartnerSecret.Trim())).ComputeHash(Encoding.UTF8.GetBytes(baseString))).ToLowerInvariant();
 
     /// <summary>A signed GET of a shop API (e.g. /api/v2/order/get_order_list). Returns the "response" element of a successful answer.</summary>
-    /// <param name="marketPlaceOrderId">The Shopee order the call is about, when it is about exactly one (written to tblAPILog).</param>
-    public async Task<JsonElement> GetAsync(string path, IDictionary<string, string> parameters, string marketPlaceOrderId = "")
+    /// <param name="portalOrderId">The Shopee order the call is about, when it is about exactly one (written to tblAPILog).</param>
+    public async Task<JsonElement> GetAsync(string path, IDictionary<string, string> parameters, string portalOrderId = "")
     {
         for (var attempt = 0; ; attempt++)
         {
@@ -92,7 +92,7 @@ public class ShopeeClient(AppDbContext db, ILogger<ShopeeClient> log, OMS.Web.Se
             };
             foreach (var (k, v) in parameters) query[k] = v;
             var url = host + path + "?" + string.Join("&", query.Select(p => $"{Uri.EscapeDataString(p.Key)}={Uri.EscapeDataString(p.Value)}"));
-            var (root, error, message) = await SendAsync(new HttpRequestMessage(HttpMethod.Get, url), host + path, parameters, marketPlaceOrderId);
+            var (root, error, message) = await SendAsync(new HttpRequestMessage(HttpMethod.Get, url), host + path, parameters, portalOrderId);
             if (error == "") return root.TryGetProperty("response", out var r) ? r.Clone() : default;
             if (attempt == 0 && error == "error_auth")   // rejected access token: refresh once, repeat
             {
@@ -105,7 +105,7 @@ public class ShopeeClient(AppDbContext db, ILogger<ShopeeClient> log, OMS.Web.Se
     }
 
     /// <summary>Sends one request and logs it (answered or not) in tblAPILog. Returns the parsed body and Shopee's error/message ("" error = success).</summary>
-    private async Task<(JsonElement Root, string Error, string Message)> SendAsync(HttpRequestMessage request, string logUrl, IDictionary<string, string> payload, string marketPlaceOrderId)
+    private async Task<(JsonElement Root, string Error, string Message)> SendAsync(HttpRequestMessage request, string logUrl, IDictionary<string, string> payload, string portalOrderId)
     {
         string body;
         progress.Calling($"Shopee {request.Method} {new Uri(logUrl).AbsolutePath}");
@@ -117,12 +117,12 @@ public class ShopeeClient(AppDbContext db, ILogger<ShopeeClient> log, OMS.Web.Se
         catch (Exception ex)
         {
             progress.Call("No response");
-            await WriteLogAsync(logUrl, payload, $"(no response) {ex.GetType().Name}: {ex.Message}", marketPlaceOrderId);
+            await WriteLogAsync(logUrl, payload, $"(no response) {ex.GetType().Name}: {ex.Message}", portalOrderId);
             log.LogWarning(ex, "Shopee call {Url} failed", logUrl);
             throw new ShopeeException($"Shopee could not be reached ({new Uri(logUrl).AbsolutePath}). Try again.");
         }
         progress.Call("Response received; reading the response JSON");
-        await WriteLogAsync(logUrl, payload, body, marketPlaceOrderId);
+        await WriteLogAsync(logUrl, payload, body, portalOrderId);
         JsonElement root;
         try { using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body); root = doc.RootElement.Clone(); }
         catch (JsonException)
@@ -171,29 +171,29 @@ public class ShopeeClient(AppDbContext db, ILogger<ShopeeClient> log, OMS.Web.Se
 
     /// <summary>One row in tblAPILog (the user's own table) per call: URL without query string, the call's own parameters as JSON (partner id,
     /// timestamp, signature and access token are not among them) and the answer with token values masked. A failed log write does not stop the call.</summary>
-    private async Task WriteLogAsync(string url, IDictionary<string, string> parameters, string response, string marketPlaceOrderId)
+    private async Task WriteLogAsync(string url, IDictionary<string, string> parameters, string response, string portalOrderId)
     {
         try
         {
             var payload = JsonSerializer.Serialize(parameters, PlainJson);
             await db.Database.ExecuteSqlAsync($"""
-                INSERT INTO dbo.tblAPILog (DocumentNo, MarketPlaceOrderId, URL, Payload, Response, UpdatedBy, UpdatedOn)
-                VALUES ('', {Cap(marketPlaceOrderId, 100)}, {Cap(url, 4000)}, {payload}, {LazadaClient.Mask(response)}, {Cap(UserId, 100)}, {DateTime.Now})
+                INSERT INTO dbo.tblAPILog (DocumentNo, PortalOrderId, URL, Payload, Response, UpdatedBy, UpdatedOn)
+                VALUES ('', {Cap(portalOrderId, 100)}, {Cap(url, 4000)}, {payload}, {LazadaClient.Mask(response)}, {Cap(UserId, 100)}, {DateTime.Now})
                 """);
         }
         catch (Exception ex) { log.LogWarning(ex, "Could not write tblAPILog for {Url}", url); }
     }
 
     /// <summary>Fills DocumentNo on the tblAPILog rows of a Shopee order once a sales order has been made from it.</summary>
-    public async Task LinkLogAsync(string marketPlaceOrderId, string documentNo)
+    public async Task LinkLogAsync(string portalOrderId, string documentNo)
     {
         try
         {
             await db.Database.ExecuteSqlAsync($"""
                 UPDATE dbo.tblAPILog SET DocumentNo = {Cap(documentNo, 100)}
-                WHERE MarketPlaceOrderId = {Cap(marketPlaceOrderId, 100)} AND DocumentNo = '' AND URL LIKE '%shopee%'
+                WHERE PortalOrderId = {Cap(portalOrderId, 100)} AND DocumentNo = '' AND URL LIKE '%shopee%'
                 """);
         }
-        catch (Exception ex) { log.LogWarning(ex, "Could not link the tblAPILog rows of Shopee order {Order}", marketPlaceOrderId); }
+        catch (Exception ex) { log.LogWarning(ex, "Could not link the tblAPILog rows of Shopee order {Order}", portalOrderId); }
     }
 }

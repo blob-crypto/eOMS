@@ -91,7 +91,7 @@ public class InventoryDetailViewModel
 public class SalesReportViewModel
 {
     public record Row(DateTime OrderDate, string DocumentNo, string Status, string WebStoreId, string? Portal, string? ExternalDocumentNo,
-        string MarketPlaceOrderId, string? Customer, string? Country, string LocalExport, int LineNo, string ItemNo, string? ItemName,
+        string PortalOrderId, string? Customer, string? Country, string LocalExport, int LineNo, string ItemNo, string? ItemName,
         int Quantity, string? UOM, int BaseQuantity, string? BaseUOM, decimal UnitPrice, decimal TotalPrice);
 
     public static readonly string[] Statuses = ["OPEN", "RELEASED", "COMPLETED"];

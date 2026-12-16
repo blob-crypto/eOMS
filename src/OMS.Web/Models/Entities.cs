@@ -90,7 +90,7 @@ public static class Modules
     public const string Dashboard = "DSH001", Orders = "ORD001", OrdersView = "ORD002", DraftOrders = "DSO001",
         ItemLedgerReport = "RPT001", ItemLedgerInventoryReport = "RPT002", SalesReport = "RPT003", InventoryReport = "RPT004", SOAdmin = "SOA001",
         SOOverview = "SOV001", SOOverviewRelease = "SOV002", SOOverviewReopen = "SOV003", SOOverviewScan = "SOV004", SOOverviewMarketplaces = "SOV005", Picklists = "PCK001",
-        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", Brands = "BRD001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", ItemReclass = "RCL001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
+        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", WebStoreConfig = "WSC001", Brands = "BRD001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", ItemReclass = "RCL001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
         PurchaseOrders = "PUR001", DraftPurchaseOrders = "DPO001", Suppliers = "SUP001";
 }
 
@@ -356,9 +356,9 @@ public class SalesHeader : SalesHeaderBase
     /// <summary>The Ship-To the customer details were copied from (a snapshot: later Ship-To edits or deletes do not change the order). Empty when IsAdHoc.</summary>
     [MaxLength(50), Display(Name = "Ship-To")] public string? ShipToId { get; set; }
     [Display(Name = "Ad hoc")] public bool IsAdHoc { get; set; }
-    [MaxLength(50)] public string MarketPlace { get; set; } = "";
-    [MaxLength(50)] public string MarketPlaceOrderId { get; set; } = "";
-    [MaxLength(50)] public string MarketPlaceStatus { get; set; } = "";
+    [MaxLength(50)] public string Portal { get; set; } = "";
+    [MaxLength(50)] public string PortalOrderId { get; set; } = "";
+    [MaxLength(50)] public string PortalStatus { get; set; } = "";
     [MaxLength(50)] public string ShipmentMethodCode { get; set; } = "";
     [MaxLength(10)] public string LocalExport { get; set; } = "";
     [MaxLength(50)] public string ShipmentDocID { get; set; } = "";
@@ -417,15 +417,14 @@ public class SalesLine : SalesLineBase
     [MaxLength(50)] public string DraftDocumentNo { get; set; } = "";
     [MaxLength(50)] public string DraftDocumentLineNo { get; set; } = "";
     /// <summary>Marketplace references of the line, filled by the marketplace imports (empty otherwise); not every marketplace sends all of them.</summary>
-    [MaxLength(50)] public string? MarketPlaceOrderID { get; set; }
-    [MaxLength(50)] public string? MarketPlaceOrderLineID { get; set; }
-    [MaxLength(50)] public string? MarketPlaceLineItemId { get; set; }
-    [MaxLength(50)] public string? MarketPlaceLineItemVariantId { get; set; }
-    [MaxLength(50)] public string? MarketPlacePackNo { get; set; }
-    [MaxLength(50)] public string? MarketPlaceOrderType { get; set; }
-    [MaxLength(200)] public string? MarketPlaceSLA { get; set; }
+    [MaxLength(50)] public string? PortalOrderId { get; set; }
+    [MaxLength(50)] public string? PortalOrderLineId { get; set; }
+    [MaxLength(50)] public string? PortalLineItemId { get; set; }
+    [MaxLength(50)] public string? PortalLineItemVariantId { get; set; }
+    [MaxLength(50)] public string? PortalPackNo { get; set; }
+    [MaxLength(50)] public string? PortalOrderType { get; set; }
+    [MaxLength(200)] public string? PortalSLA { get; set; }
     [MaxLength(50)] public string? ShippingProviderType { get; set; }
-    [MaxLength(50)] public string? MarketPlaceSLATimeStamp { get; set; }
 }
 
 /// <summary>One item line of a draft sales order (tblSalesLineDraft), same key shape as SalesLine.</summary>

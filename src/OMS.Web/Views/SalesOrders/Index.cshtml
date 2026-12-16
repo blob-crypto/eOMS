@@ -34,7 +34,7 @@
         <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortCustomer, "Customer", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortCarrier, "Carrier Name", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortTracking, "Package Tracking No", sortBy)' />
-        <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortMarketPlaceOrderId, "MarketPlace Order ID", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortPortalOrderId, "Portal Order ID", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader(SalesOrderList.SortStatus, "Status", sortBy)' />
         <th></th>
     </tr></thead>
@@ -49,7 +49,7 @@
             <td>@o.CustomerName1</td>
             <td>@o.CarrierName</td>
             <td>@o.PackageTrackingNo</td>
-            <td>@o.MarketPlaceOrderId</td>
+            <td>@o.PortalOrderId</td>
             <td><span class="badge text-bg-@StatusTone.For(o.Status)">@o.Status</span></td>
             <td class="text-end text-nowrap">
                 <a asp-controller="SalesOrders" asp-action="View" asp-route-from="@from" asp-route-id="@o.DocumentNo" class="btn btn-sm btn-outline-primary">View</a>

@@ -16,7 +16,7 @@
 @if (Cu.HasModule(Modules.SOOverviewMarketplaces))
 {
 <div class="oms-card mb-5">
-    <div class="px-3 pt-3"><h2 class="h6 mb-2">Marketplaces</h2></div>
+    <div class="px-3 pt-3"><h2 class="h6 mb-2">Portals</h2></div>
     <ul class="nav nav-tabs px-3" role="tablist">
         @foreach (var (portal, _) in Model.PortalTabs)
         {
@@ -128,8 +128,8 @@
         <partial name="_SortHeader" model='new SortHeader("country", "Country", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("carrier", "Carrier Name", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("tracking", "Package Tracking No", sortBy)' />
-        <partial name="_SortHeader" model='new SortHeader("mporderid", "MarketPlace Order ID", sortBy)' />
-        <partial name="_SortHeader" model='new SortHeader("mpstatus", "MarketPlace Status", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("mporderid", "Portal Order ID", sortBy)' />
+        <partial name="_SortHeader" model='new SortHeader("mpstatus", "Portal Status", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("status", "Status", sortBy)' />
         <th></th>
     </tr></thead>
@@ -150,8 +150,8 @@
             <td>@o.Country</td>
             <td>@o.CarrierName</td>
             <td>@o.PackageTrackingNo</td>
-            <td>@o.MarketPlaceOrderId</td>
-            <td>@o.MarketPlaceStatus</td>
+            <td>@o.PortalOrderId</td>
+            <td>@o.PortalStatus</td>
             <td><span class="badge text-bg-@tone">@o.Status</span></td>
             <td class="text-end text-nowrap">
                 <a asp-controller="SalesOrders" asp-action="View" asp-route-id="@o.DocumentNo" asp-route-from="overview" class="btn btn-sm btn-outline-primary">View</a>

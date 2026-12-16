@@ -94,12 +94,12 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log, OMS.Web.Se
     private static bool Expiring(DateTime expiry) => expiry > None && expiry < DateTime.Now.AddMinutes(10);
 
     /// <summary>A signed GET of a business API. Returns the "data" element of a successful answer.</summary>
-    /// <param name="marketPlaceOrderId">The Lazada order the call is about, when it is about exactly one (written to tblAPILog).</param>
-    public async Task<JsonElement> GetAsync(string path, IDictionary<string, string> parameters, string marketPlaceOrderId = "")
+    /// <param name="portalOrderId">The Lazada order the call is about, when it is about exactly one (written to tblAPILog).</param>
+    public async Task<JsonElement> GetAsync(string path, IDictionary<string, string> parameters, string portalOrderId = "")
     {
         for (var attempt = 0; ; attempt++)
         {
-            var (root, code, message) = await SendAsync(baseUrl, path, parameters, config.AccessToken, marketPlaceOrderId);
+            var (root, code, message) = await SendAsync(baseUrl, path, parameters, config.AccessToken, portalOrderId);
             if (code == "0") return root.TryGetProperty("data", out var data) ? data.Clone() : default;
             // A rejected access token (IllegalAccessToken, AccessTokenExpired, ...) is refreshed once and the call repeated.
             if (attempt == 0 && code.Contains("AccessToken", StringComparison.OrdinalIgnoreCase)) {
@@ -114,7 +114,7 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log, OMS.Web.Se
     /// <summary>One call through Lazada's official .NET SDK (lib/LazopSdk/LazopSdk.dll, which adds app_key, timestamp, sign_method and the
     /// signature). The SDK only makes blocking calls, so it runs on a pool thread. Its trace logging is turned off (it would write request
     /// parameters, tokens included, to log files). Every call is written to tblAPILog (<see cref="WriteLogAsync"/>), answered or not.</summary>
-    private async Task<(JsonElement Root, string Code, string Message)> SendAsync(string url, string path, IDictionary<string, string> parameters, string? accessToken, string marketPlaceOrderId = "")
+    private async Task<(JsonElement Root, string Code, string Message)> SendAsync(string url, string path, IDictionary<string, string> parameters, string? accessToken, string portalOrderId = "")
     {
         var request = new LazopRequest(path);
         request.SetHttpMethod("GET");
@@ -135,12 +135,12 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log, OMS.Web.Se
         catch (Exception ex)
         {
             progress.Call("No response");
-            await WriteLogAsync(url + path, parameters, $"(no response) {ex.GetType().Name}: {ex.Message}", marketPlaceOrderId);
+            await WriteLogAsync(url + path, parameters, $"(no response) {ex.GetType().Name}: {ex.Message}", portalOrderId);
             log.LogWarning(ex, "Lazada call {Path} failed", path);
             throw new LazadaException($"Lazada could not be reached ({path}). Try again.");
         }
         progress.Call("Response received; reading the response JSON");
-        await WriteLogAsync(url + path, parameters, response.Body ?? "", marketPlaceOrderId);
+        await WriteLogAsync(url + path, parameters, response.Body ?? "", portalOrderId);
         JsonElement root;
         try { using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(response.Body) ? "{}" : response.Body); root = doc.RootElement.Clone(); }
         catch (JsonException)
@@ -190,14 +190,14 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log, OMS.Web.Se
     /// <summary>One row in tblAPILog (the user's own table, not in the EF model) per call: the URL, the call's own parameters as JSON (the
     /// SDK's app_key, timestamp, signature and access token are not among them; a refresh token is masked) and the answer with token values
     /// masked. A failure to write the log is logged and does not stop the call.</summary>
-    private async Task WriteLogAsync(string url, IDictionary<string, string> parameters, string response, string marketPlaceOrderId)
+    private async Task WriteLogAsync(string url, IDictionary<string, string> parameters, string response, string portalOrderId)
     {
         try
         {
             var payload = JsonSerializer.Serialize(parameters.ToDictionary(p => p.Key, p => SecretNames.Contains(p.Key) ? "***" : p.Value), PlainJson);
             await db.Database.ExecuteSqlAsync($"""
-                INSERT INTO dbo.tblAPILog (DocumentNo, MarketPlaceOrderId, URL, Payload, Response, UpdatedBy, UpdatedOn)
-                VALUES ('', {Cap(marketPlaceOrderId, 100)}, {Cap(url, 4000)}, {payload}, {Mask(response)}, {Cap(UserId, 100)}, {DateTime.Now})
+                INSERT INTO dbo.tblAPILog (DocumentNo, PortalOrderId, URL, Payload, Response, UpdatedBy, UpdatedOn)
+                VALUES ('', {Cap(portalOrderId, 100)}, {Cap(url, 4000)}, {payload}, {Mask(response)}, {Cap(UserId, 100)}, {DateTime.Now})
                 """);
         }
         catch (Exception ex) { log.LogWarning(ex, "Could not write tblAPILog for {Url}", url); }
@@ -208,16 +208,16 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log, OMS.Web.Se
     private static string Cap(string s, int max) => s.Length <= max ? s : s[..max];
 
     /// <summary>Fills DocumentNo on the tblAPILog rows of a Lazada order once a sales order has been made from it.</summary>
-    public async Task LinkLogAsync(string marketPlaceOrderId, string documentNo)
+    public async Task LinkLogAsync(string portalOrderId, string documentNo)
     {
         try
         {
             await db.Database.ExecuteSqlAsync($"""
                 UPDATE dbo.tblAPILog SET DocumentNo = {Cap(documentNo, 100)}
-                WHERE MarketPlaceOrderId = {Cap(marketPlaceOrderId, 100)} AND DocumentNo = '' AND URL LIKE '%lazada%'
+                WHERE PortalOrderId = {Cap(portalOrderId, 100)} AND DocumentNo = '' AND URL LIKE '%lazada%'
                 """);
         }
-        catch (Exception ex) { log.LogWarning(ex, "Could not link the tblAPILog rows of Lazada order {Order}", marketPlaceOrderId); }
+        catch (Exception ex) { log.LogWarning(ex, "Could not link the tblAPILog rows of Lazada order {Order}", portalOrderId); }
     }
 
     /// <summary>A property as text, whether Lazada sent it as a string or a number ("" if missing).</summary>
