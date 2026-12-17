@@ -44,7 +44,7 @@ public class HomeController(CurrentUserContext cu, IDashboardService dashboard, 
         vm.Data = await dashboard.GetAsync(vm.Company.CompanyId, vm.From, vm.To);
         vm.DataJson = JsonSerializer.Serialize(new
         {
-            daily = vm.Data.Daily.Select(d => new { label = d.Date.ToString("d MMM"), orders = d.Orders }),
+            daily = vm.Data.Daily.Select(d => new { label = d.Date.ToString("d MMM"), orders = d.Orders, by = d.ByPortal }),
             channels = vm.Data.ByChannel.Select(c => new { channel = c.Channel, orders = c.Orders })
         }).Replace("<", "<");
         return View(vm);

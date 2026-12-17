@@ -38,11 +38,59 @@ function drawBars(box, labels, values, fmt, color, empty = 'No orders yet', whol
     box.replaceChildren(svg);
 }
 
+// Stacked bars: one column per label, one coloured segment per portal (series = [{ name, color, values }], in stacking order from the bottom).
+function drawStacked(box, labels, series, fmt, empty = 'No orders yet') {
+    const W = 600, H = 260, L = 55, R = 10, T = 10, B = 40;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none' });
+    const totals = labels.map((_, i) => series.reduce((s, x) => s + x.values[i], 0));
+    const max = Math.ceil(niceMax(Math.max(0, ...totals)) / 4) * 4, plotH = H - T - B, plotW = W - L - R;
+    for (let i = 0; i <= 4; i++) {
+        const y = T + plotH - (plotH * i / 4);
+        svg.append(el('line', { x1: L, x2: W - R, y1: y, y2: y, stroke: '#e2e8f0' }));
+        svg.append(el('text', { x: L - 6, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#64748b' }, fmt(max * i / 4)));
+    }
+    const n = labels.length, slot = plotW / Math.max(n, 1), bw = Math.min(slot * 0.7, 48), step = Math.ceil(n / 8);
+    labels.forEach((label, i) => {
+        const x = L + slot * i + (slot - bw) / 2;
+        let y = T + plotH;
+        series.forEach(s => {
+            const v = s.values[i];
+            if (!v) return;
+            const h = plotH * v / max;
+            y -= h;
+            const r = el('rect', { x, y, width: bw, height: h, fill: s.color, stroke: '#fff', 'stroke-width': 0.5 });
+            r.append(el('title', {}, `${label} - ${s.name}: ${fmt(v)}`));
+            svg.append(r);
+        });
+        if (i % step === 0) svg.append(el('text', { x: x + bw / 2, y: H - B + 16, 'text-anchor': 'middle', 'font-size': 11, fill: '#64748b' }, label));
+    });
+    if (totals.every(v => v === 0))
+        svg.append(el('text', { x: W / 2, y: T + plotH / 2, 'text-anchor': 'middle', class: 'chart-empty' }, empty));
+    box.replaceChildren(svg);
+    // Legend under the chart: only the portals that have orders in the range.
+    if (box.nextElementSibling?.matches('.chart-legend')) box.nextElementSibling.remove();
+    const used = series.filter(s => s.values.some(v => v > 0));
+    if (used.length) {
+        const legend = document.createElement('div');
+        legend.className = 'chart-legend';
+        used.forEach(s => {
+            const item = document.createElement('span');
+            const dot = document.createElement('i');
+            dot.style.background = s.color;
+            item.append(dot, s.name);
+            legend.append(item);
+        });
+        box.after(legend);
+    }
+}
+
 const dataEl = document.getElementById('dashboard-data');
 if (dataEl) {
     const d = JSON.parse(dataEl.textContent);
     const fmt = v => v.toLocaleString(undefined, { maximumFractionDigits: 0 });
-    drawBars(document.getElementById('chart-daily'), d.daily.map(x => x.label), d.daily.map(x => x.orders), fmt, '#3b82f6', 'No orders yet', true);
+    // Daily orders: stacked by portal (same portals and colours as Orders by portal).
+    drawStacked(document.getElementById('chart-daily'), d.daily.map(x => x.label),
+        d.channels.map(c => ({ name: c.channel, color: PORTAL_COLORS[c.channel.toUpperCase()] || '#14213d', values: d.daily.map(x => (x.by || {})[c.channel] || 0) })), fmt);
     drawBars(document.getElementById('chart-channel'), d.channels.map(x => x.channel), d.channels.map(x => x.orders), fmt, d.channels.map(x => PORTAL_COLORS[(x.channel || '').toUpperCase()] || '#14213d'), 'No orders yet', true);
 }
 
@@ -692,7 +740,7 @@ document.querySelectorAll('select[data-options-for]').forEach(sel => {
             if (show && !firstShown) firstShown = o;
         });
         const current = sel.selectedOptions[0];
-        if (!current || current.disabled) sel.value = firstShown ? firstShown.value : '';
+        if (!current || current.disabled) { if (firstShown) firstShown.selected = true; else sel.selectedIndex = -1; }   // not sel.value: another store's hidden option can have the same value
     };
     source.addEventListener('change', sync);
     sync();
