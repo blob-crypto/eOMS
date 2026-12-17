@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216143438_OrderNumberKeys";
+    public override string LastMigrationId => "20261217164119_StoreDescriptionOfGoods";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -278,6 +278,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)")
                     .HasDefaultValue("");
+
+                b.Property<string>("DescriptionOfGoods")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("")
+                    .HasColumnName("DescriprionOfGoods");
 
                 b.Property<string>("StoreName")
                     .IsRequired()
@@ -1036,6 +1043,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsAvailable = true,
                         ModuleGroup = "Setup",
                         Name = "Web Store Config"
+                    },
+                    new
+                    {
+                        ModuleId = "CAR001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Setup",
+                        Name = "Carriers"
                     },
                     new
                     {

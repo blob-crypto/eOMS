@@ -1,0 +1,47 @@
+@using OMS.Web.Services
+@model CarrierEditViewModel
+@{ ViewData["Title"] = Model.Carrier.Name; }
+<oms-title>
+    <div class="me-auto"><h1>@(Model.Creating ? "New " + Model.Carrier.Name + " account" : Model.Carrier.Name + " · " + Model.CarrierId)</h1><div class="text-muted small">@Model.Company.Name · @Model.Carrier.Table</div></div>
+</oms-title>
+@if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
+<form method="post" asp-action="Edit" asp-route-carrier="@Model.Carrier.Slug" autocomplete="off">
+    <input type="hidden" name="creating" value="@Model.Creating.ToString().ToLowerInvariant()" />
+    <partial name="_RequiredNote" />
+    <div class="oms-card p-4 mb-3" style="max-width:960px">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label @(Model.Creating ? "oms-req" : "")" for="f-CarrierId">Carrier ID</label>
+                @if (Model.Creating) { <input class="form-control" id="f-CarrierId" name="carrierId" maxlength="100" value="@Model.CarrierId" /> }
+                else { <input class="form-control oms-locked" id="f-CarrierId" disabled value="@Model.CarrierId" /><input type="hidden" name="carrierId" value="@Model.CarrierId" /> }
+            </div>
+            <div class="col-md-6">
+                <label class="form-label @(Model.Creating ? "oms-req" : "")" for="f-StoreId">Store</label>
+                @if (Model.Creating)
+                {
+                    <select class="form-select" id="f-StoreId" name="storeId">
+                        <option value="">Select a store</option>
+                        @foreach (var s in Model.Stores) { <option value="@s" selected="@(s == Model.StoreId)">@s</option> }
+                    </select>
+                }
+                else { <input class="form-control oms-locked" id="f-StoreId" disabled value="@Model.StoreId" /><input type="hidden" name="storeId" value="@Model.StoreId" /> }
+            </div>
+            @foreach (var f in Model.Carrier.Fields)
+            {
+                var value = Model.Values.GetValueOrDefault(f.Column) ?? "";
+                <div class="@(f.MaxLength >= 300 ? "col-12" : "col-md-6")">
+                    <label class="form-label" for="f-@f.Column">@f.Label</label>
+                    <input class="form-control" id="f-@f.Column" name="values[@f.Column]" maxlength="@f.MaxLength" value="@value" inputmode="@(f.Kind == ConfigKind.Number ? "numeric" : "text")" />
+                </div>
+            }
+        </div>
+    </div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">Save</button><a oms-back asp-action="Index" asp-route-carrier="@Model.Carrier.Slug" class="btn btn-outline-secondary">Cancel</a>
+        @if (!Model.Creating) { <button type="submit" form="delete-form" class="btn btn-outline-danger ms-auto">Delete</button> }</div>
+</form>
+@if (!Model.Creating)
+{
+    <form id="delete-form" method="post" asp-action="Delete" asp-route-carrier="@Model.Carrier.Slug" data-confirm="Delete @Model.Carrier.Name '@Model.CarrierId' for store @Model.StoreId?">
+        <input type="hidden" name="carrierId" value="@Model.CarrierId" /><input type="hidden" name="storeId" value="@Model.StoreId" />
+    </form>
+}

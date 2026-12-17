@@ -53,6 +53,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<Item>().ToTable("tblItem");
         b.Entity<ShipTo>().ToTable("tblCompanyShipTo");
         b.Entity<CompanyStore>().ToTable("tblCompanyStore").HasKey(s => s.StoreId);
+        b.Entity<CompanyStore>().Property(s => s.DescriptionOfGoods).HasColumnName("DescriprionOfGoods");   // the column is spelled so in the database
         b.Entity<CompanyWebStore>().ToTable("tblCompanyWebStore").HasKey(s => s.WebStoreId);
         b.Entity<BrandInfo>().ToTable("tblBrand").HasKey(x => new { x.CompanyId, x.Brand });
         // The user's own table; HostURL is nchar(10) there.
@@ -175,6 +176,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             new Module { ModuleId = "STR001", ModuleGroup = "Setup", Name = "Stores", IsAvailable = true },
             new Module { ModuleId = "WST001", ModuleGroup = "Setup", Name = "Web Stores", IsAvailable = true },
             new Module { ModuleId = "WSC001", ModuleGroup = "Setup", Name = "Web Store Config", IsAvailable = true },
+            new Module { ModuleId = "CAR001", ModuleGroup = "Setup", Name = "Carriers", IsAvailable = true },
             new Module { ModuleId = "BRD001", ModuleGroup = "Setup", Name = "Brands", IsAvailable = true },
             new Module { ModuleId = "ADJ001", ModuleGroup = "Warehouse", Name = "Inventory Adjustments", IsAvailable = true },
             new Module { ModuleId = "TRF001", ModuleGroup = "Warehouse", Name = "Inventory Transfers", IsAvailable = true },

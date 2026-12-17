@@ -97,7 +97,7 @@ if (dataEl) {
 // Confirm before submitting forms marked data-confirm.
 document.querySelectorAll('form[data-confirm]').forEach(f => f.addEventListener('submit', e => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
 // A Delete button the record is not allowed to use (data-blocked holds the reason) tells the user why instead of submitting.
-document.querySelectorAll("[data-blocked]").forEach(b => b.addEventListener("click", e => { e.preventDefault(); alert(b.dataset.blocked); }));
+document.querySelectorAll("[data-blocked]:not([data-blocked=\"\"])").forEach(b => b.addEventListener("click", e => { e.preventDefault(); alert(b.dataset.blocked); }));
 
 // Tick boxes in a list: data-check-all="name" ticks every box of that name; data-check-count="name" shows how many are ticked.
 document.querySelectorAll('input[data-check-all]').forEach(all => {

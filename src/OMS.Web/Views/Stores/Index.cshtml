@@ -16,6 +16,7 @@
     <thead><tr>
         <partial name="_SortHeader" model='new SortHeader("storeid", "Store ID", sortBy)' />
         <partial name="_SortHeader" model='new SortHeader("name", "Store name", sortBy)' />
+        <th>Description of goods</th>
         <th>Locations</th>
         <partial name="_SortHeader" model='new SortHeader("updated", "Last updated", sortBy, null, true)' />
         <th></th>
@@ -26,6 +27,7 @@
         <tr>
             <td class="fw-semibold">@s.Store.StoreId</td>
             <td>@s.Store.StoreName</td>
+            <td>@s.Store.DescriptionOfGoods</td>
             <td class="small">@if (s.Locations.Length > 0) { @s.Locations } else { <span class="text-muted">None</span> }</td>
             <td class="text-muted small">@s.Store.UpdatedOn.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(s.Store.UpdatedBy) ? " by " + s.Store.UpdatedBy : "")</td>
             <td class="text-end text-nowrap">

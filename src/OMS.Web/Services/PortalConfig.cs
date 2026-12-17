@@ -8,7 +8,7 @@ using OMS.Web.Models;
 
 namespace OMS.Web.Services;
 
-public enum ConfigKind { Text, LongText, DateTime, Status, Switch }
+public enum ConfigKind { Text, LongText, DateTime, Status, Switch, Number }
 
 /// <summary>One column of a marketplace configuration table. Every column the screen lists is shown and editable, keys and secrets included.</summary>
 public sealed record ConfigField(string Column, string Label, ConfigKind Kind = ConfigKind.Text, int MaxLength = 50);

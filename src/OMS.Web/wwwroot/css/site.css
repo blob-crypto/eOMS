@@ -149,7 +149,7 @@ h1 .nav-icon { width: 1.5rem; height: 1.5rem; margin-right: .5rem; vertical-alig
 
 /* Marks a compulsory field. */
 .oms-req::after { content: " *"; color: #dc3545; font-weight: 700; }
-.btn[data-blocked] { opacity: .6; }
+.btn[data-blocked]:not([data-blocked=""]) { opacity: .6; }
 
 /* Sortable column headings (Shared/_SortHeader). */
 .oms-sort { color: inherit; text-decoration: none; }
@@ -189,3 +189,10 @@ h1 .nav-icon { width: 1.5rem; height: 1.5rem; margin-right: .5rem; vertical-alig
     .oms-picklist :is(table, .form-check-input) { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     .oms-picklist .form-check-input:disabled { opacity: 1; }
 }
+
+/* Sub-group inside a sidebar group (Setup → Carriers): same <details>, quieter heading, entries indented one more step. */
+.oms-subgroup { margin-top: 0; }
+.oms-group > .oms-subgroup > summary { text-transform: none; letter-spacing: 0; font-size: .8rem; padding: .35rem .5rem .35rem 1.75rem; }
+.oms-subgroup > .nav-link { padding-left: 3rem; }
+.oms-shell.collapsed .oms-subgroup > summary { border-top: 0; padding-left: 0; }
+.oms-shell.collapsed .oms-subgroup > .nav-link { padding-left: 0; }

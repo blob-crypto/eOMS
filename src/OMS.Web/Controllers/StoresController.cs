@@ -63,7 +63,7 @@ public class StoresController(AppDbContext db, CurrentUserContext cu) : OmsContr
         if (string.IsNullOrEmpty(id)) { vm.Creating = true; return View(vm); }
         var s = await db.CompanyStores.AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == vm.Company.CompanyId && x.StoreId == id);
         if (s == null) return NotFound();
-        vm.Input = new StoreEditViewModel.InputModel { StoreId = s.StoreId, StoreName = s.StoreName };
+        vm.Input = new StoreEditViewModel.InputModel { StoreId = s.StoreId, StoreName = s.StoreName, DescriptionOfGoods = s.DescriptionOfGoods };
         vm.UpdatedOn = s.UpdatedOn; vm.UpdatedBy = s.UpdatedBy;
         vm.SelectedLocations = await db.LocationStores.AsNoTracking().Where(x => x.StoreId == s.StoreId).Select(x => x.LocationId).ToListAsync();
         return View(vm);
@@ -94,6 +94,7 @@ public class StoresController(AppDbContext db, CurrentUserContext cu) : OmsContr
 
         if (vm.Creating) { s = new CompanyStore { StoreId = id, CompanyId = cid }; db.CompanyStores.Add(s); }
         s!.StoreName = vm.Input.StoreName?.Trim();
+        s.DescriptionOfGoods = vm.Input.DescriptionOfGoods?.Trim();
         s.UpdatedOn = DateTime.UtcNow; s.UpdatedBy = cu.User?.Id ?? "";
         // Locations this store may use: add the newly ticked ones, remove the unticked ones.
         var current = vm.Creating ? new List<LocationStore>() : await db.LocationStores.Where(x => x.StoreId == id).ToListAsync();

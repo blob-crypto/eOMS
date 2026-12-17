@@ -1,0 +1,27 @@
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace OMS.Web.Data.Migrations;
+
+/// <inheritdoc />
+public partial class CarriersModule : Migration
+{
+    /// <inheritdoc />
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.InsertData(
+            table: "tblModule",
+            columns: new[] { "ModuleId", "IsAdmin", "IsAvailable", "ModuleGroup", "Name" },
+            values: new object[] { "CAR001", false, true, "Setup", "Carriers" });
+    }
+
+    /// <inheritdoc />
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DeleteData(
+            table: "tblModule",
+            keyColumn: "ModuleId",
+            keyValue: "CAR001");
+    }
+}

@@ -12,7 +12,7 @@ public interface IDashboardService
 
 /// <summary>Dashboard figures from the current company's sales orders (all statuses; draft orders are not counted), by order date.
 /// Orders by portal counts them by the order's web store Portal (tblCompanyWebStore.Portal):
-/// every known portal is listed (in <see cref="Models.WebStorePortals.All"/> order, zero when it has no orders), then any other portal value found.</summary>
+/// every known portal the company has web stores in is listed (in <see cref="Models.WebStorePortals.All"/> order, zero when it has no orders), then any other portal value found.</summary>
 public class SalesDashboardService(Data.AppDbContext db) : IDashboardService
 {
     public const string NoPortal = "(no portal)";
@@ -40,7 +40,9 @@ public class SalesDashboardService(Data.AppDbContext db) : IDashboardService
 
         var byPortal = orders.GroupBy(o => PortalName(o.Portal))
             .ToDictionary(g => g.Key, g => new ChannelOrders(g.Key, g.Count()));
-        var channels = Models.WebStorePortals.All.Select(p => byPortal.GetValueOrDefault(p) ?? new ChannelOrders(p, 0))
+        var owned = (await db.CompanyWebStores.AsNoTracking().Where(w => w.CompanyId == companyId).Select(w => w.Portal).ToListAsync())
+            .Select(PortalName).ToHashSet();
+        var channels = Models.WebStorePortals.All.Where(p => owned.Contains(p) || byPortal.ContainsKey(p)).Select(p => byPortal.GetValueOrDefault(p) ?? new ChannelOrders(p, 0))
             .Concat(byPortal.Values.Where(c => !Models.WebStorePortals.All.Contains(c.Channel)).OrderBy(c => c.Channel)).ToList();
 
         return new DashboardData(days, channels);

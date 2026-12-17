@@ -123,6 +123,7 @@ public class StoreEditViewModel
     {
         [MaxLength(50), Display(Name = "Store ID")] public string StoreId { get; set; } = "";
         [Required, MaxLength(100), Display(Name = "Store name")] public string? StoreName { get; set; }
+        [MaxLength(100), Display(Name = "Description of goods")] public string? DescriptionOfGoods { get; set; }
     }
 }
 

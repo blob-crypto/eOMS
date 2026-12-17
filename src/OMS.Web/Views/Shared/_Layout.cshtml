@@ -30,6 +30,10 @@
             ("Units of measure", "/Admin/Uom", Cu.HasModule(Modules.Uom), NavIcons.ForPage("/Admin/Uom")!),
             ("Locations", "/Admin/Locations", Cu.HasModule(Modules.Locations), NavIcons.ForPage("/Admin/Locations")!), ("Bins", "/Admin/Bins", Cu.HasModule(Modules.Bins), NavIcons.ForPage("/Admin/Bins")!) }),
     };
+    // Sub-group of Setup: one maintenance page per carrier configuration table.
+    var carrierItems = hasCo && Cu.HasModule(Modules.Carriers)
+        ? CarrierConfig.All.Select(c => (Label: c.Name, Href: "/Carriers/" + c.Slug, Visible: true, Icon: NavIcons.ForPage("/Carriers")!)).ToList()
+        : new List<(string Label, string? Href, bool Visible, string Icon)>();
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -56,14 +60,22 @@
                 @foreach (var g in NavGroups)
                 {
                     var visible = g.Items.Where(i => i.Visible).ToList();
-                    if (visible.Count == 0) { continue; }
-                    var open = visible.Any(i => i.Href != null && Active(i.Href) != "");
+                    var sub = g.Title == "Setup" ? carrierItems : [];
+                    if (visible.Count == 0 && sub.Count == 0) { continue; }
+                    var open = visible.Concat(sub).Any(i => i.Href != null && Active(i.Href) != "");
                     <details class="oms-group" data-group="@g.Title" open="@(open || collapsed)">
                         <summary title="@g.Title">@Html.Raw(NavIcons.Svg(g.Icon))<span class="nav-text">@g.Title</span></summary>
                         @foreach (var i in visible)
                         {
                             if (i.Href == null) { <span class="nav-link disabled" title="@i.Label (coming soon)">@Html.Raw(NavIcons.Svg(i.Icon))<span class="nav-text">@i.Label <span class="badge text-bg-secondary ms-1">Soon</span></span></span> }
                             else { <a class="nav-link @Active(i.Href)" href="@i.Href" title="@i.Label">@Html.Raw(NavIcons.Svg(i.Icon))<span class="nav-text">@i.Label</span></a> }
+                        }
+                        @if (sub.Count > 0)
+                        {
+                            <details class="oms-group oms-subgroup" data-group="Carriers" open="@(sub.Any(i => Active(i.Href!) != "") || collapsed)">
+                                <summary title="Carriers">@Html.Raw(NavIcons.Svg("truck"))<span class="nav-text">Carriers</span></summary>
+                                @foreach (var i in sub) { <a class="nav-link @Active(i.Href!)" href="@i.Href" title="@i.Label">@Html.Raw(NavIcons.Svg(i.Icon))<span class="nav-text">@i.Label</span></a> }
+                            </details>
                         }
                     </details>
                 }
