@@ -50,7 +50,7 @@ public class RolesController(AppDbContext db) : OmsController
     }
 
     private async Task CheckDeleteAsync(RoleEditViewModel vm) =>
-        vm.DeleteBlocked = await db.Users.AnyAsync(u => u.RoleId == vm.RoleId) ? "Remove it from its users first" : null;
+        vm.DeleteBlocked = await db.Users.AnyAsync(u => u.RoleId == vm.RoleId) ? "This role cannot be deleted because users still hold it. Give those users another role first." : null;
 
     [HttpGet("Edit/{id?}")]
     public async Task<IActionResult> Edit(string? id)

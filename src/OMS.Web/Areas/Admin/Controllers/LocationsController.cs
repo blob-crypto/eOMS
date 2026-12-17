@@ -50,7 +50,7 @@ public class LocationsController(AppDbContext db) : OmsController
     }
 
     private async Task CheckDeleteAsync(LocationEditViewModel vm, string id) =>
-        vm.DeleteBlocked = await db.LocationBins.AnyAsync(b => b.LocationId == id) ? "Remove its bins first (Setup > Bins)" : null;
+        vm.DeleteBlocked = await db.LocationBins.AnyAsync(b => b.LocationId == id) ? "This location cannot be deleted because it still has bins. Remove its bins first (Admin > Bins)." : null;
 
     [HttpGet("Edit/{id?}")]
     public async Task<IActionResult> Edit(string? id)

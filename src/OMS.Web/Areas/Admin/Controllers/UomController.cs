@@ -46,7 +46,7 @@ public class UomController(AppDbContext db, CurrentUserContext cu) : OmsControll
     }
 
     private async Task CheckDeleteAsync(UomEditViewModel vm, string code) =>
-        vm.DeleteBlocked = await db.Items.AnyAsync(i => i.UOM == code) || await db.ItemUoms.AnyAsync(c => c.UOM == code) ? "Used by items" : null;
+        vm.DeleteBlocked = await db.Items.AnyAsync(i => i.UOM == code) || await db.ItemUoms.AnyAsync(c => c.UOM == code) ? "This unit cannot be deleted because items use it (as base unit or in a conversion). Deactivate it instead." : null;
 
     [HttpGet("Edit/{id?}")]
     public async Task<IActionResult> Edit(string? id)

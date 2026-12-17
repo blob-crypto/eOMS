@@ -15,6 +15,8 @@ public class CompanyIndexViewModel
     public SortState Sort { get; set; } = null!;
     public List<Company> Items { get; set; } = new();
     public string? Q { get; set; }
+    public string? Message { get; set; }
+    public bool IsError { get; set; }
     public Pager Pager { get; set; } = new(1, Paging.DefaultSize, 0);
 }
 
@@ -22,6 +24,7 @@ public class CompanyEditViewModel
 {
     public Company Company { get; set; } = new();
     public bool Creating { get; set; }
+    [BindNever, ValidateNever] public string? DeleteBlocked { get; set; }
     [BindNever, ValidateNever] public List<CountryInfo> Countries { get; set; } = new();
 }
 

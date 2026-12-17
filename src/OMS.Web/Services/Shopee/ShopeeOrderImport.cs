@@ -45,6 +45,12 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
     {
         var result = new ShopeeImportResult { Found = orders.Count };
         if (orders.Count == 0) return result;
+
+        // Shopee fulfils these itself: they are not imported, but the user is told which ones.
+        foreach (var o in orders.Where(o => IsFulfilledByShopee(o.Detail)))
+            result.Skipped.Add($"Shopee order {o.OrderSn} not imported: it is to be fulfilled by Shopee.");
+        orders = orders.Where(o => !IsFulfilledByShopee(o.Detail)).ToList();
+        if (orders.Count == 0) return result;
         progress.Work($"Checking which of the {orders.Count} order(s) are already in OMS");
 
         // Already imported: same Shopee order number (Portal SHOPEE) or as External Document No, in any status.
@@ -128,7 +134,7 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
             var data = await shopee.GetAsync("/api/v2/order/get_order_detail", new Dictionary<string, string>
             {
                 ["order_sn_list"] = string.Join(",", batch),
-                ["response_optional_fields"] = "buyer_user_id,buyer_username,recipient_address,item_list,note,shipping_carrier,checkout_shipping_carrier,create_time,order_status,package_list,ship_by_date"
+                ["response_optional_fields"] = "buyer_user_id,buyer_username,recipient_address,item_list,note,shipping_carrier,checkout_shipping_carrier,create_time,order_status,package_list,ship_by_date,fulfillment_flag"
             }, batch.Length == 1 ? batch[0] : "");   // the log names the order only when the call is about one
             if (data.ValueKind != JsonValueKind.Object || !data.TryGetProperty("order_list", out var list) || list.ValueKind != JsonValueKind.Array) continue;
             foreach (var d in list.EnumerateArray())
@@ -140,6 +146,10 @@ public class ShopeeOrderImport(AppDbContext db, ShopeeClient shopee, ILogger<Sho
         }
         return orders.Where(o => o.OrderSn != "").OrderBy(o => o.OrderDate).ThenBy(o => LazadaClient.Num(o.Detail, "create_time")).ThenBy(o => o.OrderSn, StringComparer.Ordinal).ToList();
     }
+
+    /// <summary>True when Shopee's fulfillment_flag says Shopee ships the order itself (fulfilled_by_shopee).</summary>
+    public static bool IsFulfilledByShopee(JsonElement detail) =>
+        LazadaClient.Str(detail, "fulfillment_flag").Trim().Equals("fulfilled_by_shopee", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The order's date (local day of its Unix create_time).</summary>
     private static DateTime DateOf(decimal createTime) =>
