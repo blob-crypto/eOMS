@@ -1,0 +1,47 @@
+@model RmaDetailsViewModel
+@inject CurrentUserContext Cu
+@{
+    var o = Model.Order;
+    ViewData["Title"] = "Customer return " + o.DocumentNo;
+    var addr = string.Join(", ", new[] { o.Address1, o.Address2, o.City, o.State, o.Country, o.PostalCode }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    var received = o.Status == "COMPLETED";
+    var canViewSales = Cu.HasModule(Modules.Orders) || Cu.HasModule(Modules.OrdersView) || Cu.HasModule(Modules.SOOverview) || Cu.HasModule(Modules.SOAdmin);
+    string Show(string? v) => string.IsNullOrEmpty(v) ? "-" : v;
+    string Day(DateTime d) => d.Year > 1900 ? d.ToString("d MMM yyyy") : "-";
+}
+<oms-title>
+    <div class="me-auto"><h1>@o.DocumentNo <span class="badge text-bg-@StatusTone.For(o.Status) fs-6 align-middle">@o.Status</span></h1><div class="text-muted small">@Model.Company.Name · last updated @o.UpdatedOn.ToLocalTime().ToString("d MMM yyyy HH:mm")@(!string.IsNullOrEmpty(o.UpdatedBy) ? " by " + o.UpdatedBy : "")</div></div>
+    <div class="d-flex gap-2">
+        @if (o.Status == "OPEN")
+        {
+            <a asp-action="Receive" asp-route-id="@o.DocumentNo" class="btn btn-success btn-sm">Receive</a>
+            <a asp-action="Edit" asp-route-id="@o.DocumentNo" class="btn btn-primary btn-sm">Edit</a>
+        }
+        <a oms-back asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to list</a>
+    </div>
+</oms-title>
+@if (TempData["Message"] is string msg) { <div class="alert alert-success py-2">@msg</div> }
+@if (TempData["Error"] is string err) { <div class="alert alert-danger py-2">@err</div> }
+<div class="oms-card p-4 mb-3">
+    <div class="row g-3">
+        <div class="col-md-3"><div class="text-muted small">Return date</div>@Day(o.OrderDate)</div>
+        <div class="col-md-3"><div class="text-muted small">Received on</div>@Day(o.PostingDate)</div>
+        <div class="col-md-3"><div class="text-muted small">External Document No</div>@Show(o.ExternalDocumentNo)</div>
+        <div class="col-md-3"><div class="text-muted small">Sales order</div>@if (!string.IsNullOrEmpty(o.SalesDocumentNo) && canViewSales) { <a asp-controller="SalesOrders" asp-action="View" asp-route-id="@o.SalesDocumentNo">@o.SalesDocumentNo</a> } else { @Show(o.SalesDocumentNo) }</div>
+        <div class="col-md-6"><div class="text-muted small">Customer</div>@Show(o.CustomerName1)@if (!string.IsNullOrEmpty(o.CustomerName2)) { <div class="small">@o.CustomerName2</div> }@if (!string.IsNullOrEmpty(o.Phone)) { <div class="small">@o.Phone</div> }@if (!string.IsNullOrEmpty(o.Email)) { <div class="small">@o.Email</div> }</div>
+        <div class="col-md-6"><div class="text-muted small">Customer address</div>@(addr.Length == 0 ? "-" : addr)</div>
+        <div class="col-12"><div class="text-muted small">Remarks</div>@Show(o.Remarks)</div>
+    </div>
+</div>
+<div class="oms-card table-responsive">
+<table class="table mb-0 align-middle">
+    <thead><tr><th>#</th><th>Item No</th><th>Description</th><th class="text-end">Qty</th><th>UOM</th><th>Reason</th>@if (received) { <th>Location</th><th>Bin</th><th>Lot No</th><th>Customer lot ref</th><th>Expiry</th> }</tr></thead>
+    <tbody>
+    @foreach (var l in o.Lines.OrderBy(x => x.DocumentLineNo))
+    {
+        <tr><td>@l.DocumentLineNo</td><td class="fw-semibold">@l.ItemNo</td><td>@l.ItemName</td><td class="text-end">@l.Quantity.ToString("N0")</td><td>@l.UOM</td><td>@l.Reason</td>@if (received) { <td>@l.LocationId</td><td>@l.BinCode</td><td>@l.LotNo</td><td>@Show(l.CustomerLotRef)</td><td class="text-nowrap">@Day(l.ExpirationDate)</td> }</tr>
+    }
+    </tbody>
+    <tfoot><tr class="fw-semibold"><td colspan="3" class="text-end">Total</td><td class="text-end">@o.Lines.Sum(l => l.Quantity).ToString("N0")</td><td colspan="@(received ? 7 : 2)"></td></tr></tfoot>
+</table>
+</div>

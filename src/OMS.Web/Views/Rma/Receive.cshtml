@@ -1,0 +1,55 @@
+@model RmaReceiveViewModel
+@{ var o = Model.Order; ViewData["Title"] = "Receive " + o.DocumentNo; var i = 0; }
+<oms-title>
+    <div class="me-auto"><h1>@ViewData["Title"]</h1><div class="text-muted small">@Model.Company.Name · @o.CustomerName1@(string.IsNullOrEmpty(o.SalesDocumentNo) ? "" : " · " + o.SalesDocumentNo)</div></div>
+</oms-title>
+@if (Model.Errors.Count > 0) { <div class="alert alert-danger py-2">Nothing was received.<ul class="mb-0">@foreach (var e in Model.Errors) { <li>@e</li> }</ul></div> }
+@if (Model.Places.Count == 0) { <div class="alert alert-warning py-2">None of this company's stores has a location with bins. Grant a location to a store (Setup &rarr; Stores) and add bins (Admin &rarr; Bins) before receiving.</div> }
+<partial name="_RequiredNote" />
+<form method="post" asp-action="Receive" asp-route-id="@o.DocumentNo" data-confirm="Receive all lines of @o.DocumentNo into stock? This cannot be undone.">
+    <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
+    <input type="hidden" name="version" value="@o.UpdatedOn.Ticks" />
+    <div class="oms-card p-3 mb-3">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label for="rma-place" class="form-label">Location / bin for all lines</label>
+                <select id="rma-place" name="DefaultPlace" class="form-select">
+                    <option value="">(choose per line)</option>
+                    @foreach (var p in Model.Places) { <option value="@p.Value" selected="@(p.Value == Model.DefaultPlace)">@p.Text</option> }
+                </select>
+            </div>
+            <div class="col-md-8 d-flex align-items-end"><div class="text-muted small">A line with its own location / bin goes there instead. For damaged goods choose an MRB bin, so they are not available to sell.</div></div>
+        </div>
+    </div>
+    <div class="oms-card table-responsive mb-3">
+    <table class="table mb-0 align-middle">
+        <thead><tr><th>#</th><th>Item No</th><th>Description</th><th class="text-end">Quantity</th><th style="min-width:220px">Location / bin</th><th style="width:170px">Expiry date</th><th style="width:200px">Customer lot ref</th></tr></thead>
+        <tbody>
+        @foreach (var l in o.Lines.OrderBy(x => x.DocumentLineNo))
+        {
+            var posted = Model.Lines.FirstOrDefault(x => x.DocumentLineNo == l.DocumentLineNo);
+            <tr>
+                <td>@l.DocumentLineNo<input type="hidden" name="Lines[@i].DocumentLineNo" value="@l.DocumentLineNo" /></td>
+                <td class="fw-semibold">@l.ItemNo</td>
+                <td>@l.ItemName@if (!string.IsNullOrEmpty(l.Reason)) { <div class="small text-muted">@l.Reason</div> }</td>
+                <td class="text-end text-nowrap">@l.Quantity.ToString("N0") @l.UOM</td>
+                <td>
+                    <select name="Lines[@i].Place" class="form-select form-select-sm" aria-label="Location and bin for line @l.DocumentLineNo">
+                        <option value="">(as above)</option>
+                        @foreach (var p in Model.Places) { <option value="@p.Value" selected="@(p.Value == posted?.Place)">@p.Text</option> }
+                    </select>
+                </td>
+                <td>
+                    @if (Model.ExpiringItems.Contains(l.ItemNo)) { <input type="date" name="Lines[@i].ExpirationDate" value="@posted?.ExpirationDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required aria-label="Expiry date for line @l.DocumentLineNo (required)" /> }
+                    else { <span class="text-muted small">Does not expire</span> }
+                </td>
+                <td><input name="Lines[@i].CustomerLotRef" value="@posted?.CustomerLotRef" maxlength="50" class="form-control form-control-sm" aria-label="Customer lot ref for line @l.DocumentLineNo" /></td>
+            </tr>
+            i++;
+        }
+        </tbody>
+    </table>
+    </div>
+    <div class="text-muted small mb-3">Every line is received in full, under a new lot number. Every line needs a location and bin; items that can expire need an expiry date.</div>
+    <div class="d-flex gap-2"><button class="btn btn-success" disabled="@(Model.Places.Count == 0)">Receive into stock</button><a oms-back asp-action="View" asp-route-id="@o.DocumentNo" class="btn btn-outline-secondary">Cancel</a></div>
+</form>

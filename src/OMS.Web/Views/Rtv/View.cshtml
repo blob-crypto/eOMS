@@ -39,8 +39,6 @@
         <div class="col-md-3"><div class="text-muted small">Posted on</div>@Day(o.PostingDate)</div>
         <div class="col-md-3"><div class="text-muted small">External Document No</div>@Show(o.ExternalDocumentNo)</div>
         <div class="col-md-3"><div class="text-muted small">Purchase order</div>@Show(o.PurchaseDocumentNo)</div>
-        <div class="col-md-3"><div class="text-muted small">Carrier name</div>@Show(o.CarrierName)</div>
-        <div class="col-md-3"><div class="text-muted small">Package tracking no</div>@Show(o.PackageTrackingNo)</div>
         <div class="col-md-6"><div class="text-muted small">Remarks</div>@Show(o.Remarks)</div>
         <div class="col-md-6"><div class="text-muted small">Supplier@(o.IsAdHoc ? " (ad hoc)" : !string.IsNullOrEmpty(o.SupplierId) ? " (" + o.SupplierId + ")" : "")</div>@Show(o.SupplierName)@if (!string.IsNullOrEmpty(o.ContactPerson)) { <div class="small">@o.ContactPerson</div> }@if (!string.IsNullOrEmpty(o.Phone)) { <div class="small">@o.Phone</div> }@if (!string.IsNullOrEmpty(o.Email)) { <div class="small">@o.Email</div> }</div>
         <div class="col-md-6"><div class="text-muted small">Supplier address</div>@(addr.Length == 0 ? "-" : addr)</div>

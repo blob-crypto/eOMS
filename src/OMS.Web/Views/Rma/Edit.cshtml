@@ -1,0 +1,121 @@
+@model RmaEditViewModel
+@{
+    ViewData["Title"] = Model.Creating ? "New customer return" : "Edit customer return " + Model.DocumentNo;
+    var fromOrder = Model.OrderLines.Count > 0;
+    var ro = fromOrder ? "readonly" : null;
+    var names = Model.ItemOptions.ToDictionary(i => i.Id, i => i.Name, StringComparer.OrdinalIgnoreCase);
+}
+<oms-title>
+    <div class="me-auto"><h1>@ViewData["Title"]</h1><div class="text-muted small">@Model.Company.Name</div></div>
+</oms-title>
+<form method="post">
+    @* First submit button of the form, so Enter saves (not "Load order"). *@
+    <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">Save</button>
+    <input type="hidden" asp-for="Creating" />
+    <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+    <partial name="_RequiredNote" />
+    <div class="oms-card p-4 mb-3">
+        <h2 class="h6 mb-3">Return</h2>
+        <div class="row g-3">
+            <div class="col-md-3"><label asp-for="Input.OrderDate" class="form-label"></label><input asp-for="Input.OrderDate" type="date" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Input.ExternalDocumentNo" class="form-label"></label><input asp-for="Input.ExternalDocumentNo" class="form-control" /></div>
+            <div class="col-md-5">
+                <label for="rma-order" class="form-label">Sales order</label>
+                @if (Model.Creating)
+                {
+                    <div class="input-group">
+                        <input id="rma-order" name="Input.SalesDocumentNo" value="@Model.Input.SalesDocumentNo" class="form-control" list="rma-orders" autocomplete="off" />
+                        <button type="submit" asp-action="Load" asp-route-returnUrl="@Context.Request.Query["returnUrl"].ToString()" class="btn btn-outline-primary" formnovalidate>Load order</button>
+                    </div>
+                    <div class="form-text">Load a completed order to return its items, or leave blank for a return without an order.</div>
+                    <datalist id="rma-orders">@foreach (var s in Model.SalesOrders) { <option value="@s"></option> }</datalist>
+                }
+                else
+                {
+                    <input id="rma-order" class="form-control oms-locked" value="@Model.Input.SalesDocumentNo" disabled />
+                }
+            </div>
+            <div class="col-12"><label asp-for="Input.Remarks" class="form-label"></label><input asp-for="Input.Remarks" class="form-control" /></div>
+        </div>
+    </div>
+    <div class="oms-card p-4 mb-3">
+        <h2 class="h6 mb-3">Customer@(fromOrder ? " (from the sales order)" : "")</h2>
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="Input.CustomerName1" class="form-label oms-req"></label><input asp-for="Input.CustomerName1" class="form-control" readonly="@ro" /></div>
+            <div class="col-md-6"><label asp-for="Input.CustomerName2" class="form-label"></label><input asp-for="Input.CustomerName2" class="form-control" readonly="@ro" /></div>
+            <div class="col-md-6"><label asp-for="Input.Phone" class="form-label"></label><input asp-for="Input.Phone" class="form-control" readonly="@ro" /></div>
+            <div class="col-md-6"><label asp-for="Input.Email" class="form-label"></label><input asp-for="Input.Email" class="form-control" readonly="@ro" /></div>
+            <div class="col-md-6"><label asp-for="Input.Address1" class="form-label oms-req"></label><input asp-for="Input.Address1" class="form-control" readonly="@ro" /></div>
+            <div class="col-md-6"><label asp-for="Input.Address2" class="form-label"></label><input asp-for="Input.Address2" class="form-control" readonly="@ro" /></div>
+            <div class="col-md-3"><label asp-for="Input.City" class="form-label"></label><input asp-for="Input.City" class="form-control" readonly="@ro" /></div>
+            <div class="col-md-3"><label asp-for="Input.State" class="form-label"></label><input asp-for="Input.State" class="form-control" readonly="@ro" /></div>
+            <div class="col-md-3"><label asp-for="Input.PostalCode" class="form-label oms-req"></label><input asp-for="Input.PostalCode" class="form-control" readonly="@ro" /></div>
+            <div class="col-md-3">
+                <label asp-for="Input.Country" class="form-label oms-req"></label>
+                @if (fromOrder) { <input asp-for="Input.Country" class="form-control" readonly="readonly" /> }
+                else { <select asp-for="Input.Country" class="form-select"><option value="">(select a country)</option>@foreach (var c in Model.Countries) { <option value="@c" selected="@(c == Model.Input.Country)">@c</option> }</select> }
+            </div>
+        </div>
+    </div>
+    <div class="oms-card p-4 mb-3" data-rows>
+        <h2 class="h6 mb-1">Items</h2>
+        @if (fromOrder)
+        {
+            <div class="text-muted small mb-3">Enter what is coming back, in the item&rsquo;s base unit. Leave the other lines blank.</div>
+            <div class="table-responsive"><table class="table align-middle mb-0">
+                <thead><tr><th>Order line</th><th>Item No</th><th>Description</th><th class="text-end">Shipped</th><th class="text-end">On other returns</th><th style="width:9rem">Return qty</th><th>Reason</th></tr></thead>
+                <tbody>
+                @for (var i = 0; i < Model.OrderLines.Count; i++)
+                {
+                    var l = Model.OrderLines[i]; var posted = Model.Lines[i]; var left = Math.Max(0, l.Shipped - l.Returned);
+                    <tr>
+                        <td>@l.SalesLineNo<input type="hidden" name="Lines[@i].SalesLineNo" value="@l.SalesLineNo" /></td>
+                        <td class="fw-semibold">@l.ItemNo</td>
+                        <td>@l.ItemName</td>
+                        <td class="text-end text-nowrap">@l.Shipped.ToString("N0") @l.Uom</td>
+                        <td class="text-end">@l.Returned.ToString("N0")</td>
+                        <td><input type="number" min="0" max="@left" step="1" name="Lines[@i].Quantity" value="@posted.Quantity" class="form-control form-control-sm" aria-label="Return quantity for order line @l.SalesLineNo" readonly="@(left == 0 && posted.Quantity == null ? "readonly" : null)" /></td>
+                        <td><input name="Lines[@i].Reason" value="@posted.Reason" maxlength="50" class="form-control form-control-sm" aria-label="Reason for order line @l.SalesLineNo" /></td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+        }
+        else
+        {
+            <div class="text-muted small mb-3">Quantities are in the item&rsquo;s base unit.</div>
+            <div class="table-responsive"><table class="table align-middle mb-2">
+                <thead><tr><th class="oms-req" style="min-width:12rem">Item No</th><th>Description</th><th class="oms-req" style="width:9rem">Quantity</th><th style="min-width:14rem">Reason</th><th></th></tr></thead>
+                <tbody data-rows-body>
+                @foreach (var line in Model.Lines)
+                {
+                    var k = line.Key;
+                    <tr data-row>
+                        <td><input type="hidden" name="Lines.Index" value="@k" /><input type="hidden" name="Lines[@k].Key" value="@k" /><input class="form-control form-control-sm" name="Lines[@k].ItemNo" value="@line.ItemNo" list="rma-items" maxlength="50" autocomplete="off" aria-label="Item No" data-row-item /></td>
+                        <td class="small text-muted" data-row-text>@names.GetValueOrDefault(line.ItemNo ?? "")</td>
+                        <td><input class="form-control form-control-sm" type="number" min="1" step="1" name="Lines[@k].Quantity" value="@line.Quantity" aria-label="Quantity" /></td>
+                        <td><input class="form-control form-control-sm" name="Lines[@k].Reason" value="@line.Reason" maxlength="50" aria-label="Reason" /></td>
+                        <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-row-remove>Remove</button></td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+            <template data-row-template>
+                <tr data-row>
+                    <td><input type="hidden" name="Lines.Index" value="__key__" /><input type="hidden" name="Lines[__key__].Key" value="__key__" /><input class="form-control form-control-sm" name="Lines[__key__].ItemNo" list="rma-items" maxlength="50" autocomplete="off" aria-label="Item No" data-row-item /></td>
+                    <td class="small text-muted" data-row-text></td>
+                    <td><input class="form-control form-control-sm" type="number" min="1" step="1" name="Lines[__key__].Quantity" value="1" aria-label="Quantity" /></td>
+                    <td><input class="form-control form-control-sm" name="Lines[__key__].Reason" maxlength="50" aria-label="Reason" /></td>
+                    <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger" data-row-remove>Remove</button></td>
+                </tr>
+            </template>
+            <div><button type="button" class="btn btn-sm btn-outline-primary" data-row-add>+ Add line</button></div>
+            <datalist id="rma-items">@foreach (var i in Model.ItemOptions) { <option value="@i.Id">@i.Name</option> }</datalist>
+        }
+    </div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">@(Model.Creating ? "Create return" : "Save changes")</button><a oms-back href="@Model.ListUrl" class="btn btn-outline-secondary">Cancel</a>@if (!Model.Creating) { <button type="submit" form="delete-form" class="btn btn-outline-danger ms-auto">Delete</button> }</div>
+</form>
+@if (!Model.Creating)
+{
+    <form id="delete-form" method="post" asp-action="Delete" asp-route-id="@Model.DocumentNo" data-confirm="Permanently delete return '@Model.DocumentNo'? This cannot be undone."></form>
+}

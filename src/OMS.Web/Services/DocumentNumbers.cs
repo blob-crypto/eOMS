@@ -28,6 +28,10 @@ public static class DocumentNumbers
     public static Task<string?> LastReturnAsync(AppDbContext db, string prefix) =>
         db.RtvHeaders.Where(h => h.DocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.DocumentNo);
 
+    /// <summary>The same for customer returns (RMA-yy-000001).</summary>
+    public static Task<string?> LastRmaAsync(AppDbContext db, string prefix) =>
+        db.RmaHeaders.Where(h => h.DocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.DocumentNo);
+
     /// <summary>The same for purchase orders.</summary>
     public static async Task<string?> LastPurchaseOrderAsync(AppDbContext db, string prefix)
     {

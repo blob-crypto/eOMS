@@ -33,6 +33,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<PurchaseLineDraft> PurchaseLineDrafts => Set<PurchaseLineDraft>();
     public DbSet<RtvHeader> RtvHeaders => Set<RtvHeader>();
     public DbSet<RtvLine> RtvLines => Set<RtvLine>();
+    public DbSet<RmaHeader> RmaHeaders => Set<RmaHeader>();
+    public DbSet<RmaLine> RmaLines => Set<RmaLine>();
     public DbSet<UnitOfMeasure> Uoms => Set<UnitOfMeasure>();
     public DbSet<CountryInfo> Countries => Set<CountryInfo>();
     public DbSet<ItemUom> ItemUoms => Set<ItemUom>();
@@ -99,6 +101,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<RtvLine>().ToTable("tblRTVLine").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
         b.Entity<RtvLine>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => x.DocumentNo).OnDelete(DeleteBehavior.Cascade);
         b.Entity<RtvLine>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemNo }).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<RmaHeader>().ToTable("tblRMAHeader").HasKey(x => x.DocumentNo);
+        b.Entity<RmaHeader>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<RmaHeader>().Property(x => x.Status).IsConcurrencyToken();
+        b.Entity<RmaHeader>().HasIndex(x => new { x.CompanyId, x.SalesDocumentNo });
+        b.Entity<RmaLine>().ToTable("tblRMALine").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
+        b.Entity<RmaLine>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => x.DocumentNo).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<RmaLine>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemNo }).OnDelete(DeleteBehavior.Restrict);
         // Friendlier names for the Identity tables.
         b.Entity<ApplicationUser>().ToTable("tblUser");
         b.Entity<AppRole>().ToTable("tblRole");
@@ -201,7 +210,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             new Module { ModuleId = "RPT003", ModuleGroup = "Reports", Name = "Sales Report", IsAvailable = true },
             new Module { ModuleId = "RPT004", ModuleGroup = "Reports", Name = "Inventory Report", IsAvailable = true },
             new Module { ModuleId = "SOA001", ModuleGroup = "Outgoing", Name = "SO Admin", IsAvailable = true },
-            new Module { ModuleId = "RTV001", ModuleGroup = "Outgoing", Name = "Return to Vendor", IsAvailable = true });
+            new Module { ModuleId = "RTV001", ModuleGroup = "Outgoing", Name = "Return to Vendor", IsAvailable = true },
+            new Module { ModuleId = "RMA001", ModuleGroup = "Incoming", Name = "Customer Returns (RMA)", IsAvailable = true });
 
         ApplyColumnDefaults(b);
         // No column in the database allows NULL, including the Identity ones and the optional text fields (stored as '').
@@ -235,6 +245,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<PurchaseLine>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
         b.Entity<RtvLine>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
         b.Entity<RtvHeader>().Property(x => x.PostingDate).HasDefaultValueSql("'01-Jan-1900'");
+        b.Entity<RmaLine>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
+        b.Entity<RmaHeader>().Property(x => x.PostingDate).HasDefaultValueSql("'01-Jan-1900'");
         var adHocReturn = b.Entity<RtvHeader>().Property(x => x.IsAdHoc).Metadata;
         adHocReturn.SetDefaultValue(false); adHocReturn.ValueGenerated = ValueGenerated.Never;
         b.Entity<SalesLineDraft>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");

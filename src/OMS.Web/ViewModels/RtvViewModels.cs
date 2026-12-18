@@ -47,8 +47,6 @@ public class RtvEditViewModel
         [MaxLength(100), Display(Name = "External Document No")] public string? ExternalDocumentNo { get; set; }
         [MaxLength(50), Display(Name = "Purchase order")] public string? PurchaseDocumentNo { get; set; }
         [MaxLength(1000)] public string? Remarks { get; set; }
-        [MaxLength(50), Display(Name = "Carrier name")] public string? CarrierName { get; set; }
-        [MaxLength(50), Display(Name = "Package tracking no")] public string? PackageTrackingNo { get; set; }
         [Display(Name = "Ad hoc")] public bool IsAdHoc { get; set; }
         [Display(Name = "Supplier")] public string? SupplierId { get; set; }
         [MaxLength(100), Display(Name = "Supplier name")] public string? SupplierName { get; set; }

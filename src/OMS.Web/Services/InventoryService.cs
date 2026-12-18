@@ -468,6 +468,8 @@ public partial class InventoryService(AppDbContext db)
         var order = await db.SalesHeaders.FirstOrDefaultAsync(h => h.CompanyId == companyId && h.DocumentNo == documentNo);
         if (order == null) { errors.Add("Order not found."); return errors; }
         if (order.Status != "COMPLETED") { errors.Add($"{documentNo} is {order.Status}; only COMPLETED orders can be undone."); return errors; }
+        var rma = await db.RmaHeaders.Where(h => h.CompanyId == companyId && h.SalesDocumentNo == documentNo).Select(h => h.DocumentNo).FirstOrDefaultAsync();
+        if (rma != null) { errors.Add($"{documentNo} has a customer return ({rma}), so it cannot be undone."); return errors; }
         var issued = await db.IssuedQuantities.Where(r => r.CompanyId == companyId && r.DocumentNo == documentNo).OrderBy(r => r.ReservedId).ToListAsync();
         if (issued.Count == 0) { errors.Add($"No issued stock was found for {documentNo}, so it cannot be undone."); return errors; }
 
@@ -679,6 +681,8 @@ public partial class InventoryService(AppDbContext db)
         await db.ItemLedgers.Where(r => r.CompanyId == companyId && r.ItemNo == item.ItemNo && r.LotNo == lotNo)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.ExpirationDate, newDate));
         await db.PurchaseLines.Where(r => r.CompanyId == companyId && r.ItemNo == item.ItemNo && r.LotNo == lotNo)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.ExpirationDate, newDate));
+        await db.RmaLines.Where(r => r.CompanyId == companyId && r.ItemNo == item.ItemNo && r.LotNo == lotNo)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.ExpirationDate, newDate));
         await db.RtvLines.Where(r => r.CompanyId == companyId && r.ItemNo == item.ItemNo && r.LotNo == lotNo)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.ExpirationDate, newDate));

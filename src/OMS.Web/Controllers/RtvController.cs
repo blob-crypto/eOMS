@@ -142,7 +142,7 @@ public class RtvController(AppDbContext db, CurrentUserContext cu, InventoryServ
         vm.Input = new RtvEditViewModel.InputModel
         {
             OrderDate = h.OrderDate, ExternalDocumentNo = h.ExternalDocumentNo, PurchaseDocumentNo = h.PurchaseDocumentNo, Remarks = h.Remarks,
-            CarrierName = h.CarrierName, PackageTrackingNo = h.PackageTrackingNo, IsAdHoc = h.IsAdHoc, SupplierId = h.SupplierId, SupplierName = h.SupplierName,
+            IsAdHoc = h.IsAdHoc, SupplierId = h.SupplierId, SupplierName = h.SupplierName,
             ContactPerson = h.ContactPerson, Phone = h.Phone, Email = h.Email, Address1 = h.Address1, Address2 = h.Address2, City = h.City, State = h.State,
             PostalCode = h.PostalCode, Country = h.Country
         };
@@ -240,7 +240,7 @@ public class RtvController(AppDbContext db, CurrentUserContext cu, InventoryServ
         void Fill(RtvHeader h)
         {
             h.OrderDate = input.OrderDate!.Value.Date; h.ExternalDocumentNo = input.ExternalDocumentNo?.Trim(); h.PurchaseDocumentNo = purchaseNo;
-            h.Remarks = input.Remarks?.Trim(); h.CarrierName = input.CarrierName?.Trim(); h.PackageTrackingNo = input.PackageTrackingNo?.Trim();
+            h.Remarks = input.Remarks?.Trim();
             h.IsAdHoc = input.IsAdHoc; h.SupplierId = supplier?.SupplierId ?? "";
             if (supplier != null)
             {
