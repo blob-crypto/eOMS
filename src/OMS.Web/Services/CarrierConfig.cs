@@ -8,7 +8,7 @@ using OMS.Web.Data;
 namespace OMS.Web.Services;
 
 /// <summary>
-/// The carrier configuration tables (tblConfigCarrier*; the user's own tables, not in the EF model) as the Setup → Carriers screens edit them.
+/// The carrier configuration tables (tblCarrierConfig*; the user's own tables, not in the EF model) as the Setup → Carriers screens edit them.
 /// Key = CarrierId + StoreId (no CompanyId): a company sees the rows of its own stores, and the shared <see cref="DefaultStore"/> rows
 /// only a Super Admin sees. Table and column names come only from this list; every value is a SQL parameter.
 /// </summary>
@@ -18,23 +18,23 @@ public static class CarrierConfig
 
     public sealed record Carrier(string Slug, string Name, string Table, ConfigField[] Fields);
 
-    private static ConfigField Text(string column, string label, int max = 100) => new(column, label, ConfigKind.Text, max);
+    private static ConfigField Text(string column, string label, int max = 50) => new(column, label, ConfigKind.Text, max);
 
     public static readonly Carrier[] All =
     [
-        new("aramex", "Aramex", "tblConfigCarrierAramex",
-            [Text("HostURL", "Host URL", 1000), Text("TrackingURL", "Tracking URL", 400), Text("UserName", "User name"), Text("Password", "Password"), Text("AccountNumber", "Account number"), Text("AccountPin", "Account PIN")]),
-        new("parxl", "Parxl", "tblConfigCarrierParxl",
-            [Text("HostURL", "Host URL", 1000), Text("TrackingURL", "Tracking URL", 400), Text("MerchantName", "Merchant name"), Text("SecretKey", "Secret key", 400)]),
-        new("singpost", "SingPost", "tblConfigCarrierSingPost",
-            [Text("HostURL", "Host URL", 1000), Text("TrackingURL", "Tracking URL", 400), Text("AccountNo", "Account no"), Text("TicketNo", "Ticket no", 400), Text("APIKey", "API key"), Text("Tracking", "Tracking")]),
-        new("spx", "SPX", "tblConfigCarrierSPX",
-            [Text("HostURL", "Host URL", 1000), Text("TrackingURL", "Tracking URL", 400), Text("UserId", "User ID"), Text("UserSecret", "User secret"), Text("AppId", "App ID"), Text("SecretKey", "Secret key", 400), new("CollectType", "Collect type", ConfigKind.Number)])
+        new("aramex", "Aramex", "tblCarrierConfigAramex",
+            [Text("HostURL", "Host URL", 500), Text("UserName", "User name"), Text("Password", "Password"), Text("AccountNumber", "Account number"), Text("AccountPin", "Account PIN")]),
+        new("parxl", "Parxl", "tblCarrierConfigParxl",
+            [Text("HostURL", "Host URL", 500), Text("MerchantName", "Merchant name"), Text("SecretKey", "Secret key", 200)]),
+        new("singpost", "SingPost", "tblCarrierConfigSingPost",
+            [Text("HostURL", "Host URL", 500), Text("AccountNo", "Account no"), Text("TicketNo", "Ticket no", 200), Text("APIKey", "API key"), Text("Tracking", "Tracking")]),
+        new("spx", "SPX", "tblCarrierConfigSPX",
+            [Text("HostURL", "Host URL", 500), Text("UserId", "User ID"), Text("UserSecret", "User secret"), Text("AppId", "App ID"), Text("SecretKey", "Secret key", 200), new("CollectType", "Collect type", ConfigKind.Number)])
     ];
 
     public static Carrier? For(string? slug) => All.FirstOrDefault(c => c.Slug.Equals(slug, StringComparison.OrdinalIgnoreCase));
 
-    public sealed record Row(string CarrierId, string StoreId, string HostURL, string TrackingURL, DateTime UpdatedOn, string UpdatedBy);
+    public sealed record Row(string CarrierId, string StoreId, string HostURL, DateTime UpdatedOn, string UpdatedBy);
 
     /// <summary>The rows whose store is one of <paramref name="storeIds"/>.</summary>
     public static async Task<List<Row>> ListAsync(AppDbContext db, Carrier carrier, IReadOnlyCollection<string> storeIds)
@@ -45,10 +45,10 @@ public static class CarrierConfig
         await db.Database.OpenConnectionAsync();
         try
         {
-            await using var cmd = Command(db, $"SELECT CarrierId, StoreId, HostURL, TrackingURL, UpdatedOn, UpdatedBy FROM dbo.{carrier.Table} WHERE StoreId IN ({string.Join(", ", names)}) ORDER BY StoreId, CarrierId",
+            await using var cmd = Command(db, $"SELECT CarrierId, StoreId, HostURL, UpdatedOn, UpdatedBy FROM dbo.{carrier.Table} WHERE StoreId IN ({string.Join(", ", names)}) ORDER BY StoreId, CarrierId",
                 storeIds.Select((s, i) => (names[i], (object)s)).ToArray());
             await using var r = await cmd.ExecuteReaderAsync();
-            while (await r.ReadAsync()) rows.Add(new Row(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetDateTime(4), r.GetString(5)));
+            while (await r.ReadAsync()) rows.Add(new Row(r.GetString(0), r.GetString(1), r.GetString(2), r.GetDateTime(3), r.GetString(4)));
             return rows;
         }
         finally { await db.Database.CloseConnectionAsync(); }
@@ -87,7 +87,7 @@ public static class CarrierConfig
                 else errors.Add($"{f.Label} must be a whole number.");
             }
             else if (v.Length > f.MaxLength) errors.Add($"{f.Label} is longer than {f.MaxLength} characters.");
-            else if (f.Column is "HostURL" or "TrackingURL" && v != "" && !(Uri.TryCreate(v, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps))
+            else if (f.Column == "HostURL" && v != "" && !(Uri.TryCreate(v, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps))
                 errors.Add($"{f.Label} must be a full https:// address.");
             else changes.Add((f, v));
         }

@@ -7,7 +7,7 @@
 @if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
 <div class="oms-card">
 <table class="table table-hover mb-0 align-middle">
-    <thead><tr><th>Carrier ID</th><th>Store</th><th>Host URL</th><th>Tracking URL</th><th>Updated</th><th></th></tr></thead>
+    <thead><tr><th>Carrier ID</th><th>Store</th><th>Host URL</th><th>Updated</th><th></th></tr></thead>
     <tbody>
     @foreach (var r in Model.Rows)
     {
@@ -15,12 +15,11 @@
             <td class="fw-semibold">@r.CarrierId</td>
             <td>@r.StoreId</td>
             <td class="text-break">@r.HostURL</td>
-            <td class="text-break">@r.TrackingURL</td>
             <td class="text-nowrap small text-muted">@(r.UpdatedOn.Year > 1900 ? r.UpdatedOn.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : "") @r.UpdatedBy</td>
             <td class="text-end text-nowrap"><a asp-action="Edit" asp-route-carrier="@Model.Carrier.Slug" asp-route-carrierId="@r.CarrierId" asp-route-storeId="@r.StoreId" class="btn btn-sm btn-outline-primary">Edit</a></td>
         </tr>
     }
-    @if (Model.Rows.Count == 0) { <tr><td colspan="6" class="text-center text-muted py-4">No @Model.Carrier.Name accounts for this company's stores yet.</td></tr> }
+    @if (Model.Rows.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-4">No @Model.Carrier.Name accounts for this company's stores yet.</td></tr> }
     </tbody>
 </table>
 </div>

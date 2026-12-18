@@ -1,0 +1,23 @@
+@model CarrierTrackingIndexViewModel
+@{ ViewData["Title"] = "Tracking URLs"; }
+<oms-title>
+    <div class="me-auto"><h1>Tracking URLs</h1><div class="text-muted small">Per carrier name, shared by all companies</div></div>
+    <a asp-action="Edit" class="btn btn-primary btn-sm">+ New tracking URL</a>
+</oms-title>
+@if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
+<div class="oms-card">
+<table class="table table-hover mb-0 align-middle">
+    <thead><tr><th>Carrier name</th><th>Tracking URL</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Rows)
+    {
+        <tr>
+            <td class="fw-semibold">@r.CarrierName</td>
+            <td class="text-break">@r.TrackingURL</td>
+            <td class="text-end text-nowrap"><a asp-action="Edit" asp-route-name="@r.CarrierName" class="btn btn-sm btn-outline-primary">Edit</a></td>
+        </tr>
+    }
+    @if (Model.Rows.Count == 0) { <tr><td colspan="3" class="text-center text-muted py-4">No tracking URLs yet.</td></tr> }
+    </tbody>
+</table>
+</div>

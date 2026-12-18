@@ -1,0 +1,44 @@
+@model CarrierDimensionEditViewModel
+@{ ViewData["Title"] = "Carrier dimension"; }
+<oms-title>
+    <div class="me-auto"><h1>@(Model.Creating ? "New dimension" : Model.Input.DimensionName)</h1><div class="text-muted small">@Model.Company.Name · carrier dimensions</div></div>
+</oms-title>
+<form method="post" asp-action="Edit">
+    <input type="hidden" asp-for="Creating" />
+    <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+    <partial name="_RequiredNote" />
+    <div class="oms-card p-4 mb-3" style="max-width:960px">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label @(Model.Creating ? "oms-req" : "")" asp-for="Input.StoreId">Store</label>
+                @if (Model.Creating)
+                {
+                    <select class="form-select" asp-for="Input.StoreId">
+                        <option value="">Select a store</option>
+                        @foreach (var s in Model.Stores) { <option value="@s">@s</option> }
+                    </select>
+                }
+                else { <input class="form-control oms-locked" disabled value="@Model.Input.StoreId" /><input type="hidden" asp-for="Input.StoreId" /> }
+            </div>
+            <div class="col-md-6">
+                <label class="form-label @(Model.Creating ? "oms-req" : "")" asp-for="Input.DimensionName"></label>
+                @if (Model.Creating) { <input class="form-control" asp-for="Input.DimensionName" /> }
+                else { <input class="form-control oms-locked" disabled value="@Model.Input.DimensionName" /><input type="hidden" asp-for="Input.DimensionName" /> }
+            </div>
+            <div class="col-md-3"><label class="form-label" asp-for="Input.LengthCm"></label><input class="form-control" asp-for="Input.LengthCm" type="number" step="0.01" min="0" /></div>
+            <div class="col-md-3"><label class="form-label" asp-for="Input.WidthCm"></label><input class="form-control" asp-for="Input.WidthCm" type="number" step="0.01" min="0" /></div>
+            <div class="col-md-3"><label class="form-label" asp-for="Input.HeightCm"></label><input class="form-control" asp-for="Input.HeightCm" type="number" step="0.01" min="0" /></div>
+            <div class="col-md-3"><label class="form-label" asp-for="Input.WeightKg"></label><input class="form-control" asp-for="Input.WeightKg" type="number" step="0.01" min="0" /></div>
+            <div class="col-md-3"><label class="form-label" asp-for="Input.QuantityFrom"></label><input class="form-control" asp-for="Input.QuantityFrom" type="number" min="0" /></div>
+            <div class="col-md-3"><label class="form-label" asp-for="Input.QuantityTo"></label><input class="form-control" asp-for="Input.QuantityTo" type="number" min="0" /></div>
+        </div>
+    </div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">Save</button><a oms-back asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        @if (!Model.Creating) { <button type="submit" form="delete-form" class="btn btn-outline-danger ms-auto">Delete</button> }</div>
+</form>
+@if (!Model.Creating)
+{
+    <form id="delete-form" method="post" asp-action="Delete" data-confirm="Delete dimension '@Model.Input.DimensionName' for store @Model.Input.StoreId?">
+        <input type="hidden" name="storeId" value="@Model.Input.StoreId" /><input type="hidden" name="name" value="@Model.Input.DimensionName" />
+    </form>
+}

@@ -12,7 +12,7 @@
         <div class="row g-3">
             <div class="col-md-6">
                 <label class="form-label @(Model.Creating ? "oms-req" : "")" for="f-CarrierId">Carrier ID</label>
-                @if (Model.Creating) { <input class="form-control" id="f-CarrierId" name="carrierId" maxlength="100" value="@Model.CarrierId" /> }
+                @if (Model.Creating) { <input class="form-control" id="f-CarrierId" name="carrierId" maxlength="50" value="@Model.CarrierId" /> }
                 else { <input class="form-control oms-locked" id="f-CarrierId" disabled value="@Model.CarrierId" /><input type="hidden" name="carrierId" value="@Model.CarrierId" /> }
             </div>
             <div class="col-md-6">
@@ -29,7 +29,7 @@
             @foreach (var f in Model.Carrier.Fields)
             {
                 var value = Model.Values.GetValueOrDefault(f.Column) ?? "";
-                <div class="@(f.MaxLength >= 300 ? "col-12" : "col-md-6")">
+                <div class="@(f.MaxLength >= 200 ? "col-12" : "col-md-6")">
                     <label class="form-label" for="f-@f.Column">@f.Label</label>
                     <input class="form-control" id="f-@f.Column" name="values[@f.Column]" maxlength="@f.MaxLength" value="@value" inputmode="@(f.Kind == ConfigKind.Number ? "numeric" : "text")" />
                 </div>

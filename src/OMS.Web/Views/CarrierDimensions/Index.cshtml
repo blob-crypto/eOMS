@@ -1,0 +1,31 @@
+@model CarrierDimensionIndexViewModel
+@{ ViewData["Title"] = "Carrier dimensions"; }
+<oms-title>
+    <div class="me-auto"><h1>Carrier dimensions</h1><div class="text-muted small">@Model.Company.Name · parcel sizes per store</div></div>
+    <a asp-action="Edit" class="btn btn-primary btn-sm">+ New dimension</a>
+</oms-title>
+@if (Model.Message != null) { <div class="alert alert-@(Model.IsError ? "danger" : "success") py-2">@Model.Message</div> }
+<div class="oms-card">
+<div class="table-responsive">
+<table class="table table-hover mb-0 align-middle">
+    <thead><tr><th>Store</th><th>Dimension name</th><th class="text-end">Length (cm)</th><th class="text-end">Width (cm)</th><th class="text-end">Height (cm)</th><th class="text-end">Weight (kg)</th><th class="text-end">Qty from</th><th class="text-end">Qty to</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var r in Model.Rows)
+    {
+        <tr>
+            <td>@r.StoreId</td>
+            <td class="fw-semibold">@r.DimensionName</td>
+            <td class="text-end">@r.LengthCm.ToString("0.00")</td>
+            <td class="text-end">@r.WidthCm.ToString("0.00")</td>
+            <td class="text-end">@r.HeightCm.ToString("0.00")</td>
+            <td class="text-end">@r.WeightKg.ToString("0.00")</td>
+            <td class="text-end">@r.QuantityFrom</td>
+            <td class="text-end">@r.QuantityTo</td>
+            <td class="text-end text-nowrap"><a asp-action="Edit" asp-route-storeId="@r.StoreId" asp-route-name="@r.DimensionName" class="btn btn-sm btn-outline-primary">Edit</a></td>
+        </tr>
+    }
+    @if (Model.Rows.Count == 0) { <tr><td colspan="9" class="text-center text-muted py-4">No dimensions for this company's stores yet.</td></tr> }
+    </tbody>
+</table>
+</div>
+</div>

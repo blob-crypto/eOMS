@@ -1,0 +1,28 @@
+@model CarrierTrackingEditViewModel
+@{ ViewData["Title"] = "Tracking URL"; }
+<oms-title>
+    <div class="me-auto"><h1>@(Model.Creating ? "New tracking URL" : Model.Input.CarrierName)</h1><div class="text-muted small">Shared by all companies</div></div>
+</oms-title>
+<form method="post" asp-action="Edit">
+    <input type="hidden" asp-for="Creating" />
+    <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+    <partial name="_RequiredNote" />
+    <div class="oms-card p-4 mb-3" style="max-width:960px">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label @(Model.Creating ? "oms-req" : "")" asp-for="Input.CarrierName"></label>
+                @if (Model.Creating) { <input class="form-control" asp-for="Input.CarrierName" /> }
+                else { <input class="form-control oms-locked" disabled value="@Model.Input.CarrierName" /><input type="hidden" asp-for="Input.CarrierName" /> }
+            </div>
+            <div class="col-12"><label class="form-label" asp-for="Input.TrackingURL"></label><input class="form-control" asp-for="Input.TrackingURL" /></div>
+        </div>
+    </div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">Save</button><a oms-back asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        @if (!Model.Creating) { <button type="submit" form="delete-form" class="btn btn-outline-danger ms-auto">Delete</button> }</div>
+</form>
+@if (!Model.Creating)
+{
+    <form id="delete-form" method="post" asp-action="Delete" data-confirm="Delete the tracking URL of '@Model.Input.CarrierName'?">
+        <input type="hidden" name="name" value="@Model.Input.CarrierName" />
+    </form>
+}

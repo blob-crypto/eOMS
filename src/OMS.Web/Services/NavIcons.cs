@@ -53,7 +53,7 @@ public static class NavIcons
     static readonly Dictionary<string, string> Screens = new(StringComparer.OrdinalIgnoreCase)
     {
         ["/Index"] = "dashboard", ["/Items"] = "tag", ["/ItemBundles"] = "package", ["/Adjustments"] = "sliders", ["/Transfers"] = "repeat", ["/ItemReclass"] = "calendar", ["/SalesOrders"] = "cart", ["/SOOverview"] = "list", ["/SOAdmin"] = "shield", ["/Rtv"] = "undo", ["/Rma"] = "return-in",["/DraftOrders"] = "pencil", ["/PurchaseOrders"] = "inbox", ["/DraftPurchaseOrders"] = "file-text", ["/Suppliers"] = "factory",
-        ["/ShipTo"] = "book", ["/Stores"] = "store", ["/WebStores"] = "globe", ["/WebStoreConfig"] = "globe", ["/Carriers"] = "truck", ["/Brands"] = "bookmark", ["/Admin/Users"] = "users", ["/Admin/Roles"] = "shield",
+        ["/ShipTo"] = "book", ["/Stores"] = "store", ["/WebStores"] = "globe", ["/WebStoreConfig"] = "globe", ["/Carriers"] = "truck", ["/CarrierDimensions"] = "truck", ["/CarrierTrackingUrls"] = "truck", ["/Brands"] = "bookmark", ["/Admin/Users"] = "users", ["/Admin/Roles"] = "shield",
         ["/Admin/CompanyMaster"] = "home", ["/Admin/Countries"] = "flag", ["/ItemLedger"] = "clock", ["/ItemLedgerInventory"] = "database", ["/SalesReport"] = "trending-up", ["/InventoryReport"] = "pie-chart",
         ["/Admin/Companies"] = "briefcase", ["/Admin/Uom"] = "ruler", ["/Admin/Locations"] = "map-pin", ["/Admin/Bins"] = "archive"
     };

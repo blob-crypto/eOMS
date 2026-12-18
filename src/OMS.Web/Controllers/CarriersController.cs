@@ -7,7 +7,7 @@ using OMS.Web.ViewModels;
 
 namespace OMS.Web.Controllers;
 
-/// <summary>Setup → Carriers: maintenance of tblConfigCarrierAramex / Parxl / SingPost / SPX (key CarrierId + StoreId). The rows of the current
+/// <summary>Setup → Carriers: maintenance of tblCarrierConfigAramex / Parxl / SingPost / SPX (key CarrierId + StoreId). The rows of the current
 /// company's stores are editable; the shared DEFAULT rows are for Super Admins only. The page shows credentials, so it is never cached.</summary>
 [Route("Carriers/{carrier}"), Authorize(Policy = "Carriers")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -52,7 +52,7 @@ public class CarriersController(AppDbContext db, CurrentUserContext cu) : OmsCon
         if (creating)
         {
             if (carrierId == "") errors.Add("Carrier ID is required.");
-            else if (carrierId.Length > 100) errors.Add("Carrier ID is longer than 100 characters.");
+            else if (carrierId.Length > 50) errors.Add("Carrier ID is longer than 50 characters.");
             if (storeId == "") errors.Add("Store is required.");
             else if (carrierId != "" && await CarrierConfig.ExistsAsync(db, c, carrierId, storeId)) errors.Add($"'{carrierId}' already exists for store {storeId}.");
         }
