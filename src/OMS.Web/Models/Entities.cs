@@ -91,7 +91,7 @@ public static class Modules
         ItemLedgerReport = "RPT001", ItemLedgerInventoryReport = "RPT002", SalesReport = "RPT003", InventoryReport = "RPT004", SOAdmin = "SOA001",
         SOOverview = "SOV001", SOOverviewRelease = "SOV002", SOOverviewReopen = "SOV003", SOOverviewScan = "SOV004", SOOverviewMarketplaces = "SOV005", Picklists = "PCK001",
         Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", WebStoreConfig = "WSC001", Carriers = "CAR001", ItemBundles = "BDL001", Brands = "BRD001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", ItemReclass = "RCL001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
-        PurchaseOrders = "PUR001", DraftPurchaseOrders = "DPO001", Suppliers = "SUP001";
+        PurchaseOrders = "PUR001", DraftPurchaseOrders = "DPO001", Suppliers = "SUP001", ReturnToVendor = "RTV001";
 }
 
 /// <summary>A product/SKU belonging to one company. Key = (CompanyId, ItemNo).</summary>
@@ -245,7 +245,7 @@ public class CompanyStore
     [MaxLength(50), Display(Name = "Store ID")] public string StoreId { get; set; } = "";
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     [MaxLength(100), Display(Name = "Store name")] public string? StoreName { get; set; }
-    /// <summary>Free text typed by users. The database column is spelled DescriprionOfGoods (as the user created it).</summary>
+    /// <summary>Free text typed by users.</summary>
     [MaxLength(100), Display(Name = "Description of goods")] public string? DescriptionOfGoods { get; set; }
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
     [MaxLength(50)] public string UpdatedBy { get; set; } = "";
@@ -599,6 +599,63 @@ public class ItemLedger
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
 }
 
+/// <summary>A return to vendor (tblRTVHeader, RTV-yy-000001): stock sent back to a supplier. OPEN (editable) -> RELEASED (stock reserved) ->
+/// COMPLETED (posted: the stock has gone). Key = DocumentNo (one sequence for all companies).</summary>
+public class RtvHeader
+{
+    [MaxLength(50)] public string CompanyId { get; set; } = "";
+    public Company Company { get; set; } = null!;
+    [MaxLength(50), Display(Name = "Document No")] public string DocumentNo { get; set; } = "";
+    public DateTime OrderDate { get; set; } = DateTime.Today;
+    /// <summary>The supplier's own reference for the return (their RMA number).</summary>
+    [MaxLength(100), Display(Name = "External Document No")] public string? ExternalDocumentNo { get; set; }
+    /// <summary>The purchase order the goods came on, when known (optional, not checked against the lines).</summary>
+    [MaxLength(50), Display(Name = "Purchase order")] public string? PurchaseDocumentNo { get; set; }
+    [MaxLength(20)] public string Status { get; set; } = "OPEN";
+    /// <summary>The supplier the details were copied from (a snapshot). Empty when IsAdHoc.</summary>
+    [MaxLength(50), Display(Name = "Supplier")] public string? SupplierId { get; set; }
+    [Display(Name = "Ad hoc")] public bool IsAdHoc { get; set; }
+    [MaxLength(100), Display(Name = "Supplier name")] public string? SupplierName { get; set; }
+    [MaxLength(150), Display(Name = "Contact person")] public string? ContactPerson { get; set; }
+    [MaxLength(50)] public string? Phone { get; set; }
+    [MaxLength(150)] public string? Email { get; set; }
+    [MaxLength(300), Display(Name = "Address line 1")] public string? Address1 { get; set; }
+    [MaxLength(300), Display(Name = "Address line 2")] public string? Address2 { get; set; }
+    [MaxLength(100)] public string? City { get; set; }
+    [MaxLength(100)] public string? State { get; set; }
+    [MaxLength(20), Display(Name = "Postal code")] public string? PostalCode { get; set; }
+    [MaxLength(100)] public string? Country { get; set; }
+    [MaxLength(1000)] public string? Remarks { get; set; }
+    [MaxLength(50), Display(Name = "Carrier name")] public string? CarrierName { get; set; }
+    [MaxLength(50), Display(Name = "Package tracking no")] public string? PackageTrackingNo { get; set; }
+    public DateTime DocumentDate { get; set; } = DateTime.Now;
+    /// <summary>The day the goods left; 1900-01-01 = not posted.</summary>
+    public DateTime PostingDate { get; set; } = new(1900, 1, 1);
+    [MaxLength(50)] public string ActionTaken { get; set; } = "";
+    public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
+    [MaxLength(50)] public string UpdatedBy { get; set; } = "";
+    public List<RtvLine> Lines { get; set; } = new();
+}
+
+/// <summary>One line of a return to vendor (tblRTVLine): a quantity, in the item's base unit, of one stock row.</summary>
+public class RtvLine
+{
+    [MaxLength(50)] public string CompanyId { get; set; } = "";
+    [MaxLength(50)] public string DocumentNo { get; set; } = "";
+    public int DocumentLineNo { get; set; }
+    [MaxLength(50)] public string ItemNo { get; set; } = "";
+    [MaxLength(200)] public string? ItemName { get; set; }
+    [MaxLength(50)] public string LocationId { get; set; } = "";
+    [MaxLength(50)] public string BinCode { get; set; } = "";
+    [MaxLength(50)] public string LotNo { get; set; } = "";
+    [MaxLength(50)] public string CustomerLotRef { get; set; } = "";
+    public DateTime ExpirationDate { get; set; } = new(1900, 1, 1);
+    public int Quantity { get; set; }
+    [MaxLength(10)] public string? UOM { get; set; }
+    [MaxLength(50)] public string? Reason { get; set; }
+    public RtvHeader Header { get; set; } = null!;
+}
+
 public static class EntryTypes
 {
     public const string PositiveAdjustment = "POSITIVE ADJUSTMENT", NegativeAdjustment = "NEGATIVE ADJUSTMENT";
@@ -606,5 +663,6 @@ public static class EntryTypes
     public const string Reserved = "RESERVED", ReOpen = "RE-OPEN";   // Reserved and ReOpen are no longer written by release / re-open; rows from before stay in the ledger
     public const string SalesIssue = "SALES ISSUE", UndoSalesIssue = "UNDO SALES ISSUE";
     public const string PurchaseReceipt = "PURCHASE RECEIPT";
+    public const string PurchaseReturn = "PURCHASE RETURN";   // a posted return to vendor (negative)
     public const string ItemReclass = "ITEM RECLASS";   // quantity 0: records an expiry date change (old and new date in Remarks)
 }

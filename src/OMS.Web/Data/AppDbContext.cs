@@ -31,6 +31,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<PurchaseLine> PurchaseLines => Set<PurchaseLine>();
     public DbSet<PurchaseHeaderDraft> PurchaseHeaderDrafts => Set<PurchaseHeaderDraft>();
     public DbSet<PurchaseLineDraft> PurchaseLineDrafts => Set<PurchaseLineDraft>();
+    public DbSet<RtvHeader> RtvHeaders => Set<RtvHeader>();
+    public DbSet<RtvLine> RtvLines => Set<RtvLine>();
     public DbSet<UnitOfMeasure> Uoms => Set<UnitOfMeasure>();
     public DbSet<CountryInfo> Countries => Set<CountryInfo>();
     public DbSet<ItemUom> ItemUoms => Set<ItemUom>();
@@ -53,7 +55,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<Item>().ToTable("tblItem");
         b.Entity<ShipTo>().ToTable("tblCompanyShipTo");
         b.Entity<CompanyStore>().ToTable("tblCompanyStore").HasKey(s => s.StoreId);
-        b.Entity<CompanyStore>().Property(s => s.DescriptionOfGoods).HasColumnName("DescriprionOfGoods");   // the column is spelled so in the database
         b.Entity<CompanyWebStore>().ToTable("tblCompanyWebStore").HasKey(s => s.WebStoreId);
         b.Entity<BrandInfo>().ToTable("tblBrand").HasKey(x => new { x.CompanyId, x.Brand });
         // The user's own table; HostURL is nchar(10) there.
@@ -92,6 +93,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<PurchaseLineDraft>().ToTable("tblPurchaseLineDraft").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
         b.Entity<PurchaseLineDraft>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.DocumentNo }).OnDelete(DeleteBehavior.Cascade);
         b.Entity<PurchaseLineDraft>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemNo }).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<RtvHeader>().ToTable("tblRTVHeader").HasKey(x => x.DocumentNo);   // one number sequence for all companies
+        b.Entity<RtvHeader>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<RtvHeader>().Property(x => x.Status).IsConcurrencyToken();
+        b.Entity<RtvLine>().ToTable("tblRTVLine").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
+        b.Entity<RtvLine>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => x.DocumentNo).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<RtvLine>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemNo }).OnDelete(DeleteBehavior.Restrict);
         // Friendlier names for the Identity tables.
         b.Entity<ApplicationUser>().ToTable("tblUser");
         b.Entity<AppRole>().ToTable("tblRole");
@@ -193,7 +200,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             new Module { ModuleId = "RPT002", ModuleGroup = "Reports", Name = "Item Ledger Inventory", IsAvailable = true },
             new Module { ModuleId = "RPT003", ModuleGroup = "Reports", Name = "Sales Report", IsAvailable = true },
             new Module { ModuleId = "RPT004", ModuleGroup = "Reports", Name = "Inventory Report", IsAvailable = true },
-            new Module { ModuleId = "SOA001", ModuleGroup = "Outgoing", Name = "SO Admin", IsAvailable = true });
+            new Module { ModuleId = "SOA001", ModuleGroup = "Outgoing", Name = "SO Admin", IsAvailable = true },
+            new Module { ModuleId = "RTV001", ModuleGroup = "Outgoing", Name = "Return to Vendor", IsAvailable = true });
 
         ApplyColumnDefaults(b);
         // No column in the database allows NULL, including the Identity ones and the optional text fields (stored as '').
@@ -225,6 +233,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             b.Entity<PurchaseHeaderDraft>().Property<DateTime>(date).HasDefaultValueSql("'01-Jan-1900'");
         }
         b.Entity<PurchaseLine>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
+        b.Entity<RtvLine>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
+        b.Entity<RtvHeader>().Property(x => x.PostingDate).HasDefaultValueSql("'01-Jan-1900'");
+        var adHocReturn = b.Entity<RtvHeader>().Property(x => x.IsAdHoc).Metadata;
+        adHocReturn.SetDefaultValue(false); adHocReturn.ValueGenerated = ValueGenerated.Never;
         b.Entity<SalesLineDraft>().Property(x => x.ExpirationDate).HasDefaultValueSql("'01-Jan-1900'");
         var adHocPurchase = new[] { b.Entity<PurchaseHeader>().Property(x => x.IsAdHoc).Metadata, b.Entity<PurchaseHeaderDraft>().Property(x => x.IsAdHoc).Metadata };
         foreach (var flag in adHocPurchase) { flag.SetDefaultValue(false); flag.ValueGenerated = ValueGenerated.Never; }

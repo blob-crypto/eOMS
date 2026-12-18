@@ -1,0 +1,55 @@
+@model LotChangeViewModel
+@{
+    var o = Model.Order;
+    ViewData["Title"] = "Change bin / lot " + o.DocumentNo;
+    var n = 0;
+}
+<oms-title icon="repeat">
+    <div class="me-auto"><h1>Change bin / lot: @o.DocumentNo</h1><div class="text-muted small">@Model.Company.Name · stock of location @o.LocationId · quantities are in each item&rsquo;s base unit</div></div>
+</oms-title>
+@if (Model.Errors.Count > 0) { <div class="alert alert-danger py-2"><strong>Nothing was changed.</strong><ul class="mb-0">@foreach (var e in Model.Errors) { <li>@e</li> }</ul></div> }
+@if (o.PickListGenCount > 0) { <div class="alert alert-warning py-2">A picklist has already been generated for this order. After a change, generate a new one.</div> }
+<form method="post" data-lots-form data-doc="@o.DocumentNo">
+    <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
+    <input type="hidden" name="version" value="@o.UpdatedOn.Ticks" />
+    @foreach (var line in Model.Lines)
+    {
+        <div class="oms-card p-3 mb-3" data-lots-line data-needed="@line.Needed">
+            <div class="d-flex flex-wrap gap-2 align-items-baseline mb-2">
+                <div class="me-auto"><span class="fw-semibold">Line @line.DocumentLineNo · @line.ItemNo</span> <span class="text-muted small">@line.ItemName</span></div>
+                @if (line.RequestedRef != "") { <span class="badge text-bg-info">Requested lot ref: @line.RequestedRef</span> }
+                @if (line.RequestedExpiry != null) { <span class="badge text-bg-info">Requested expiry: @line.RequestedExpiry.Value.ToString("d MMM yyyy")</span> }
+                <span class="small">Picked <strong data-lots-total></strong> of @line.Needed.ToString("N0") @line.Uom</span>
+            </div>
+            <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Bin</th><th>Lot No</th><th>Customer lot ref</th><th>Expiry</th><th class="text-end">Available to order</th><th class="text-end">Released now</th><th style="width:130px">Pick</th></tr></thead>
+                <tbody>
+                @foreach (var c in line.Choices)
+                {
+                    var i = n++;
+                    <tr class="@(c.Now > 0 ? "table-warning" : "")">
+                        <td>@c.BinCode</td>
+                        <td>@c.LotNo</td>
+                        <td>@c.CustomerLotRef</td>
+                        <td class="text-nowrap">@(c.ExpirationDate.Year > 1900 ? c.ExpirationDate.ToString("d MMM yyyy") : "")</td>
+                        <td class="text-end">@c.Free.ToString("N0")</td>
+                        <td class="text-end">@(c.Now > 0 ? c.Now.ToString("N0") : "")</td>
+                        <td>
+                            <input type="hidden" name="Picks[@i].DocumentLineNo" value="@line.DocumentLineNo" />
+                            <input type="hidden" name="Picks[@i].BinCode" value="@c.BinCode" />
+                            <input type="hidden" name="Picks[@i].LotNo" value="@c.LotNo" />
+                            <input type="hidden" name="Picks[@i].CustomerLotRef" value="@c.CustomerLotRef" />
+                            <input type="number" min="0" max="@c.Free" step="1" name="Picks[@i].Quantity" value="@c.Picked" class="form-control form-control-sm" aria-label="Quantity from bin @c.BinCode lot @c.LotNo" data-lots-qty data-mismatch="@(c.Matches ? null : "1")" />
+                            @if (!c.Matches) { <div class="small text-danger">Not the requested lot</div> }
+                        </td>
+                    </tr>
+                }
+                @if (line.Choices.Count == 0) { <tr><td colspan="7" class="text-center text-muted">No stock of this item in @o.LocationId.</td></tr> }
+                </tbody>
+            </table>
+            </div>
+        </div>
+    }
+    <div class="d-flex gap-2"><button class="btn btn-primary">Save changes</button><a oms-back href="@("/SalesOrders/View/" + o.DocumentNo)" class="btn btn-outline-secondary">Cancel</a></div>
+</form>

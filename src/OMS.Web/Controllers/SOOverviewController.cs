@@ -13,7 +13,7 @@ namespace OMS.Web.Controllers;
 /// <summary>Open and released sales orders with bulk actions (Release, Re-Open, Generate Picklist) and the Scan page of a released order. Uses the Sales Orders module.</summary>
 // Own rights: SOV001 opens the screen (and order View pages); Release, Re-Open and Scan each need their own module.
 [Route("SOOverview"), Authorize(Policy = "SOOverview")]
-public class SOOverviewController(AppDbContext db, CurrentUserContext cu, InventoryService inventory, ILogger<SOOverviewController> log) : OmsController
+public partial class SOOverviewController(AppDbContext db, CurrentUserContext cu, InventoryService inventory, ILogger<SOOverviewController> log) : OmsController
 {
     private const int MaxMessages = 30;
 

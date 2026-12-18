@@ -281,8 +281,7 @@ partial class StoreDescriptionOfGoods
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)")
-                    .HasDefaultValue("")
-                    .HasColumnName("DescriprionOfGoods");
+                    .HasDefaultValue("");
 
                 b.Property<string>("StoreName")
                     .IsRequired()

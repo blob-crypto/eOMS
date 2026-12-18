@@ -24,6 +24,10 @@ public static class DocumentNumbers
         return string.CompareOrdinal(order, drafted) >= 0 ? order : drafted;
     }
 
+    /// <summary>The same for returns to vendor (RTV-yy-000001).</summary>
+    public static Task<string?> LastReturnAsync(AppDbContext db, string prefix) =>
+        db.RtvHeaders.Where(h => h.DocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.DocumentNo);
+
     /// <summary>The same for purchase orders.</summary>
     public static async Task<string?> LastPurchaseOrderAsync(AppDbContext db, string prefix)
     {

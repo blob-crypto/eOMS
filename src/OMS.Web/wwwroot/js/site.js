@@ -819,3 +819,107 @@ document.querySelectorAll('[data-rows]').forEach(box => {
         input.closest('[data-row]').querySelector('[data-row-text]').textContent = option ? option.textContent : '';
     });
 });
+// Return to vendor entry: pick the exact stock row of each item; a supplier fills the (read-only) address fields unless "Ad hoc" is ticked.
+(function () {
+    const form = document.querySelector('form[data-rtv-form]');
+    if (!form) return;
+    const data = JSON.parse(document.getElementById('rtv-data').textContent);
+    const upper = s => (s || '').trim().toUpperCase();
+    const items = new Map(data.items.map(i => [upper(i.id), i]));
+    const body = form.querySelector('[data-rtv-lines]');
+    document.getElementById('rtv-items').append(...data.items.map(i => { const o = new Option('', i.id); o.label = i.name; return o; }));
+    const $ = (tr, c) => tr.querySelector(c);
+    const key = s => JSON.stringify([s.locationId, s.binCode, s.lotNo || '', s.customerLotRef || '']);
+
+    // wanted = the stock row to select (a saved or posted choice); one with no stock any more falls back to "(choose)".
+    function sync(tr, wanted) {
+        const it = items.get(upper($(tr, '.rtv-item').value));
+        const stock = it ? data.stock.filter(s => upper(s.itemNo) === upper(it.id)) : [];
+        const from = $(tr, '.rtv-from'), keep = wanted ?? from.value;
+        from.replaceChildren(new Option(stock.length ? '(choose)' : 'No stock for this item', ''),
+            ...stock.map(s => new Option(`${s.locationId} / ${s.binCode} / ${s.lotNo || '(no lot)'}${s.customerLotRef ? ' / ref ' + s.customerLotRef : ''} (${s.quantity} on hand${s.expiry ? ', exp ' + s.expiry : ''})`, key(s))));
+        // The server may write the same row with other escaping, so compare the values, not the text.
+        const match = stock.find(s => { try { return key(s) === JSON.stringify(JSON.parse(keep)); } catch { return false; } });
+        from.value = match ? key(match) : '';
+        $(tr, '.rtv-qty').max = match ? match.quantity : '';
+        $(tr, '.rtv-uom').textContent = it ? it.uom : '';
+        $(tr, '.rtv-name').textContent = it ? it.name : ($(tr, '.rtv-item').value.trim() ? 'Not an item of this company' : '');
+        $(tr, '.rtv-name').classList.toggle('text-danger', !it);
+    }
+    function reindex() {
+        body.querySelectorAll('tr').forEach((tr, i) => {
+            $(tr, '.rtv-item').name = `Lines[${i}].ItemNo`;
+            $(tr, '.rtv-from').name = `Lines[${i}].From`;
+            $(tr, '.rtv-qty').name = `Lines[${i}].Quantity`;
+            $(tr, '.rtv-reason').name = `Lines[${i}].Reason`;
+        });
+    }
+    function addRow(line) {
+        const tr = document.createElement('tr');
+        tr.className = 'align-top';
+        tr.innerHTML = '<td><input class="form-control form-control-sm rtv-item" list="rtv-items" autocomplete="off" /><div class="small rtv-name"></div></td>' +
+            '<td><select class="form-select form-select-sm rtv-from" aria-label="Stock to return"></select></td>' +
+            '<td><div class="input-group input-group-sm"><input type="number" min="1" step="1" class="form-control rtv-qty" /><span class="input-group-text rtv-uom"></span></div></td>' +
+            '<td><input class="form-control form-control-sm rtv-reason" maxlength="50" /></td>' +
+            '<td><button type="button" class="btn btn-sm btn-outline-danger rtv-del" title="Remove">&times;</button></td>';
+        if (line) {
+            $(tr, '.rtv-item').value = line.itemNo || '';
+            if (line.quantity != null) $(tr, '.rtv-qty').value = line.quantity;
+            $(tr, '.rtv-reason').value = line.reason || '';
+        }
+        body.append(tr);
+        sync(tr, line?.from || '');
+        reindex();
+        return tr;
+    }
+    body.addEventListener('input', e => {
+        const tr = e.target.closest('tr');
+        if (e.target.classList.contains('rtv-item')) sync(tr, '');
+        else if (e.target.classList.contains('rtv-from')) sync(tr);
+    });
+    body.addEventListener('click', e => {
+        if (!e.target.classList.contains('rtv-del')) return;
+        e.target.closest('tr').remove();
+        if (!body.children.length) addRow(); else reindex();
+    });
+    form.querySelector('[data-rtv-add]').addEventListener('click', () => addRow().querySelector('.rtv-item').focus());
+
+    const supplierSel = form.querySelector('[data-rtv-supplier]'), adhoc = form.querySelector('[data-rtv-adhoc]');
+    const suppliers = new Map(data.suppliers.map(s => [s.id, s]));
+    const addr = [...form.querySelectorAll('[data-rtv-addr]')];
+    function syncSupplier(fill) {
+        const manual = adhoc.checked;
+        form.querySelector('[data-rtv-supplier-label]').classList.toggle('oms-req', !manual);
+        supplierSel.disabled = manual;
+        addr.forEach(f => { if (f.tagName === 'SELECT') f.disabled = !manual; else f.readOnly = !manual; });
+        if (!manual && fill) {
+            const s = suppliers.get(supplierSel.value);
+            addr.forEach(f => { f.value = s ? (s[f.dataset.rtvAddr] || '') : ''; });
+        }
+    }
+    supplierSel.addEventListener('change', () => syncSupplier(true));
+    adhoc.addEventListener('change', () => syncSupplier(false));
+    syncSupplier(true);
+    (data.lines.length ? data.lines : [null]).forEach(addRow);
+})();
+
+// Change bin / lot of a released order: live total per line, and a confirmation when a lot other than the requested one is picked.
+(function () {
+    const form = document.querySelector('form[data-lots-form]');
+    if (!form) return;
+    const qty = i => parseInt(i.value, 10) || 0;
+    function totals() {
+        form.querySelectorAll('[data-lots-line]').forEach(line => {
+            const total = [...line.querySelectorAll('[data-lots-qty]')].reduce((s, i) => s + qty(i), 0);
+            const el = line.querySelector('[data-lots-total]');
+            el.textContent = total.toLocaleString();
+            el.classList.toggle('text-danger', total !== Number(line.dataset.needed));
+        });
+    }
+    form.addEventListener('input', totals);
+    form.addEventListener('submit', e => {
+        const off = [...form.querySelectorAll('[data-lots-qty][data-mismatch="1"]')].some(i => qty(i) > 0);
+        if (!confirm((off ? 'Some stock picked is not the requested customer lot ref or expiry date.\n\n' : '') + `Change the bin / lot of ${form.dataset.doc}?`)) e.preventDefault();
+    });
+    totals();
+})();

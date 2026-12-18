@@ -43,6 +43,7 @@ public static class NavIcons
         ["pencil"] = "<path d='M12 20h9'/><path d='M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z'/>",
         ["bookmark"] = "<path d='M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z'/>",
         ["calendar"] = "<rect x='3' y='4' width='18' height='17' rx='2'/><path d='M16 2v4M8 2v4M3 10h18'/>",
+        ["undo"] = "<polyline points='9 14 4 9 9 4'/><path d='M20 20v-7a4 4 0 0 0-4-4H4'/>",
         ["factory"] = "<path d='M2 21V9l6 4V9l6 4V5h4v16z'/><path d='M2 21h20'/>",
         ["menu"] = "<line x1='3' y1='6' x2='21' y2='6'/><line x1='3' y1='12' x2='21' y2='12'/><line x1='3' y1='18' x2='21' y2='18'/>",
     };
@@ -50,7 +51,7 @@ public static class NavIcons
     // Icon of each screen, shared by the sidebar and the page titles. A key also covers the pages in its folder.
     static readonly Dictionary<string, string> Screens = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["/Index"] = "dashboard", ["/Items"] = "tag", ["/ItemBundles"] = "package", ["/Adjustments"] = "sliders", ["/Transfers"] = "repeat", ["/ItemReclass"] = "calendar", ["/SalesOrders"] = "cart", ["/SOOverview"] = "list", ["/SOAdmin"] = "shield", ["/DraftOrders"] = "pencil", ["/PurchaseOrders"] = "inbox", ["/DraftPurchaseOrders"] = "file-text", ["/Suppliers"] = "factory",
+        ["/Index"] = "dashboard", ["/Items"] = "tag", ["/ItemBundles"] = "package", ["/Adjustments"] = "sliders", ["/Transfers"] = "repeat", ["/ItemReclass"] = "calendar", ["/SalesOrders"] = "cart", ["/SOOverview"] = "list", ["/SOAdmin"] = "shield", ["/Rtv"] = "undo", ["/DraftOrders"] = "pencil", ["/PurchaseOrders"] = "inbox", ["/DraftPurchaseOrders"] = "file-text", ["/Suppliers"] = "factory",
         ["/ShipTo"] = "book", ["/Stores"] = "store", ["/WebStores"] = "globe", ["/WebStoreConfig"] = "globe", ["/Carriers"] = "truck", ["/Brands"] = "bookmark", ["/Admin/Users"] = "users", ["/Admin/Roles"] = "shield",
         ["/Admin/CompanyMaster"] = "home", ["/Admin/Countries"] = "flag", ["/ItemLedger"] = "clock", ["/ItemLedgerInventory"] = "database", ["/SalesReport"] = "trending-up", ["/InventoryReport"] = "pie-chart",
         ["/Admin/Companies"] = "briefcase", ["/Admin/Uom"] = "ruler", ["/Admin/Locations"] = "map-pin", ["/Admin/Bins"] = "archive"

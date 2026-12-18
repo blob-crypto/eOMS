@@ -1,0 +1,70 @@
+@model RtvEditViewModel
+@using System.Text.Json
+@{ ViewData["Title"] = Model.Creating ? "New return to vendor" : "Edit return to vendor " + Model.DocumentNo; }
+<oms-title>
+    <div class="me-auto"><h1>@ViewData["Title"]</h1><div class="text-muted small">@Model.Company.Name</div></div>
+</oms-title>
+<form method="post" data-rtv-form>
+    <input type="hidden" asp-for="Creating" />
+    <div asp-validation-summary="All" class="alert alert-danger py-2"></div>
+    <partial name="_RequiredNote" />
+    <div class="oms-card p-4 mb-3">
+        <h2 class="h6 mb-3">Return</h2>
+        <div class="row g-3">
+            <div class="col-md-3"><label asp-for="Input.OrderDate" class="form-label"></label><input asp-for="Input.OrderDate" type="date" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Input.ExternalDocumentNo" class="form-label"></label><input asp-for="Input.ExternalDocumentNo" class="form-control" /></div>
+            <div class="col-md-5">
+                <label asp-for="Input.PurchaseDocumentNo" class="form-label"></label><input asp-for="Input.PurchaseDocumentNo" class="form-control" list="rtv-pos" autocomplete="off" />
+                <span asp-validation-for="Input.PurchaseDocumentNo" class="text-danger small"></span>
+                <datalist id="rtv-pos">@foreach (var p in Model.PurchaseOrders) { <option value="@p"></option> }</datalist>
+            </div>
+            <div class="col-md-4"><label asp-for="Input.CarrierName" class="form-label"></label><input asp-for="Input.CarrierName" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Input.PackageTrackingNo" class="form-label"></label><input asp-for="Input.PackageTrackingNo" class="form-control" /></div>
+            <div class="col-md-12"><label asp-for="Input.Remarks" class="form-label"></label><input asp-for="Input.Remarks" class="form-control" /></div>
+        </div>
+    </div>
+    <div class="oms-card p-4 mb-3">
+        <h2 class="h6 mb-3">Supplier</h2>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Input.SupplierId" class="form-label oms-req" data-rtv-supplier-label></label>
+                <select asp-for="Input.SupplierId" class="form-select" data-rtv-supplier>
+                    <option value="">(select a supplier)</option>
+                    @foreach (var s in Model.SupplierOptions) { <option value="@s.SupplierId" selected="@(s.SupplierId == Model.Input.SupplierId)">@s.SupplierId - @s.Name</option> }
+                </select>
+                <span asp-validation-for="Input.SupplierId" class="text-danger small"></span>
+                @if (Model.SupplierOptions.Count == 0) { <div class="form-text">This company has no suppliers yet. Create one under Setup &rarr; Suppliers, or tick Ad hoc.</div> }
+            </div>
+            <div class="col-md-6 d-flex align-items-end"><div class="form-check mb-2">
+                <input asp-for="Input.IsAdHoc" class="form-check-input" data-rtv-adhoc />
+                <label asp-for="Input.IsAdHoc" class="form-check-label"></label>
+            </div></div>
+            <div class="col-md-6"><label asp-for="Input.SupplierName" class="form-label oms-req"></label><input asp-for="Input.SupplierName" class="form-control" data-rtv-addr="name" /></div>
+            <div class="col-md-6"><label asp-for="Input.ContactPerson" class="form-label"></label><input asp-for="Input.ContactPerson" class="form-control" data-rtv-addr="contactPerson" /></div>
+            <div class="col-md-6"><label asp-for="Input.Phone" class="form-label"></label><input asp-for="Input.Phone" class="form-control" data-rtv-addr="phone" /></div>
+            <div class="col-md-6"><label asp-for="Input.Email" class="form-label"></label><input asp-for="Input.Email" class="form-control" data-rtv-addr="email" /></div>
+            <div class="col-md-6"><label asp-for="Input.Address1" class="form-label oms-req"></label><input asp-for="Input.Address1" class="form-control" data-rtv-addr="address1" /></div>
+            <div class="col-md-6"><label asp-for="Input.Address2" class="form-label"></label><input asp-for="Input.Address2" class="form-control" data-rtv-addr="address2" /></div>
+            <div class="col-md-3"><label asp-for="Input.City" class="form-label"></label><input asp-for="Input.City" class="form-control" data-rtv-addr="city" /></div>
+            <div class="col-md-3"><label asp-for="Input.State" class="form-label"></label><input asp-for="Input.State" class="form-control" data-rtv-addr="state" /></div>
+            <div class="col-md-3"><label asp-for="Input.PostalCode" class="form-label oms-req"></label><input asp-for="Input.PostalCode" class="form-control" data-rtv-addr="postalCode" /></div>
+            <div class="col-md-3"><label asp-for="Input.Country" class="form-label oms-req"></label><select asp-for="Input.Country" class="form-select" data-rtv-addr="country"><option value="">(select a country)</option>@foreach (var c in Model.Countries) { <option value="@c" selected="@(c == Model.Input.Country)">@c</option> }</select></div>
+        </div>
+    </div>
+    <div class="oms-card p-4 mb-3">
+        <h2 class="h6 mb-1">Items</h2>
+        <div class="text-muted small mb-3">Choose the exact stock to send back (any location, MRB included). Quantities are in the item&rsquo;s base unit. Stock is set aside when the return is released, not when it is saved.</div>
+        <datalist id="rtv-items"></datalist>
+        <div class="table-responsive"><table class="table align-middle mb-2">
+            <thead><tr><th style="min-width:170px" class="oms-req">Item No</th><th style="min-width:300px" class="oms-req">Stock (location, bin, lot)</th><th style="min-width:130px" class="oms-req">Quantity</th><th style="min-width:200px">Reason</th><th></th></tr></thead>
+            <tbody data-rtv-lines></tbody>
+        </table></div>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-rtv-add>+ Add line</button>
+        <script type="application/json" id="rtv-data">@Html.Raw(JsonSerializer.Serialize(new { items = Model.ItemOptions, stock = Model.Stock, lines = Model.Lines, suppliers = Model.SupplierOptions.Select(s => new { id = s.SupplierId, name = s.Name, contactPerson = s.ContactPerson, phone = s.Phone, email = s.Email, address1 = s.Address1, address2 = s.Address2, city = s.City, state = s.State, postalCode = s.PostalCode, country = s.Country }) }, new JsonSerializerOptions(JsonSerializerDefaults.Web)).Replace("<", "\\u003c"))</script>
+    </div>
+    <div class="d-flex gap-2"><button class="btn btn-primary">@(Model.Creating ? "Create return" : "Save changes")</button><a oms-back href="@Model.ListUrl" class="btn btn-outline-secondary">Cancel</a>@if (!Model.Creating) { <button type="submit" form="delete-form" class="btn btn-outline-danger ms-auto">Delete</button> }</div>
+</form>
+@if (!Model.Creating)
+{
+    <form id="delete-form" method="post" asp-action="Delete" asp-route-id="@Model.DocumentNo" data-confirm="Permanently delete return '@Model.DocumentNo'? This cannot be undone."></form>
+}

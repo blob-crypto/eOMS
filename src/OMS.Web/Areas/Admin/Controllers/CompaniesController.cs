@@ -54,6 +54,7 @@ public class CompaniesController(AppDbContext db, CurrentUserContext cu) : OmsCo
         if (await db.SalesHeaderDrafts.AnyAsync(x => x.CompanyId == id)) used.Add("draft sales orders");
         if (await db.PurchaseHeaders.AnyAsync(x => x.CompanyId == id)) used.Add("purchase orders");
         if (await db.PurchaseHeaderDrafts.AnyAsync(x => x.CompanyId == id)) used.Add("draft purchase orders");
+        if (await db.RtvHeaders.AnyAsync(x => x.CompanyId == id)) used.Add("returns to vendor");
         return used.Count == 0 ? null : "This company cannot be deleted because it still has " + string.Join(", ", used) + ".";
     }
 

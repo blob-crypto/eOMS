@@ -67,6 +67,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         else if (await db.SalesLines.AnyAsync(l => l.CompanyId == cid && l.ItemNo == id)) Flash($"Item '{id}' is used on sales orders and cannot be deleted. Mark it inactive instead.", true);
         else if (await db.SalesLineDrafts.AnyAsync(l => l.CompanyId == cid && l.ItemNo == id)) Flash($"Item '{id}' is used on draft sales orders and cannot be deleted. Mark it inactive instead.", true);
         else if (await db.PurchaseLines.AnyAsync(l => l.CompanyId == cid && l.ItemNo == id) || await db.PurchaseLineDrafts.AnyAsync(l => l.CompanyId == cid && l.ItemNo == id)) Flash($"Item '{id}' is used on purchase orders and cannot be deleted. Mark it inactive instead.", true);
+        else if (await db.RtvLines.AnyAsync(l => l.CompanyId == cid && l.ItemNo == id)) Flash($"Item '{id}' is used on returns to vendor and cannot be deleted. Mark it inactive instead.", true);
         else if (await db.ItemBundles.AnyAsync(x => (x.ItemNo == id || x.BundleItemNo == id) && db.CompanyWebStores.Any(w => w.WebStoreId == x.WebStoreId && w.CompanyId == cid))) Flash($"Item '{id}' is used in item bundles and cannot be deleted.", true);
         else { var path = item.ImagePath; db.Items.Remove(item); await db.SaveChangesAsync(); images.Delete(path, cid); Flash($"Item '{id}' deleted."); }
         return RedirectToAction(nameof(Index));

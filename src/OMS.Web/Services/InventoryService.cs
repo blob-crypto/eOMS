@@ -50,7 +50,7 @@ public class ReceiptLine
 public enum ReleasePreference { None, PrimaryBin, ActiveBin, DraftLotRef, DraftExpiry }
 
 /// <summary>The only place that changes stock: tblQuantityRemaining and tblItemLedger are written together in one transaction.</summary>
-public class InventoryService(AppDbContext db)
+public partial class InventoryService(AppDbContext db)
 {
     /// <summary>Locations of a company: those granted to its stores.</summary>
     public IQueryable<string> GrantedLocationIds(string companyId) =>
@@ -679,6 +679,8 @@ public class InventoryService(AppDbContext db)
         await db.ItemLedgers.Where(r => r.CompanyId == companyId && r.ItemNo == item.ItemNo && r.LotNo == lotNo)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.ExpirationDate, newDate));
         await db.PurchaseLines.Where(r => r.CompanyId == companyId && r.ItemNo == item.ItemNo && r.LotNo == lotNo)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.ExpirationDate, newDate));
+        await db.RtvLines.Where(r => r.CompanyId == companyId && r.ItemNo == item.ItemNo && r.LotNo == lotNo)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.ExpirationDate, newDate));
         // A draft sales line asks for a date, not a lot: move it only when the old date no longer exists among the item's stock.
         foreach (var old in oldDates.Where(d => d.Year > 1900))

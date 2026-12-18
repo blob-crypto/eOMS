@@ -43,15 +43,15 @@
 }
 @if (Model.ShowReserved)
 {
-    <h2 class="h6">Reserved: released sales orders not yet posted (tblQuantityReserved)</h2>
+    <h2 class="h6">Reserved: released sales orders and returns to vendor not yet posted (tblQuantityReserved)</h2>
     <div class="oms-card oms-grid-scroll mb-3">
     <table class="table table-hover table-sm mb-0 align-middle">
-        <thead><tr><th>Sales Order</th><th>Line</th><th>Location</th><th>Bin</th><th>Lot No</th><th>Customer Lot Ref</th><th>Reserved On</th><th>By</th><th class="text-end">Quantity</th></tr></thead>
+        <thead><tr><th>Document</th><th>Line</th><th>Location</th><th>Bin</th><th>Lot No</th><th>Customer Lot Ref</th><th>Reserved On</th><th>By</th><th class="text-end">Quantity</th></tr></thead>
         <tbody>
         @foreach (var r in Model.Reservations)
         {
             <tr>
-                <td class="fw-semibold">@if (canViewSales) { <a asp-controller="SalesOrders" asp-action="View" asp-route-id="@r.DocumentNo">@r.DocumentNo</a> } else { @r.DocumentNo }</td>
+                <td class="fw-semibold">@if (r.DocumentNo.StartsWith("RTV-")) { if (Cu.HasModule(Modules.ReturnToVendor)) { <a asp-controller="Rtv" asp-action="View" asp-route-id="@r.DocumentNo">@r.DocumentNo</a> } else { @r.DocumentNo } } else if (canViewSales) { <a asp-controller="SalesOrders" asp-action="View" asp-route-id="@r.DocumentNo">@r.DocumentNo</a> } else { @r.DocumentNo }</td>
                 <td>@r.DocumentLineNo</td><td>@r.LocationId</td><td>@r.BinCode</td><td>@r.LotNo</td><td>@r.CustomerLotRef</td><td>@r.UpdatedOn.ToLocalTime().ToString("d MMM yyyy HH:mm")</td><td>@r.UpdatedBy</td><td class="text-end">@r.Quantity.ToString("N0")</td>
             </tr>
         }

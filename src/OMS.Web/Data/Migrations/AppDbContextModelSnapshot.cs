@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217164119_StoreDescriptionOfGoods";
+    public override string LastMigrationId => "20261218015600_ReturnToVendor";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -283,8 +283,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)")
-                    .HasDefaultValue("")
-                    .HasColumnName("DescriprionOfGoods");
+                    .HasDefaultValue("");
 
                 b.Property<string>("StoreName")
                     .IsRequired()
@@ -1187,6 +1186,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsAvailable = true,
                         ModuleGroup = "Outgoing",
                         Name = "SO Admin"
+                    },
+                    new
+                    {
+                        ModuleId = "RTV001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "Outgoing",
+                        Name = "Return to Vendor"
                     });
             });
 
@@ -1781,6 +1788,236 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ModuleId");
 
                 b.ToTable("tblRoleModule");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.RtvHeader", b =>
+            {
+                b.Property<string>("DocumentNo")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("ActionTaken")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Address1")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Address2")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("CarrierName")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("City")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("CompanyId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("ContactPerson")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Country")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<DateTime>("DocumentDate")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("ExternalDocumentNo")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<bool>("IsAdHoc")
+                    .HasColumnType("bit")
+                    .HasDefaultValue(false);
+
+                b.Property<DateTime>("OrderDate")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.Property<string>("PackageTrackingNo")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Phone")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("PostalCode")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasDefaultValue("");
+
+                b.Property<DateTime>("PostingDate")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("'01-Jan-1900'");
+
+                b.Property<string>("PurchaseDocumentNo")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Remarks")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("Status")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("SupplierId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("SupplierName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("UpdatedBy")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<DateTime>("UpdatedOn")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("GETDATE()");
+
+                b.HasKey("DocumentNo");
+
+                b.HasIndex("CompanyId");
+
+                b.ToTable("tblRTVHeader");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.RtvLine", b =>
+            {
+                b.Property<string>("CompanyId")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("DocumentNo")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<int>("DocumentLineNo")
+                    .HasColumnType("int");
+
+                b.Property<string>("BinCode")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("CustomerLotRef")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<DateTime>("ExpirationDate")
+                    .HasColumnType("datetime2")
+                    .HasDefaultValueSql("'01-Jan-1900'");
+
+                b.Property<string>("ItemName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("ItemNo")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("LocationId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("LotNo")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("int")
+                    .HasDefaultValue(0);
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .HasDefaultValue("");
+
+                b.Property<string>("UOM")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)")
+                    .HasDefaultValue("");
+
+                b.HasKey("CompanyId", "DocumentNo", "DocumentLineNo");
+
+                b.HasIndex("DocumentNo");
+
+                b.HasIndex("CompanyId", "ItemNo");
+
+                b.ToTable("tblRTVLine");
             });
 
         modelBuilder.Entity("OMS.Web.Models.SalesHeader", b =>
@@ -2865,6 +3102,34 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Role");
             });
 
+        modelBuilder.Entity("OMS.Web.Models.RtvHeader", b =>
+            {
+                b.HasOne("OMS.Web.Models.Company", "Company")
+                    .WithMany()
+                    .HasForeignKey("CompanyId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Company");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.RtvLine", b =>
+            {
+                b.HasOne("OMS.Web.Models.RtvHeader", "Header")
+                    .WithMany("Lines")
+                    .HasForeignKey("DocumentNo")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("OMS.Web.Models.Item", null)
+                    .WithMany()
+                    .HasForeignKey("CompanyId", "ItemNo")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Header");
+            });
+
         modelBuilder.Entity("OMS.Web.Models.SalesHeader", b =>
             {
                 b.HasOne("OMS.Web.Models.Company", "Company")
@@ -2994,6 +3259,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("OMS.Web.Models.PurchaseHeaderDraft", b =>
+            {
+                b.Navigation("Lines");
+            });
+
+        modelBuilder.Entity("OMS.Web.Models.RtvHeader", b =>
             {
                 b.Navigation("Lines");
             });
