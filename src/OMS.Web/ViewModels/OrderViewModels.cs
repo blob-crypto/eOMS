@@ -30,11 +30,13 @@ public class SOOverviewViewModel
     public string? MessageBold { get; set; }
     /// <summary>Current grid sort (?sort=&dir=).</summary>
     public SortState Sort { get; set; } = null!;
-    public const string Release = "Release", ReleasePrimaryBin = "Release (Primary Bin)", ReleaseActiveBin = "Release (Active Bin)", ReleaseCustLotRef = "Release (Cust Lot Ref)", ReleaseDraftExpiry = "Release (Draft Expiry)", ReOpen = "Re-Open", GeneratePicklist = "Generate Picklist";
+    public const string Release = "Release", ReleasePrimaryBin = "Release (Primary Bin)", ReleaseActiveBin = "Release (Active Bin)", ReleaseCustLotRef = "Release (Cust Lot Ref)", ReleaseDraftExpiry = "Release (Draft Expiry)", ReOpen = "Re-Open", GeneratePicklist = "Generate Picklist", ManualSo = "Manual SO (Select Carrier)";
     /// <summary>The release actions: the same release, differing only in which bins are picked first, or (Cust Lot Ref, Draft Expiry) which stock may be taken. All need the Release right.</summary>
     public static bool IsRelease(string? action) => action is Release or ReleasePrimaryBin or ReleaseActiveBin or ReleaseCustLotRef or ReleaseDraftExpiry;
-    /// <summary>Bulk actions offered for the ticked orders. RTS Portal does nothing yet.</summary>
-    public static readonly string[] Actions = [Release, ReleasePrimaryBin, ReleaseActiveBin, ReleaseCustLotRef, ReleaseDraftExpiry, ReOpen, GeneratePicklist, "RTS Portal"];
+    /// <summary>Bulk actions offered for the ticked orders. Manual SO (Select Carrier) needs a carrier from the second dropdown and does nothing more yet.</summary>
+    public static readonly string[] Actions = [Release, ReleasePrimaryBin, ReleaseActiveBin, ReleaseCustLotRef, ReleaseDraftExpiry, ReOpen, GeneratePicklist, ManualSo];
+    /// <summary>The carriers offered next to Manual SO (Select Carrier): the supported ones, as set up on Setup → Carriers.</summary>
+    public static IEnumerable<string> Carriers => CarrierConfig.All.Select(c => c.Name);
 
     public Company Company { get; set; } = null!;
     public List<SalesOrderList.Row> Items { get; set; } = new();

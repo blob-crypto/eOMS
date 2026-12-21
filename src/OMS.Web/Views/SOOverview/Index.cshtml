@@ -100,7 +100,8 @@
     <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Filter</button></div>
     <partial name="_SortKeep" />
 </form>
-<form method="post" asp-action="Run" asp-all-route-data="keep" data-confirm="Run the selected action on the ticked orders?">
+<form method="post" asp-action="Run" asp-all-route-data="keep" data-confirm="Run the selected action on the ticked orders?" data-progress="@Url.Action("Progress")" data-progress-for="soAction" data-progress-value="@SOOverviewViewModel.ManualSo">
+<input type="hidden" name="progressId" />
 <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
 <div class="d-flex align-items-center gap-2 mb-2">
     <label for="soAction" class="small text-muted mb-0">Action</label>
@@ -110,7 +111,13 @@
         @foreach (var a in SOOverviewViewModel.Actions.Where(a => SOOverviewViewModel.IsRelease(a) ? Cu.HasModule(Modules.SOOverviewRelease) : a != SOOverviewViewModel.ReOpen || Cu.HasModule(Modules.SOOverviewReopen)))
         { <option value="@a">@a</option> }
     </select>
+    <select id="soCarrier" name="carrier" class="form-select form-select-sm w-auto" autocomplete="off" required disabled hidden data-show-when="soAction" data-show-value="@SOOverviewViewModel.ManualSo" aria-label="Carrier">
+        <option value="">Select a carrier</option>
+        @foreach (var c in SOOverviewViewModel.Carriers) { <option value="@c">@c</option> }
+    </select>
     <button type="submit" class="btn btn-sm btn-primary">Run</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-check-select="selected">Select all</button>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-check-clear="selected">Deselect all</button>
     <span class="small text-muted" data-check-count="selected">0 selected</span>
 </div>
 <div class="oms-card oms-grid-scroll">

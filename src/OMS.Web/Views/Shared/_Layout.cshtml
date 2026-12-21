@@ -34,8 +34,8 @@
     var carrierItems = hasCo && Cu.HasModule(Modules.Carriers)
         ? CarrierConfig.All.Select(c => (Label: c.Name, Href: "/Carriers/" + c.Slug, Visible: true, Icon: NavIcons.ForPage("/Carriers")!)).ToList()
         : new List<(string Label, string? Href, bool Visible, string Icon)>();
-    if (hasCo && Cu.HasModule(Modules.Carriers)) { carrierItems.Add(("Dimensions", "/Carriers/Dimensions", true, NavIcons.ForPage("/Carriers")!)); }
-    if (hasCo && Cu.IsSuperAdmin) { carrierItems.Add(("Tracking URLs", "/Carriers/TrackingUrls", true, NavIcons.ForPage("/Carriers")!)); }
+    if (hasCo && Cu.HasModule(Modules.Carriers)) { carrierItems.Add(("Dimensions", "/Carriers/Dimensions", true, NavIcons.ForPage("/CarrierDimensions")!)); }
+    if (hasCo && Cu.IsSuperAdmin) { carrierItems.Add(("Tracking URLs", "/Carriers/TrackingUrls", true, NavIcons.ForPage("/CarrierTrackingUrls")!)); }
 }
 <!DOCTYPE html>
 <html lang="en">

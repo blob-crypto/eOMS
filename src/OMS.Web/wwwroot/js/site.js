@@ -100,17 +100,45 @@ document.querySelectorAll('form[data-confirm]').forEach(f => f.addEventListener(
 document.querySelectorAll("[data-blocked]:not([data-blocked=\"\"])").forEach(b => b.addEventListener("click", e => { e.preventDefault(); alert(b.dataset.blocked); }));
 
 // Tick boxes in a list: data-check-all="name" ticks every box of that name; data-check-count="name" shows how many are ticked.
+// The ticked values are remembered (sessionStorage, per screen, company and box name) so they survive a processing run, a refresh,
+// paging and filtering; on submit, remembered values not on the current page are posted as hidden inputs.
+// data-check-select="name" buttons tick every box on the page; data-check-clear="name" buttons clear the whole remembered selection.
 document.querySelectorAll('input[data-check-all]').forEach(all => {
     const name = all.dataset.checkAll, boxes = [...document.querySelectorAll(`input[type="checkbox"][name="${name}"]`)];
     const count = document.querySelector(`[data-check-count="${name}"]`);
+    const form = all.closest('form');
+    const company = form?.querySelector('input[name="companyId"]')?.value || '';
+    const key = `oms.sel.${location.pathname}.${company}.${name}`;
+    let saved = new Set();
+    try { saved = new Set(JSON.parse(sessionStorage.getItem(key) || '[]')); } catch { }
+    boxes.forEach(b => { if (saved.has(b.value)) b.checked = true; });
+    const store = () => {
+        boxes.forEach(b => b.checked ? saved.add(b.value) : saved.delete(b.value));
+        try { sessionStorage.setItem(key, JSON.stringify([...saved])); } catch { }
+    };
     const refresh = () => {
+        store();
         const n = boxes.filter(b => b.checked).length;
         all.checked = n > 0 && n === boxes.length;
         all.indeterminate = n > 0 && n < boxes.length;
-        if (count) count.textContent = `${n} selected`;
+        if (count) count.textContent = saved.size > n ? `${saved.size} selected (${n} on this page)` : `${n} selected`;
     };
     all.addEventListener('change', () => { boxes.forEach(b => b.checked = all.checked); refresh(); });
     boxes.forEach(b => b.addEventListener('change', refresh));
+    document.querySelectorAll(`[data-check-select="${name}"]`).forEach(btn => btn.addEventListener('click', () => { boxes.forEach(b => b.checked = true); refresh(); }));
+    document.querySelectorAll(`[data-check-clear="${name}"]`).forEach(btn => btn.addEventListener('click', () => { boxes.forEach(b => b.checked = false); saved.clear(); refresh(); }));
+    form?.addEventListener('submit', () => {
+        store();
+        const onPage = new Set(boxes.map(b => b.value));
+        form.querySelectorAll('input[data-check-extra]').forEach(h => h.remove());
+        saved.forEach(v => {
+            if (onPage.has(v)) return;
+            const h = document.createElement('input');
+            h.type = 'hidden'; h.name = name; h.value = v; h.setAttribute('data-check-extra', '');
+            form.appendChild(h);
+        });
+    });
+    refresh();
 });
 
 // "Clear" next to a file input: empties the chooser and, when the form has a "clear current image" checkbox, ticks it.
@@ -773,6 +801,7 @@ document.querySelectorAll('select[data-options-for]').forEach(sel => {
     }
     document.querySelectorAll('form[data-progress]').forEach(form => form.addEventListener('submit', e => {
         if (e.defaultPrevented) return;   // the confirm was cancelled
+        if (form.dataset.progressFor && document.getElementById(form.dataset.progressFor)?.value !== form.dataset.progressValue) return;   // only for the one action that calls APIs
         const run = id = crypto.randomUUID(), url = form.dataset.progress, started = Date.now();
         form.elements.progressId.value = run;
         part('log').textContent = '';
@@ -780,7 +809,7 @@ document.querySelectorAll('select[data-options-for]').forEach(sel => {
         show([]);
         box.hidden = false;
         box.firstElementChild.focus();
-        document.querySelectorAll('form[data-progress] button').forEach(b => { b.disabled = true; });
+        document.querySelectorAll('form[data-progress] button:not([data-check-select]):not([data-check-clear])').forEach(b => { b.disabled = true; });
         const ask = async () => {
             try {
                 const r = await fetch(`${url}?id=${run}`, { cache: 'no-store' });
@@ -923,3 +952,13 @@ document.querySelectorAll('[data-rows]').forEach(box => {
     });
     totals();
 })();
+
+// A control that only applies to one choice of a select (data-show-when="<select id>" data-show-value="<option value>"): hidden and disabled
+// (so it is neither required nor posted) until that option is chosen.
+document.querySelectorAll('[data-show-when]').forEach(el => {
+    const sel = document.getElementById(el.dataset.showWhen);
+    if (!sel) return;
+    const sync = () => { const on = sel.value === el.dataset.showValue; el.hidden = !on; el.disabled = !on; };
+    sel.addEventListener('change', sync);
+    sync();
+});

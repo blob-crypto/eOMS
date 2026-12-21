@@ -115,7 +115,7 @@ public partial class SOOverviewController(AppDbContext db, CurrentUserContext cu
     }
 
     /// <summary>The steps so far of one of the signed-in user's running imports, for the "Processing" prompt.</summary>
-    [HttpGet("ImportProgress"), Authorize(Policy = "SOOverviewMarketplaces")]
+    [HttpGet("ImportProgress")]   // the screen's own policy: carrier bookings show the same prompt
     public async Task<IActionResult> Progress(Guid id, [FromServices] ImportProgressStore store)
     {
         await cu.LoadAsync();
@@ -124,7 +124,7 @@ public partial class SOOverviewController(AppDbContext db, CurrentUserContext cu
     }
 
     [HttpPost("Run")]
-    public async Task<IActionResult> Run(string? bulkAction, string[] selected, string? companyId)
+    public async Task<IActionResult> Run(string? bulkAction, string[] selected, string? companyId, string? carrier, Guid? progressId, [FromServices] OMS.Web.Services.Carriers.CarrierBookingService carrierBooking, [FromServices] ImportProgress progress)
     {
         await cu.LoadAsync();
         var cid = cu.CurrentCompany!.CompanyId;
@@ -142,6 +142,34 @@ public partial class SOOverviewController(AppDbContext db, CurrentUserContext cu
             route["ids"] = orders.ToArray();
             route["companyId"] = cid;
             return RedirectToAction(nameof(Picklist), route);
+        }
+        else if (bulkAction == ManualSo && !CarrierConfig.All.Any(c => c.Name == carrier)) errorList = ["Choose a carrier."];
+        else if (bulkAction == ManualSo && !cu.HasModule(Modules.SOOverviewRelease)) errorList = [$"You do not have the right to {ManualSo}."];
+        else if (bulkAction == ManualSo)   // book each ticked order with the carrier: tracking no on the order, AWB as a PDF under C:\Temp\AWB
+        {
+            if (progressId is Guid run) progress.Start(userId, run);   // the page's "Processing" prompt reads it while this request runs
+            var booked = new List<string>();
+            var errors = new List<string>();
+            foreach (var no in orders)   // one order at a time: a failure leaves the others alone
+            {
+                progress.Work($"Booking {no} with {carrier} (order {orders.IndexOf(no) + 1} of {orders.Count})");
+                try
+                {
+                    var r = await carrierBooking.BookAsync(cid, userId, no, carrier!);
+                    booked.Add($"{no} ({r.TrackingNo})");
+                    if (r.Warning != null) errors.Add($"{no}: {r.Warning}");
+                }
+                catch (OMS.Web.Services.Carriers.CarrierException ex) { errors.Add($"{no} not booked: {ex.Message}"); }
+                catch (Exception ex)
+                {
+                    db.ChangeTracker.Clear();
+                    log.LogError(ex, "{Action} of {Company} {DocumentNo} failed", bulkAction, cid, no);
+                    errors.Add($"{no} not booked: something went wrong. Try again.");
+                }
+            }
+            if (booked.Count > 0) TempData["Message"] = $"Booked {booked.Count} order{(booked.Count == 1 ? "" : "s")} with {carrier}: {string.Join(", ", booked.Take(MaxMessages))}{(booked.Count > MaxMessages ? ", ..." : "")}. AWBs are in {OMS.Web.Services.Carriers.CarrierBookingService.AwbRoot}\\{carrier}.";
+            if (errors.Count > MaxMessages) errors = [.. errors.Take(MaxMessages), $"... and {errors.Count - MaxMessages} more."];
+            if (errors.Count > 0) errorList = [.. errors];
         }
         else if (!IsRelease(bulkAction) && bulkAction != ReOpen) errorList = [$"{bulkAction} is not available yet."];
         else if (!cu.HasModule(IsRelease(bulkAction) ? Modules.SOOverviewRelease : Modules.SOOverviewReopen))
