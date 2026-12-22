@@ -14,6 +14,7 @@
 else
 {
     <form method="post" action="@Model.RunUrl">
+        @Html.AntiForgeryToken()
         <partial name="_RequiredNote" />
         <div class="row g-3">
             <div class="col-md-4">
