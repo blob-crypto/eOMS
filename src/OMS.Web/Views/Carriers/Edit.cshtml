@@ -16,15 +16,15 @@
                 else { <input class="form-control oms-locked" id="f-CarrierId" disabled value="@Model.CarrierId" /><input type="hidden" name="carrierId" value="@Model.CarrierId" /> }
             </div>
             <div class="col-md-6">
-                <label class="form-label @(Model.Creating ? "oms-req" : "")" for="f-StoreId">Store</label>
+                <label class="form-label @(Model.Creating ? "oms-req" : "")" for="f-CompanyId">Company</label>
                 @if (Model.Creating)
                 {
-                    <select class="form-select" id="f-StoreId" name="storeId">
-                        <option value="">Select a store</option>
-                        @foreach (var s in Model.Stores) { <option value="@s" selected="@(s == Model.StoreId)">@s</option> }
+                    <select class="form-select" id="f-CompanyId" name="companyId">
+                        <option value="">Select a company</option>
+                        @foreach (var s in Model.Companies) { <option value="@s" selected="@(s == Model.CompanyId)">@s</option> }
                     </select>
                 }
-                else { <input class="form-control oms-locked" id="f-StoreId" disabled value="@Model.StoreId" /><input type="hidden" name="storeId" value="@Model.StoreId" /> }
+                else { <input class="form-control oms-locked" id="f-CompanyId" disabled value="@Model.CompanyId" /><input type="hidden" name="companyId" value="@Model.CompanyId" /> }
             </div>
             @foreach (var f in Model.Carrier.Fields)
             {
@@ -41,7 +41,7 @@
 </form>
 @if (!Model.Creating)
 {
-    <form id="delete-form" method="post" asp-action="Delete" asp-route-carrier="@Model.Carrier.Slug" data-confirm="Delete @Model.Carrier.Name '@Model.CarrierId' for store @Model.StoreId?">
-        <input type="hidden" name="carrierId" value="@Model.CarrierId" /><input type="hidden" name="storeId" value="@Model.StoreId" />
+    <form id="delete-form" method="post" asp-action="Delete" asp-route-carrier="@Model.Carrier.Slug" data-confirm="Delete @Model.Carrier.Name '@Model.CarrierId' for company @Model.CompanyId?">
+        <input type="hidden" name="carrierId" value="@Model.CarrierId" /><input type="hidden" name="companyId" value="@Model.CompanyId" />
     </form>
 }

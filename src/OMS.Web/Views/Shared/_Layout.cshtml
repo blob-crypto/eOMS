@@ -22,6 +22,7 @@
             ("Web Stores", "/WebStores", hasCo && Cu.HasModule(Modules.WebStores), NavIcons.ForPage("/WebStores")!),
             ("Brands", "/Brands", hasCo && Cu.HasModule(Modules.Brands), NavIcons.ForPage("/Brands")!),
             ("Suppliers", "/Suppliers", hasCo && Cu.HasModule(Modules.Suppliers), NavIcons.ForPage("/Suppliers")!) }),
+        ("API", "code", new() { ("Lazada", "/Api/Lazada", hasCo && Cu.HasModule(Modules.LazadaApi), NavIcons.ForPage("/LazadaApi")!), ("Shopee", "/Api/Shopee", hasCo && Cu.HasModule(Modules.ShopeeApi), NavIcons.ForPage("/ShopeeApi")!), ("Shopify", "/Api/Shopify", hasCo && Cu.HasModule(Modules.ShopifyApi), NavIcons.ForPage("/ShopifyApi")!), ("Zalora", "/Api/Zalora", hasCo && Cu.HasModule(Modules.ZaloraApi), NavIcons.ForPage("/ZaloraApi")!), ("TikTok", "/Api/TikTok", hasCo && Cu.HasModule(Modules.TikTokApi), NavIcons.ForPage("/TikTokApi")!) }),
         ("Admin", "shield", new() {
             ("Users", "/Admin/Users", Cu.CanManageUsers || Cu.IsSuperAdmin, NavIcons.ForPage("/Admin/Users")!), ("Roles", "/Admin/Roles", Cu.HasModule(Modules.Roles), NavIcons.ForPage("/Admin/Roles")!),
             ("Company Master", "/Admin/CompanyMaster", Cu.IsSuperAdmin, NavIcons.ForPage("/Admin/CompanyMaster")!),

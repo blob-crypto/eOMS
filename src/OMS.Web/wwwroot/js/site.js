@@ -962,3 +962,18 @@ document.querySelectorAll('[data-show-when]').forEach(el => {
     sel.addEventListener('change', sync);
     sync();
 });
+
+// A block of fields that only applies to some choices of a select (data-show-in="<select id>" data-show-values="a b"): hidden, and its inputs
+// disabled (so they are not posted), unless the select has one of the listed values.
+document.querySelectorAll('[data-show-in]').forEach(box => {
+    const sel = document.getElementById(box.dataset.showIn);
+    if (!sel) return;
+    const values = (box.dataset.showValues || '').split(/\s+/);
+    const sync = () => {
+        const on = values.includes(sel.value);
+        box.hidden = !on;
+        box.querySelectorAll('input,select,textarea').forEach(i => { i.disabled = !on; });
+    };
+    sel.addEventListener('change', sync);
+    sync();
+});

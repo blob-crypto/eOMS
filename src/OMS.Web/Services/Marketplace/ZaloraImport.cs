@@ -67,6 +67,23 @@ public class ZaloraImport(AppDbContext db, ILogger<ZaloraImport> log, ImportProg
         return list;
     }
 
+    /// <summary>A GET for the API test page (e.g. "/v2/orders?section=status_pending"): the whole answer, masked and pretty-printed, with "0" as the code
+    /// when Zalora answered below HTTP 400, else the HTTP status. An expired token is renewed once. Logged in tblAPILog as usual.</summary>
+    public async Task<(string Body, string Code, string Message)> CallAsync(string pathAndQuery)
+    {
+        if (config.AccessToken.Trim() == "") await NewTokenAsync();
+        for (var attempt = 0; ; attempt++)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, host + pathAndQuery);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", config.AccessToken.Trim());
+            var (status, text) = await SendAsync(req, host + pathAndQuery, "", user);
+            if (status == 401 && attempt == 0) { await NewTokenAsync(); continue; }
+            string message = "";
+            try { using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(text) ? "{}" : text); message = Str(doc.RootElement, "message"); } catch (JsonException) { }
+            return (Pretty(text), status < 400 ? "0" : status.ToString(CultureInfo.InvariantCulture), Cut(message, 300));
+        }
+    }
+
     private async Task<JsonElement> GetAsync(string pathAndQuery)
     {
         if (config.AccessToken.Trim() == "") await NewTokenAsync();

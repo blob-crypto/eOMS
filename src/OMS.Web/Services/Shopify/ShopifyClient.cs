@@ -89,6 +89,46 @@ public class ShopifyClient(AppDbContext db, ILogger<ShopifyClient> log, OMS.Web.
         }
     }
 
+    /// <summary>A GraphQL query for the API test page: the whole answer (pretty-printed) with "0" as the code when it carried no errors, else "errors" (or the HTTP status
+    /// when that was 400 or more) and the first message, instead of an exception. Queries that start a mutation or subscription are refused. Logged in tblAPILog as usual.</summary>
+    public async Task<(string Body, string Code, string Message)> CallAsync(string query, object variables)
+    {
+        if (System.Text.RegularExpressions.Regex.IsMatch(query, @"\b(mutation|subscription)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            throw new ShopifyException("Only read queries are allowed here.");
+        var body = JsonSerializer.Serialize(new { query, variables }, PlainJson);
+        for (var attempt = 0; ; attempt++)
+        {
+            string text; int status;
+            progress.Calling("Shopify GraphQL POST /graphql.json");
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Post, endpoint) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+                req.Headers.Add("X-Shopify-Access-Token", config.PassCode.Trim());
+                using var res = await Http.SendAsync(req);
+                status = (int)res.StatusCode;
+                text = await res.Content.ReadAsStringAsync();
+            }
+            catch (Exception ex)
+            {
+                progress.Call("No response");
+                await WriteLogAsync(body, $"(no response) {ex.GetType().Name}: {ex.Message}");
+                log.LogWarning(ex, "Shopify call failed");
+                throw new ShopifyException("Shopify could not be reached. Try again.");
+            }
+            progress.Call("Response received; reading the response JSON");
+            await WriteLogAsync(body, text);
+            JsonElement root;
+            try { using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(text) ? "{}" : text); root = doc.RootElement.Clone(); }
+            catch (JsonException) { return (text, status.ToString(), $"Shopify answered with something that is not JSON (HTTP {status})."); }
+            var hasErrors = root.TryGetProperty("errors", out var errors) && errors.ValueKind != JsonValueKind.Null;
+            var message = "";
+            if (hasErrors) message = errors.ValueKind == JsonValueKind.Array ? string.Join("; ", errors.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.Object ? LazadaClient.Str(e, "message") : e.ToString())) : errors.ToString();
+            if (hasErrors && attempt < 3 && message.Contains("throttled", StringComparison.OrdinalIgnoreCase)) { await Task.Delay(2000 * (attempt + 1)); continue; }
+            var pretty = JsonSerializer.Serialize(root, new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+            return (pretty, status >= 400 ? status.ToString() : hasErrors ? "errors" : "0", Cut(message, 300));
+        }
+    }
+
     private static readonly JsonSerializerOptions PlainJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };   // stored, never put in HTML
 
     private static string Cut(string s, int max) => s.Length <= max ? s : s[..max];

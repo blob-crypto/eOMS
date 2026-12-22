@@ -37,7 +37,7 @@ public class CarrierBookingService(AppDbContext db, CompanyMasterStore master, I
         public List<SalesLine> Lines = [];
         public Dictionary<string, Item> Items = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, string> Cfg = new();
-        public string CarrierId = "", ConfigStore = "", UserId = "", Currency = "SGD", Goods = "";
+        public string CarrierId = "", ConfigCompany = "", UserId = "", Currency = "SGD", Goods = "";
         public Company Sender = null!;
         public string ToCountry = "", SenderCountry = "";
         public decimal WeightKg, LengthCm, WidthCm, HeightCm;
@@ -117,11 +117,11 @@ public class CarrierBookingService(AppDbContext db, CompanyMasterStore master, I
         var storeId = ws?.StoreId ?? "";
         var store = await db.CompanyStores.AsNoTracking().FirstOrDefaultAsync(s => s.CompanyId == companyId && s.StoreId == storeId);
 
-        // The carrier configuration: the order's store first, else the shared DEFAULT row.
-        var rows = await CarrierConfig.ListAsync(db, carrier, [storeId, CarrierConfig.DefaultStore]);
-        var row = rows.FirstOrDefault(x => x.StoreId == storeId) ?? rows.FirstOrDefault(x => x.StoreId == CarrierConfig.DefaultStore)
-            ?? throw new CarrierException($"There is no {carrier.Name} configuration for store {storeId} (or DEFAULT). Add one under Setup → Carriers.");
-        var cfg = await CarrierConfig.ReadAsync(db, carrier, row.CarrierId, row.StoreId) ?? [];
+        // The carrier configuration: the order's company first, else the shared DEFAULT row (key CarrierId + CompanyId).
+        var rows = await CarrierConfig.ListAsync(db, carrier, [companyId, CarrierConfig.DefaultCompany]);
+        var row = rows.FirstOrDefault(x => x.CompanyId == companyId) ?? rows.FirstOrDefault(x => x.CompanyId == CarrierConfig.DefaultCompany)
+            ?? throw new CarrierException($"There is no {carrier.Name} configuration for company {companyId} (or DEFAULT). Add one under Setup → Carriers.");
+        var cfg = await CarrierConfig.ReadAsync(db, carrier, row.CarrierId, row.CompanyId) ?? [];
 
         // Sender / return address = the master company (tblCompanyMaster, user rule 2026-12-21), whichever company the order belongs to.
         var m = await master.GetAsync() ?? throw new CarrierException("The Company Master has no details: the carrier needs the sender's address (Admin → Company Master).");
@@ -140,7 +140,7 @@ public class CarrierBookingService(AppDbContext db, CompanyMasterStore master, I
 
         var c = new Ctx
         {
-            Order = order, Lines = lines, Items = items.ToDictionary(i => i.ItemNo, StringComparer.OrdinalIgnoreCase), Cfg = cfg, CarrierId = row.CarrierId, ConfigStore = row.StoreId,
+            Order = order, Lines = lines, Items = items.ToDictionary(i => i.ItemNo, StringComparer.OrdinalIgnoreCase), Cfg = cfg, CarrierId = row.CarrierId, ConfigCompany = row.CompanyId,
             UserId = userId, Currency = await master.CurrencyAsync(), Sender = sender, ToCountry = codes, SenderCountry = sender.CountryCode!.ToUpperInvariant(),
             TotalQty = lines.Sum(l => l.BaseQuantity),
             Goods = (store?.DescriptionOfGoods ?? "").Trim()
@@ -496,8 +496,8 @@ public class CarrierBookingService(AppDbContext db, CompanyMasterStore master, I
         // The user's own tables may or may not have an optional column; read it only when it exists.
         var exists = (await db.Database.SqlQuery<int>($"SELECT CASE WHEN COL_LENGTH({"dbo." + table}, {column}) IS NULL THEN 0 ELSE 1 END AS [Value]").ToListAsync()).FirstOrDefault() == 1;
         if (!exists) return "";
-        var sql = $"SELECT CAST([{column}] AS nvarchar(200)) AS [Value] FROM dbo.{table} WHERE CarrierId = @c AND StoreId = @s";
-        var v = await db.Database.SqlQueryRaw<string>(sql, new Microsoft.Data.SqlClient.SqlParameter("@c", c.CarrierId), new Microsoft.Data.SqlClient.SqlParameter("@s", c.ConfigStore)).ToListAsync();
+        var sql = $"SELECT CAST([{column}] AS nvarchar(200)) AS [Value] FROM dbo.{table} WHERE CarrierId = @c AND CompanyId = @s";
+        var v = await db.Database.SqlQueryRaw<string>(sql, new Microsoft.Data.SqlClient.SqlParameter("@c", c.CarrierId), new Microsoft.Data.SqlClient.SqlParameter("@s", c.ConfigCompany)).ToListAsync();
         return (v.FirstOrDefault() ?? "").Trim();
     }
 

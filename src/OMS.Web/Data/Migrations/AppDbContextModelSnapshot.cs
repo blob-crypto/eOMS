@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218080420_CustomerReturns";
+    public override string LastMigrationId => "20261222154310_PortalApiModules";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1050,6 +1050,46 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsAvailable = true,
                         ModuleGroup = "Setup",
                         Name = "Carriers"
+                    },
+                    new
+                    {
+                        ModuleId = "LZA001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "API",
+                        Name = "Lazada API"
+                    },
+                    new
+                    {
+                        ModuleId = "SPA001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "API",
+                        Name = "Shopee API"
+                    },
+                    new
+                    {
+                        ModuleId = "SFY001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "API",
+                        Name = "Shopify API"
+                    },
+                    new
+                    {
+                        ModuleId = "ZLA001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "API",
+                        Name = "Zalora API"
+                    },
+                    new
+                    {
+                        ModuleId = "TTK001",
+                        IsAdmin = false,
+                        IsAvailable = true,
+                        ModuleGroup = "API",
+                        Name = "TikTok API"
                     },
                     new
                     {

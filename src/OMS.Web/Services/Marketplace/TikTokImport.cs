@@ -106,6 +106,30 @@ public class TikTokImport(AppDbContext db, ILogger<TikTokImport> log, ImportProg
         }
     }
 
+    /// <summary>A signed GET or POST for the API test page: the whole answer, masked and pretty-printed, with TikTok's code ("0" = success) and message. The query is
+    /// the call's own parameters (the key, shop cipher, timestamp and signature are added here and not logged). Expired tokens are handled as in <see cref="PostAsync"/>.</summary>
+    public async Task<(string Body, string Code, string Message)> CallAsync(HttpMethod method, string path, Dictionary<string, string> query, string body)
+    {
+        if (config.AccessToken.Trim() == "" || config.AccessTokenExpiry < (TokenRefresh.Enabled ? DateTime.Now.AddHours(1) : DateTime.Now)) await RefreshAsync();
+        for (var attempt = 0; ; attempt++)
+        {
+            var signed = new Dictionary<string, string>(query)
+            {
+                ["app_key"] = config.AppKey.Trim(), ["shop_cipher"] = config.ShopCipher.Trim(),
+                ["timestamp"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)
+            };
+            signed["sign"] = Sign(config.AppSecret.Trim(), path, signed, body);
+            using var req = new HttpRequestMessage(method, host + path + "?" + Query(signed));
+            if (method == HttpMethod.Post) req.Content = new StringContent(body, Encoding.UTF8, "application/json");
+            req.Headers.Add("x-tts-access-token", config.AccessToken.Trim());
+            var (status, text) = await SendAsync(req, host + path + (query.Count > 0 ? "?" + Query(query) : ""), body, user);
+            var root = Parse(text, status);
+            var code = Str(root, "code");
+            if (attempt == 0 && (status == 401 || code.StartsWith("105", StringComparison.Ordinal)) && TokenRefresh.Enabled) { await RefreshAsync(); continue; }
+            return (Pretty(text), code != "" ? code : status < 400 ? "0" : status.ToString(CultureInfo.InvariantCulture), Cut(Str(root, "message"), 300));
+        }
+    }
+
     private static string Query(Dictionary<string, string> p) => string.Join("&", p.Select(x => $"{x.Key}={Uri.EscapeDataString(x.Value)}"));
 
     private static string Sign(string secret, string path, Dictionary<string, string> query, string body)

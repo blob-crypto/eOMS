@@ -90,7 +90,7 @@ public static class Modules
     public const string Dashboard = "DSH001", Orders = "ORD001", OrdersView = "ORD002", DraftOrders = "DSO001",
         ItemLedgerReport = "RPT001", ItemLedgerInventoryReport = "RPT002", SalesReport = "RPT003", InventoryReport = "RPT004", SOAdmin = "SOA001",
         SOOverview = "SOV001", SOOverviewRelease = "SOV002", SOOverviewReopen = "SOV003", SOOverviewScan = "SOV004", SOOverviewMarketplaces = "SOV005", Picklists = "PCK001",
-        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", WebStoreConfig = "WSC001", Carriers = "CAR001", ItemBundles = "BDL001", Brands = "BRD001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", ItemReclass = "RCL001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
+        Shipping = "SHP001", Marketplaces = "MKT001", Items = "ITM001", ShipTo = "SHT001", Stores = "STR001", WebStores = "WST001", WebStoreConfig = "WSC001", Carriers = "CAR001", LazadaApi = "LZA001", ShopeeApi = "SPA001", ShopifyApi = "SFY001", ZaloraApi = "ZLA001", TikTokApi = "TTK001", ItemBundles = "BDL001", Brands = "BRD001", Roles = "ROL001", Uom = "UOM001", Adjustments = "ADJ001", Transfers = "TRF001", ItemReclass = "RCL001", Locations = "LOC001", Bins = "BIN001", Companies = "CMP001", Users = "USR001",
         PurchaseOrders = "PUR001", DraftPurchaseOrders = "DPO001", Suppliers = "SUP001", ReturnToVendor = "RTV001", CustomerReturns = "RMA001";
 }
 

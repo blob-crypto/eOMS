@@ -111,6 +111,19 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log, OMS.Web.Se
         }
     }
 
+    /// <summary>A signed GET for the API test page: returns the whole answer (masked, pretty-printed) with Lazada's code and message instead of throwing
+    /// when Lazada refuses the call. A rejected access token is refreshed once when refresh is on (as <see cref="GetAsync"/> does). Logged in tblAPILog as usual.</summary>
+    public async Task<(string Body, string Code, string Message)> CallAsync(string path, IDictionary<string, string> parameters, string portalOrderId = "")
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            var (root, code, message) = await SendAsync(baseUrl, path, parameters, config.AccessToken, portalOrderId);
+            if (attempt == 0 && code.Contains("AccessToken", StringComparison.OrdinalIgnoreCase) && AllowRefresh) { await RefreshAsync(); continue; }
+            var pretty = JsonSerializer.Serialize(root, new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+            return (Mask(pretty), code, message);
+        }
+    }
+
     /// <summary>One call through Lazada's official .NET SDK (lib/LazopSdk/LazopSdk.dll, which adds app_key, timestamp, sign_method and the
     /// signature). The SDK only makes blocking calls, so it runs on a pool thread. Its trace logging is turned off (it would write request
     /// parameters, tokens included, to log files). Every call is written to tblAPILog (<see cref="WriteLogAsync"/>), answered or not.</summary>

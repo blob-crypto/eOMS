@@ -66,6 +66,20 @@ public abstract class MarketplaceImport(AppDbContext db, ILogger log, ImportProg
     /// <summary>True when the portal's order IDs are unique across shops, so an order imported through another web store counts as imported.</summary>
     protected virtual bool GlobalIds => true;
 
+    /// <summary>Opens the web store's configuration for the API test pages (the same checks as an import).</summary>
+    public Task OpenForTestAsync(string webStoreId, string userId) => OpenAsync(webStoreId, userId);
+
+    /// <summary>An answer pretty-printed for the API test pages, token values masked; text that is not JSON is returned as it is.</summary>
+    protected static string Pretty(string text)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(text) ? "{}" : text);
+            return LazadaClient.Mask(JsonSerializer.Serialize(doc.RootElement, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+        }
+        catch (JsonException) { return LazadaClient.Mask(text); }
+    }
+
     protected abstract Task OpenAsync(string webStoreId, string userId);
     protected abstract Task<List<MpOrder>> FetchAsync();
 

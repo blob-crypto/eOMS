@@ -104,6 +104,28 @@ public class ShopeeClient(AppDbContext db, ILogger<ShopeeClient> log, OMS.Web.Se
         }
     }
 
+    /// <summary>A signed GET for the API test page: the whole answer (masked, pretty-printed) with Shopee's error and message ("0" = success) instead of an exception
+    /// when Shopee refuses the call; a rejected token is refreshed once when refreshing is on. Logged in tblAPILog as usual.</summary>
+    public async Task<(string Body, string Code, string Message)> CallAsync(string path, IDictionary<string, string> parameters, string portalOrderId = "")
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            var ts = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+            var token = config.AccessToken.Trim();
+            var query = new Dictionary<string, string>
+            {
+                ["partner_id"] = config.PartnerId.Trim(), ["timestamp"] = ts, ["access_token"] = token, ["shop_id"] = config.ShopId.Trim(),
+                ["sign"] = Sign(config.PartnerId.Trim() + path + ts + token + config.ShopId.Trim())
+            };
+            foreach (var (k, v) in parameters) query[k] = v;
+            var url = host + path + "?" + string.Join("&", query.Select(p => $"{Uri.EscapeDataString(p.Key)}={Uri.EscapeDataString(p.Value)}"));
+            var (root, error, message) = await SendAsync(new HttpRequestMessage(HttpMethod.Get, url), host + path, parameters, portalOrderId);
+            if (attempt == 0 && error == "error_auth" && AllowRefresh) { await RefreshAsync(); continue; }
+            var pretty = JsonSerializer.Serialize(root, new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+            return (LazadaClient.Mask(pretty), error == "" ? "0" : error, message);
+        }
+    }
+
     /// <summary>Sends one request and logs it (answered or not) in tblAPILog. Returns the parsed body and Shopee's error/message ("" error = success).</summary>
     private async Task<(JsonElement Root, string Error, string Message)> SendAsync(HttpRequestMessage request, string logUrl, IDictionary<string, string> payload, string portalOrderId)
     {

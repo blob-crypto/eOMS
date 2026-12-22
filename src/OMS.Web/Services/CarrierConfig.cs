@@ -9,12 +9,13 @@ namespace OMS.Web.Services;
 
 /// <summary>
 /// The carrier configuration tables (tblCarrierConfig*; the user's own tables, not in the EF model) as the Setup → Carriers screens edit them.
-/// Key = CarrierId + StoreId (no CompanyId): a company sees the rows of its own stores, and the shared <see cref="DefaultStore"/> rows
+/// Key = CarrierId + CompanyId (user change, 2026-12-22; it was StoreId): a company sees the rows of its own CompanyId, and the shared <see cref="DefaultCompany"/> rows (CompanyId = DEFAULT)
 /// only a Super Admin sees. Table and column names come only from this list; every value is a SQL parameter.
 /// </summary>
 public static class CarrierConfig
 {
-    public const string DefaultStore = "DEFAULT";
+    public const string DefaultCompany = "DEFAULT";
+    public const string DefaultStore = "DEFAULT";   // tblCarrierDimensions is still keyed by store
 
     public sealed record Carrier(string Slug, string Name, string Table, ConfigField[] Fields);
 
@@ -34,19 +35,19 @@ public static class CarrierConfig
 
     public static Carrier? For(string? slug) => All.FirstOrDefault(c => c.Slug.Equals(slug, StringComparison.OrdinalIgnoreCase));
 
-    public sealed record Row(string CarrierId, string StoreId, string HostURL, DateTime UpdatedOn, string UpdatedBy);
+    public sealed record Row(string CarrierId, string CompanyId, string HostURL, DateTime UpdatedOn, string UpdatedBy);
 
-    /// <summary>The rows whose store is one of <paramref name="storeIds"/>.</summary>
-    public static async Task<List<Row>> ListAsync(AppDbContext db, Carrier carrier, IReadOnlyCollection<string> storeIds)
+    /// <summary>The rows whose company is one of <paramref name="companyIds"/>.</summary>
+    public static async Task<List<Row>> ListAsync(AppDbContext db, Carrier carrier, IReadOnlyCollection<string> companyIds)
     {
         var rows = new List<Row>();
-        if (storeIds.Count == 0) return rows;
-        var names = storeIds.Select((_, i) => $"@s{i}").ToList();
+        if (companyIds.Count == 0) return rows;
+        var names = companyIds.Select((_, i) => $"@s{i}").ToList();
         await db.Database.OpenConnectionAsync();
         try
         {
-            await using var cmd = Command(db, $"SELECT CarrierId, StoreId, HostURL, UpdatedOn, UpdatedBy FROM dbo.{carrier.Table} WHERE StoreId IN ({string.Join(", ", names)}) ORDER BY StoreId, CarrierId",
-                storeIds.Select((s, i) => (names[i], (object)s)).ToArray());
+            await using var cmd = Command(db, $"SELECT CarrierId, CompanyId, HostURL, UpdatedOn, UpdatedBy FROM dbo.{carrier.Table} WHERE CompanyId IN ({string.Join(", ", names)}) ORDER BY CompanyId, CarrierId",
+                companyIds.Select((s, i) => (names[i], (object)s)).ToArray());
             await using var r = await cmd.ExecuteReaderAsync();
             while (await r.ReadAsync()) rows.Add(new Row(r.GetString(0), r.GetString(1), r.GetString(2), r.GetDateTime(3), r.GetString(4)));
             return rows;
@@ -55,13 +56,13 @@ public static class CarrierConfig
     }
 
     /// <summary>One row as the text the screen shows, or null when there is none.</summary>
-    public static async Task<Dictionary<string, string>?> ReadAsync(AppDbContext db, Carrier carrier, string carrierId, string storeId)
+    public static async Task<Dictionary<string, string>?> ReadAsync(AppDbContext db, Carrier carrier, string carrierId, string companyId)
     {
         var columns = string.Join(", ", carrier.Fields.Select(f => $"[{f.Column}]"));
         await db.Database.OpenConnectionAsync();
         try
         {
-            await using var cmd = Command(db, $"SELECT {columns} FROM dbo.{carrier.Table} WHERE CarrierId = @c AND StoreId = @s", ("@c", carrierId), ("@s", storeId));
+            await using var cmd = Command(db, $"SELECT {columns} FROM dbo.{carrier.Table} WHERE CarrierId = @c AND CompanyId = @s", ("@c", carrierId), ("@s", companyId));
             await using var r = await cmd.ExecuteReaderAsync();
             if (!await r.ReadAsync()) return null;
             return carrier.Fields.ToDictionary(f => f.Column, f => Convert.ToString(r[f.Column], CultureInfo.InvariantCulture) ?? "");
@@ -69,8 +70,8 @@ public static class CarrierConfig
         finally { await db.Database.CloseConnectionAsync(); }
     }
 
-    public static async Task<bool> ExistsAsync(AppDbContext db, Carrier carrier, string carrierId, string storeId) =>
-        await ReadAsync(db, carrier, carrierId, storeId) != null;
+    public static async Task<bool> ExistsAsync(AppDbContext db, Carrier carrier, string carrierId, string companyId) =>
+        await ReadAsync(db, carrier, carrierId, companyId) != null;
 
     /// <summary>Checks the posted values and returns what to write.</summary>
     public static (List<(ConfigField Field, object Value)> Changes, List<string> Errors) Parse(Carrier carrier, IReadOnlyDictionary<string, string> posted)
@@ -95,24 +96,24 @@ public static class CarrierConfig
     }
 
     /// <summary>Inserts the row when it is new, else updates it; sets UpdatedOn and UpdatedBy.</summary>
-    public static async Task SaveAsync(AppDbContext db, Carrier carrier, string carrierId, string storeId, List<(ConfigField Field, object Value)> changes, string userId)
+    public static async Task SaveAsync(AppDbContext db, Carrier carrier, string carrierId, string companyId, List<(ConfigField Field, object Value)> changes, string userId)
     {
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        await using (var insert = Command(db, $"INSERT INTO dbo.{carrier.Table} (CarrierId, StoreId) SELECT @c, @s WHERE NOT EXISTS (SELECT 1 FROM dbo.{carrier.Table} WHERE CarrierId = @c AND StoreId = @s)", ("@c", carrierId), ("@s", storeId)))
+        await using (var insert = Command(db, $"INSERT INTO dbo.{carrier.Table} (CarrierId, CompanyId) SELECT @c, @s WHERE NOT EXISTS (SELECT 1 FROM dbo.{carrier.Table} WHERE CarrierId = @c AND CompanyId = @s)", ("@c", carrierId), ("@s", companyId)))
             await insert.ExecuteNonQueryAsync();
         var set = string.Join(", ", changes.Select((c, i) => $"[{c.Field.Column}] = @p{i}").Append("[UpdatedOn] = @on").Append("[UpdatedBy] = @by"));
-        var args = changes.Select((c, i) => ($"@p{i}", c.Value)).Concat([("@on", (object)DateTime.UtcNow), ("@by", userId), ("@c", carrierId), ("@s", storeId)]).ToArray();
-        await using (var update = Command(db, $"UPDATE dbo.{carrier.Table} SET {set} WHERE CarrierId = @c AND StoreId = @s", args))
+        var args = changes.Select((c, i) => ($"@p{i}", c.Value)).Concat([("@on", (object)DateTime.UtcNow), ("@by", userId), ("@c", carrierId), ("@s", companyId)]).ToArray();
+        await using (var update = Command(db, $"UPDATE dbo.{carrier.Table} SET {set} WHERE CarrierId = @c AND CompanyId = @s", args))
             await update.ExecuteNonQueryAsync();
         await tx.CommitAsync();
     }
 
-    public static async Task DeleteAsync(AppDbContext db, Carrier carrier, string carrierId, string storeId)
+    public static async Task DeleteAsync(AppDbContext db, Carrier carrier, string carrierId, string companyId)
     {
         await db.Database.OpenConnectionAsync();
         try
         {
-            await using var cmd = Command(db, $"DELETE FROM dbo.{carrier.Table} WHERE CarrierId = @c AND StoreId = @s", ("@c", carrierId), ("@s", storeId));
+            await using var cmd = Command(db, $"DELETE FROM dbo.{carrier.Table} WHERE CarrierId = @c AND CompanyId = @s", ("@c", carrierId), ("@s", companyId));
             await cmd.ExecuteNonQueryAsync();
         }
         finally { await db.Database.CloseConnectionAsync(); }

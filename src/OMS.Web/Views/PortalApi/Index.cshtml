@@ -1,0 +1,135 @@
+@model PortalApiViewModel
+@{ ViewData["Title"] = Model.PortalName + " API"; }
+<oms-title>
+    <div class="me-auto"><h1>@Model.PortalName API</h1><div class="text-muted small">Test @Model.PortalName calls for @Model.Company.Name and see the answers as they are</div></div>
+</oms-title>
+
+@foreach (var e in Model.Errors) { <div class="alert alert-danger py-2">@e</div> }
+
+<div class="oms-card p-3 mb-3">
+@if (Model.WebStores.Count == 0)
+{
+    <div class="text-muted">This company has no @Model.PortalName web stores. Add one under Setup → Web Stores (portal @Model.PortalName.ToUpperInvariant()).</div>
+}
+else
+{
+    <form method="post" action="@Model.RunUrl">
+        <partial name="_RequiredNote" />
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label oms-req" for="pa-store">Web store</label>
+                <select id="pa-store" name="WebStoreId" class="form-select">
+                    @foreach (var w in Model.WebStores) { <option value="@w" selected="@(w == Model.WebStoreId)">@w</option> }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label oms-req" for="pa-test">Test</label>
+                <select id="pa-test" name="Test" class="form-select">
+                    <option value="orders" selected="@(Model.Test == "orders")">Pull all orders with a status</option>
+                    <option value="order" selected="@(Model.Test == "order")">Pull one order by @Model.PortalName order ID</option>
+                    <option value="items" selected="@(Model.Test == "items")">Pull all items</option>
+                    <option value="item" selected="@(Model.Test == "item")">Pull one item</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-0" data-show-in="pa-test" data-show-values="orders">
+            <div class="col-md-3">
+                <label class="form-label oms-req" for="pa-status">@Model.OrderStatusLabel</label>
+                @if (Model.StatusFreeText)
+                {
+                    <input id="pa-status" name="Status" class="form-control" list="pa-status-list" value="@Model.Status" autocomplete="off" />
+                    <datalist id="pa-status-list">@foreach (var s in Model.OrderStatuses) { <option value="@s"></option> }</datalist>
+                }
+                else
+                {
+                    <select id="pa-status" name="Status" class="form-select">
+                        @foreach (var s in Model.OrderStatuses) { <option value="@s" selected="@(s == Model.Status)">@s</option> }
+                    </select>
+                }
+            </div>
+            @if (Model.Status2Label != null)
+            {
+                <div class="col-md-3"><label class="form-label" for="pa-status2">@Model.Status2Label</label>
+                    <select id="pa-status2" name="Status2" class="form-select">@foreach (var s in Model.Status2Options) { <option value="@s" selected="@(s == Model.Status2)">@s</option> }</select></div>
+            }
+            @if (Model.Status3Label != null)
+            {
+                <div class="col-md-3"><label class="form-label" for="pa-status3">@Model.Status3Label</label>
+                    <select id="pa-status3" name="Status3" class="form-select">@foreach (var s in Model.Status3Options) { <option value="@s" selected="@(s == Model.Status3)">@s</option> }</select></div>
+            }
+            <div class="col-md-3"><label class="form-label" for="pa-after">Created after</label><input id="pa-after" name="CreatedAfter" type="date" class="form-control" value="@Model.CreatedAfter" /><div class="form-text">Blank = the last 14 days.</div></div>
+            <div class="col-md-3"><label class="form-label" for="pa-before">Created before</label><input id="pa-before" name="CreatedBefore" type="date" class="form-control" value="@Model.CreatedBefore" /></div>
+            @if (Model.OrderNote != null) { <div class="col-12"><div class="form-text mt-0">@Model.OrderNote</div></div> }
+        </div>
+
+        <div class="row g-3 mt-0" data-show-in="pa-test" data-show-values="order">
+            <div class="col-md-4"><label class="form-label oms-req" for="pa-order">@Model.OrderIdLabel</label><input id="pa-order" name="OrderId" class="form-control" value="@Model.OrderId" autocomplete="off" /></div>
+        </div>
+
+        <div class="row g-3 mt-0" data-show-in="pa-test" data-show-values="items">
+            @if (Model.ItemStatuses.Length > 0)
+            {
+                <div class="col-md-3">
+                    <label class="form-label" for="pa-filter">@Model.ItemStatusLabel</label>
+                    <select id="pa-filter" name="ItemFilter" class="form-select">
+                        @foreach (var f in Model.ItemStatuses) { <option value="@f" selected="@(f == Model.ItemFilter)">@f</option> }
+                    </select>
+                </div>
+            }
+            @if (Model.HasItemSearch)
+            {
+                <div class="col-md-4"><label class="form-label" for="pa-search">Search</label><input id="pa-search" name="Search" class="form-control" value="@Model.Search" autocomplete="off" /><div class="form-text">Optional.</div></div>
+            }
+        </div>
+
+        <div class="row g-3 mt-0" data-show-in="pa-test" data-show-values="item">
+            <div class="col-md-4"><label class="form-label @(Model.SkuAllowed ? "" : "oms-req")" for="pa-item">@Model.ItemIdLabel</label><input id="pa-item" name="ItemId" class="form-control" value="@Model.ItemId" autocomplete="off" /></div>
+            @if (Model.SkuAllowed)
+            {
+                <div class="col-md-4"><label class="form-label" for="pa-sku">Seller SKU</label><input id="pa-sku" name="SellerSku" class="form-control" value="@Model.SellerSku" autocomplete="off" /><div class="form-text">Fill in the ID or the SKU, not both.</div></div>
+            }
+        </div>
+
+        <div class="row g-3 mt-0 align-items-end" data-show-in="pa-test" data-show-values="orders items">
+            <div class="col-md-2"><label class="form-label" for="pa-limit">Per page</label><input id="pa-limit" name="Limit" type="number" min="1" max="100" class="form-control" value="@Model.Limit" /></div>
+            @if (Model.CursorPaging)
+            {
+                <div class="col-md-4"><label class="form-label" for="pa-cursor">Start at cursor</label><input id="pa-cursor" name="Cursor" class="form-control" value="@Model.Cursor" autocomplete="off" /><div class="form-text">Blank = the first page.</div></div>
+            }
+            else
+            {
+                <div class="col-md-2"><label class="form-label" for="pa-offset">Start at</label><input id="pa-offset" name="Offset" type="number" min="0" class="form-control" value="@Model.Offset" /></div>
+            }
+            <div class="col-md-4">
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="pa-all" name="AllPages" value="true" checked="@Model.AllPages" /><label class="form-check-label" for="pa-all">Fetch every page (up to 10 calls)</label></div>
+            </div>
+        </div>
+
+        <div class="mt-3"><button type="submit" class="btn btn-primary">Run</button></div>
+    </form>
+}
+</div>
+
+@if (Model.Ran && Model.Errors.Count == 0)
+{
+    @foreach (var (r, i) in Model.Results.Select((r, i) => (r, i)))
+    {
+        <div class="oms-card mb-3">
+            <details @(i == 0 ? "open" : null)>
+                <summary class="p-3 d-flex flex-wrap gap-2 align-items-center">
+                    <span class="fw-semibold">@r.Title</span>
+                    <span class="badge @(r.Ok ? "text-bg-success" : "text-bg-danger")">@(r.Ok ? "OK" : r.Code)</span>
+                    <span class="text-muted small">@r.Method @r.Path · @r.Milliseconds ms</span>
+                    @if (!r.Ok && r.Message != "") { <span class="text-danger small">@r.Message</span> }
+                </summary>
+                <div class="px-3 pb-3">
+                    <div class="text-muted small mb-1">Request parameters (credentials are added when the call is made and are not shown)</div>
+                    <pre class="bg-light border rounded p-2 small mb-2" style="max-height:240px;overflow:auto">@string.Join("\n", r.Parameters.Select(p => $"{p.Key} = {p.Value}"))</pre>
+                    <div class="text-muted small mb-1">Response</div>
+                    <pre class="bg-light border rounded p-2 small mb-0" style="max-height:480px;overflow:auto">@r.Body</pre>
+                </div>
+            </details>
+        </div>
+    }
+}
