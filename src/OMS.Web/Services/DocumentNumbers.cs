@@ -4,7 +4,7 @@ using OMS.Web.Data;
 namespace OMS.Web.Services;
 
 /// <summary>Order numbers: code, two-digit year and a running number that restarts every year (SO-26-000001, DSO-26-000001). Sales and purchase
-/// order numbers are shared by all companies and unique (unique index on DocumentNo); draft and stock document numbers are per company.</summary>
+/// order numbers are shared by all companies and unique (unique index on DocumentNo); draft sales and purchase order numbers are shared too (key DocumentNo alone); stock document numbers are per company.</summary>
 public static class DocumentNumbers
 {
     public static string Prefix(string code) => $"{code}-{DateTime.Today:yy}-";
@@ -23,6 +23,14 @@ public static class DocumentNumbers
         var drafted = await db.SalesHeaderDrafts.Where(h => h.SalesDocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.SalesDocumentNo);
         return string.CompareOrdinal(order, drafted) >= 0 ? order : drafted;
     }
+
+    /// <summary>Highest draft sales order number (DSO-yy-000001) in use; the numbers are shared by all companies.</summary>
+    public static Task<string?> LastDraftSalesAsync(AppDbContext db, string prefix) =>
+        db.SalesHeaderDrafts.Where(h => h.DocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.DocumentNo);
+
+    /// <summary>The same for draft purchase orders (DPO-yy-000001).</summary>
+    public static Task<string?> LastDraftPurchaseAsync(AppDbContext db, string prefix) =>
+        db.PurchaseHeaderDrafts.Where(h => h.DocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.DocumentNo);
 
     /// <summary>The same for returns to vendor (RTV-yy-000001).</summary>
     public static Task<string?> LastReturnAsync(AppDbContext db, string prefix) =>

@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222154310_PortalApiModules";
+    public override string LastMigrationId => "20261223110607_DraftOrderNumberKeys";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1404,10 +1404,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("OMS.Web.Models.PurchaseHeaderDraft", b =>
             {
-                b.Property<string>("CompanyId")
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
-
                 b.Property<string>("DocumentNo")
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
@@ -1435,6 +1431,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
+
+                b.Property<string>("CompanyId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
 
                 b.Property<string>("ContactPerson")
                     .IsRequired()
@@ -1551,7 +1552,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2")
                     .HasDefaultValueSql("GETDATE()");
 
-                b.HasKey("CompanyId", "DocumentNo");
+                b.HasKey("DocumentNo");
+
+                b.HasIndex("CompanyId");
 
                 b.ToTable("tblPurchaseHeaderDraft");
             });
@@ -1688,6 +1691,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.HasKey("CompanyId", "DocumentNo", "DocumentLineNo");
+
+                b.HasIndex("DocumentNo");
 
                 b.HasIndex("CompanyId", "ItemNo");
 
@@ -2508,10 +2513,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("OMS.Web.Models.SalesHeaderDraft", b =>
             {
-                b.Property<string>("CompanyId")
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
-
                 b.Property<string>("DocumentNo")
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
@@ -2545,6 +2546,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
+
+                b.Property<string>("CompanyId")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
 
                 b.Property<string>("Country")
                     .IsRequired()
@@ -2658,7 +2664,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
-                b.HasKey("CompanyId", "DocumentNo");
+                b.HasKey("DocumentNo");
+
+                b.HasIndex("CompanyId");
 
                 b.HasIndex("WebStoreId");
 
@@ -2874,6 +2882,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue(0m);
 
                 b.HasKey("CompanyId", "DocumentNo", "DocumentLineNo");
+
+                b.HasIndex("DocumentNo");
 
                 b.ToTable("tblSalesLineDraft");
             });
@@ -3318,7 +3328,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             {
                 b.HasOne("OMS.Web.Models.PurchaseHeaderDraft", "Header")
                     .WithMany("Lines")
-                    .HasForeignKey("CompanyId", "DocumentNo")
+                    .HasForeignKey("DocumentNo")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
@@ -3461,7 +3471,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             {
                 b.HasOne("OMS.Web.Models.SalesHeaderDraft", "Header")
                     .WithMany("Lines")
-                    .HasForeignKey("CompanyId", "DocumentNo")
+                    .HasForeignKey("DocumentNo")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 

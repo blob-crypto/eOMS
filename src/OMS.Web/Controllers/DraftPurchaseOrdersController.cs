@@ -34,7 +34,7 @@ public class DraftPurchaseOrdersController(AppDbContext db, CurrentUserContext c
     }
 
     protected override Task<string?> LastDocumentNoAsync(string companyId, string prefix) =>
-        Db.PurchaseHeaderDrafts.Where(h => h.CompanyId == companyId && h.DocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.DocumentNo);
+        DocumentNumbers.LastDraftPurchaseAsync(Db, prefix);
 
     [HttpGet(""), HttpGet("Index", Order = 1)]
     public async Task<IActionResult> Index(string? q, string? status, string? sort, string? dir, int pageNo = 1, int pageSize = Paging.DefaultSize)

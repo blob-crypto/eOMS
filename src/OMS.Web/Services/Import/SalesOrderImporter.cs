@@ -204,7 +204,7 @@ public class SalesOrderImporter(AppDbContext db, InventoryService inventory, boo
         {
             var prefix = DocumentNumbers.Prefix(draft ? "DSO" : "SO");
             var last = draft
-                ? await db.SalesHeaderDrafts.Where(h => h.CompanyId == companyId && h.DocumentNo.StartsWith(prefix)).MaxAsync(h => (string?)h.DocumentNo)
+                ? await DocumentNumbers.LastDraftSalesAsync(db, prefix)
                 : await DocumentNumbers.LastSalesOrderAsync(db, prefix);
             var numbers = new List<string>();
             var now = DateTime.UtcNow;

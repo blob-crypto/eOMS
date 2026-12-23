@@ -74,12 +74,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<SalesLine>().ToTable("tblSalesLine").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
         b.Entity<SalesLine>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => x.DocumentNo).OnDelete(DeleteBehavior.Cascade);
         b.Entity<SalesLine>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemNo }).OnDelete(DeleteBehavior.Restrict);
-        b.Entity<SalesHeaderDraft>().ToTable("tblSalesHeaderDraft").HasKey(x => new { x.CompanyId, x.DocumentNo });
+        b.Entity<SalesHeaderDraft>().ToTable("tblSalesHeaderDraft").HasKey(x => x.DocumentNo);   // one number sequence for all companies
         b.Entity<SalesHeaderDraft>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<SalesHeaderDraft>().HasOne<CompanyWebStore>().WithMany().HasForeignKey(x => x.WebStoreId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<SalesHeaderDraft>().Property(x => x.Status).IsConcurrencyToken();
         b.Entity<SalesLineDraft>().ToTable("tblSalesLineDraft").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
-        b.Entity<SalesLineDraft>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.DocumentNo }).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<SalesLineDraft>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => x.DocumentNo).OnDelete(DeleteBehavior.Cascade);
         // No link from draft lines to tblItem: a draft line may name a bundle, which need not be an item.
         b.Entity<Supplier>().ToTable("tblCompanySupplier").HasKey(x => new { x.CompanyId, x.SupplierId });
         b.Entity<Supplier>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
@@ -89,11 +89,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         b.Entity<PurchaseLine>().ToTable("tblPurchaseLine").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
         b.Entity<PurchaseLine>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => x.DocumentNo).OnDelete(DeleteBehavior.Cascade);
         b.Entity<PurchaseLine>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemNo }).OnDelete(DeleteBehavior.Restrict);
-        b.Entity<PurchaseHeaderDraft>().ToTable("tblPurchaseHeaderDraft").HasKey(x => new { x.CompanyId, x.DocumentNo });
+        b.Entity<PurchaseHeaderDraft>().ToTable("tblPurchaseHeaderDraft").HasKey(x => x.DocumentNo);   // one number sequence for all companies
         b.Entity<PurchaseHeaderDraft>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<PurchaseHeaderDraft>().Property(x => x.Status).IsConcurrencyToken();
         b.Entity<PurchaseLineDraft>().ToTable("tblPurchaseLineDraft").HasKey(x => new { x.CompanyId, x.DocumentNo, x.DocumentLineNo });
-        b.Entity<PurchaseLineDraft>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => new { x.CompanyId, x.DocumentNo }).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<PurchaseLineDraft>().HasOne(x => x.Header).WithMany(h => h.Lines).HasForeignKey(x => x.DocumentNo).OnDelete(DeleteBehavior.Cascade);
         b.Entity<PurchaseLineDraft>().HasOne<Item>().WithMany().HasForeignKey(x => new { x.CompanyId, x.ItemNo }).OnDelete(DeleteBehavior.Restrict);
         b.Entity<RtvHeader>().ToTable("tblRTVHeader").HasKey(x => x.DocumentNo);   // one number sequence for all companies
         b.Entity<RtvHeader>().HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
