@@ -106,6 +106,9 @@ public class CarrierBookingService(AppDbContext db, CompanyMasterStore master, I
         var order = await db.SalesHeaders.AsNoTracking().FirstOrDefaultAsync(h => h.CompanyId == companyId && h.DocumentNo == documentNo)
             ?? throw new CarrierException($"{documentNo} was not found.");
         if (order.Status is not ("OPEN" or "RELEASED")) throw new CarrierException($"{documentNo} is {order.Status}: only open or released orders can be booked.");
+        var portal = await db.CompanyWebStores.AsNoTracking().Where(w => w.CompanyId == companyId && w.WebStoreId == order.WebStoreId).Select(w => w.Portal).FirstOrDefaultAsync();
+        if (!string.Equals(portal, "OFFLINE", StringComparison.OrdinalIgnoreCase))
+            throw new CarrierException($"{documentNo} is not booked: Manual SO (Select Carrier) is only for web stores with portal OFFLINE.");
         if (!string.IsNullOrWhiteSpace(order.PackageTrackingNo))
             throw new CarrierException($"{documentNo} already has a package tracking no ({order.PackageTrackingNo}); it was not booked again.");
         var lines = await db.SalesLines.AsNoTracking().Where(l => l.CompanyId == companyId && l.DocumentNo == documentNo).OrderBy(l => l.DocumentLineNo).ToListAsync();

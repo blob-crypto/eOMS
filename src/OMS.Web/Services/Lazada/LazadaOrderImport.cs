@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using OMS.Web.Data;
 using OMS.Web.Models;
@@ -14,6 +15,8 @@ public sealed class LazadaImportResult
     public int Found { get; set; }
     /// <summary>Of those, already imported earlier (same Lazada order ID or order number on a sales order of the company).</summary>
     public int AlreadyImported { get; set; }
+    /// <summary>Lazada orders packed by this import (/order/fulfill/pack).</summary>
+    public int Packed { get; set; }
     /// <summary>New sales order numbers.</summary>
     public List<string> Created { get; } = new();
     /// <summary>Orders not imported, one message each (unknown SKU, missing address...).</summary>
@@ -25,12 +28,16 @@ public sealed class LazadaImportResult
 /// in the location chosen at Import. A line's Lazada seller SKU must be the OMS Item No of an item; an order with any other SKU, or
 /// without the address fields a sales order needs, is skipped and reported (the others still go in, and a later Import picks it up).
 /// Lazada sends one order item per unit, and each becomes its own sales line of 1 base unit with its Lazada references; the unit price is
-/// Lazada's <c>item_price</c>. Cancelled or returned items of an order are left out.</summary>
+/// Lazada's <c>item_price</c>. Cancelled or returned items of an order are left out.
+/// Items still <c>pending</c> or <c>repacked</c> are first packed on Lazada (<c>/order/fulfill/pack</c>), and only for an order that is about to be
+/// imported. An order whose items are in more than one package becomes one sales order per package, numbered base-1, base-2 ...</summary>
 public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<LazadaOrderImport> log, OMS.Web.Services.Marketplace.ImportProgress progress)
 {
     public const int LookBackDays = 14;
     /// <summary>The Lazada order statuses imported (user rules: pending, then packed and repacked, added 2026-12-09).</summary>
     public static readonly string[] Statuses = ["pending", "packed", "repacked"];
+    /// <summary>Item statuses that are packed on Lazada before the order is imported.</summary>
+    private static readonly string[] ToPack = ["pending", "repacked"];
     private const int PageSize = 100, ItemBatch = 50, MaxOrders = 5000;
     private static readonly string[] SkippedItemStatuses = ["canceled", "cancelled", "returned", "shipped_back", "failed", "lost_by_3pl", "damaged_by_3pl"];
 
@@ -52,11 +59,14 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
     {
         progress.Work("Reading the web store's API settings");
         await lazada.OpenAsync(webStore.WebStoreId, userId);
-        return await SaveAsync(companyId, userId, webStore, locationId, await FetchAsync());
+        return await SaveAsync(companyId, userId, webStore, locationId, await FetchAsync(),
+            (request, orderId) => lazada.PostAsync("/order/fulfill/pack", new Dictionary<string, string> { ["packReq"] = request }, orderId));
     }
 
     /// <summary>Creates the sales orders for fetched Lazada orders (the part of <see cref="ImportAsync"/> after the API calls).</summary>
-    public async Task<LazadaImportResult> SaveAsync(string companyId, string userId, CompanyWebStore webStore, string locationId, List<LzOrder> orders)
+    /// <param name="pack">Sends one packReq for one order and returns Lazada's answer; null = nothing is packed.</param>
+    public async Task<LazadaImportResult> SaveAsync(string companyId, string userId, CompanyWebStore webStore, string locationId, List<LzOrder> orders,
+        Func<string, string, Task<JsonElement>>? pack = null)
     {
         var result = new LazadaImportResult { Found = orders.Count };
         if (orders.Count == 0) return result;
@@ -81,28 +91,49 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
         var localExport = await LocalExport.LoadAsync(db);
 
         progress.Work($"Preparing {fresh.Count} new order(s): items, addresses and countries");
-        var plans = new List<SalesHeader>();
-        foreach (var o in fresh)
+        var plans = new List<List<SalesHeader>>();   // per Lazada order: one sales order, or one per package
+        foreach (var fetched in fresh)
         {
+            var o = fetched;
             var (order, problems) = Build(o, companyId, userId, webStore.WebStoreId, locationId, orderable, countries, defaultCountry);
+            var waiting = Live(o).Where(i => ToPack.Contains(LazadaClient.Str(i, "status").ToLowerInvariant())).ToList();
+            if (problems.Count == 0 && pack != null && waiting.Count > 0)   // only now: an order that will not be imported is left as it is on Lazada
+            {
+                var (packed, error) = await PackAsync(o, waiting, pack);
+                if (packed == null) { result.Skipped.Add($"Lazada order {o.OrderNumber} not imported: it could not be packed ({error}). Check it on Lazada and import again."); continue; }
+                o = packed;
+                result.Packed++;
+                (order, problems) = Build(o, companyId, userId, webStore.WebStoreId, locationId, orderable, countries, defaultCountry);
+            }
             if (problems.Count > 0) { result.Skipped.Add($"Lazada order {o.OrderNumber} not imported: {string.Join(" ", problems)}"); continue; }
             bundles.ExpandOrder(order!, items);
             order!.LocalExport = localExport.For(order.Country);
-            plans.Add(order);
+            var parts = SplitByPackage(order, o, items);
+            if (parts.Count > SalesOrderSplit.MaxPart)
+            {
+                result.Skipped.Add($"Lazada order {o.OrderNumber} not imported: it has {parts.Count} packages, and an order can be split into {SalesOrderSplit.MaxPart} at most.");
+                continue;
+            }
+            plans.Add(parts);
         }
         if (plans.Count == 0) return result;
-        progress.Work($"Saving {plans.Count} sales order(s)");
+        var headers = plans.SelectMany(p => p).ToList();
+        progress.Work($"Saving {headers.Count} sales order(s)");
 
         for (var attempt = 0; ; attempt++)
         {
             var prefix = DocumentNumbers.Prefix("SO");
             var last = await DocumentNumbers.LastSalesOrderAsync(db, prefix);
-            foreach (var h in plans)
+            foreach (var parts in plans)
             {
                 last = DocumentNumbers.Next(prefix, last);
-                h.DocumentNo = last;
-                foreach (var l in h.Lines) l.DocumentNo = last;
-                db.SalesHeaders.Add(h);
+                for (var n = 0; n < parts.Count; n++)
+                {
+                    var h = parts[n];
+                    h.DocumentNo = parts.Count == 1 ? last : $"{last}-{n + 1}";
+                    foreach (var l in h.Lines) l.DocumentNo = h.DocumentNo;
+                    db.SalesHeaders.Add(h);
+                }
             }
             try { await db.SaveChangesAsync(); break; }   // one transaction: all of them or none
             catch (DbUpdateException ex) when (attempt < 3)
@@ -111,9 +142,80 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
                 db.ChangeTracker.Clear();
             }
         }
-        result.Created.AddRange(plans.Select(h => h.DocumentNo));
-        foreach (var h in plans) await lazada.LinkLogAsync(h.PortalOrderId ?? "", h.DocumentNo);   // tblAPILog rows of that order get its SO number
+        result.Created.AddRange(headers.Select(h => h.DocumentNo));
+        foreach (var h in headers) await lazada.LinkLogAsync(h.PortalOrderId ?? "", h.DocumentNo);   // tblAPILog rows of that order get its SO number
         return result;
+    }
+
+    /// <summary>The order's items that are not cancelled or returned.</summary>
+    private static List<JsonElement> Live(LzOrder o) => o.Items.Where(i => !SkippedItemStatuses.Contains(LazadaClient.Str(i, "status").ToLowerInvariant())).ToList();
+
+    /// <summary>Packs the waiting items of one order. On success the order comes back with those items marked packed and carrying the package,
+    /// tracking number and shipment provider Lazada gave them; otherwise Error says why (some items may still have been packed).</summary>
+    private async Task<(LzOrder? Order, string Error)> PackAsync(LzOrder o, List<JsonElement> waiting, Func<string, string, Task<JsonElement>> pack)
+    {
+        var ids = waiting.Select(i => LazadaClient.Str(i, "order_item_id")).ToList();
+        var request = JsonSerializer.Serialize(new
+        {
+            pack_order_list = new[] { new { order_item_list = ids, order_id = o.OrderId } },
+            delivery_type = "dropship", shipping_allocate_type = "TFS"
+        });
+        progress.Work($"Packing Lazada order {o.OrderNumber} ({ids.Count} item(s))");
+        JsonElement answer;
+        try { answer = await pack(request, o.OrderId); }
+        catch (LazadaException ex) { return (null, ex.Message); }
+
+        static JsonElement Child(JsonElement e, string name) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) ? v : default;
+        static IEnumerable<JsonElement> Each(JsonElement e) => e.ValueKind == JsonValueKind.Array ? e.EnumerateArray() : Enumerable.Empty<JsonElement>();
+        var res = Child(answer, "result");
+        var done = Each(Child(Child(res, "data"), "pack_order_list")).SelectMany(x => Each(Child(x, "order_item_list")))
+            .GroupBy(i => LazadaClient.Str(i, "order_item_id")).ToDictionary(g => g.Key, g => g.First());
+        var failed = ids.Where(id => !done.TryGetValue(id, out var d) || LazadaClient.Str(d, "item_err_code") != "0" || LazadaClient.Str(d, "package_id") == "").ToList();
+        if (failed.Count > 0 || LazadaClient.Str(res, "success").Equals("false", StringComparison.OrdinalIgnoreCase))
+        {
+            var why = failed.Select(id => done.TryGetValue(id, out var d) ? LazadaClient.Str(d, "msg") : "").FirstOrDefault(m => m != "" && m != "success")
+                ?? LazadaClient.Str(res, "error_msg");
+            return (null, why == "" ? "Lazada did not say why" : why);
+        }
+
+        var items = o.Items.Select(i =>
+        {
+            if (!done.TryGetValue(LazadaClient.Str(i, "order_item_id"), out var d)) return i;
+            var node = JsonNode.Parse(i.GetRawText())!.AsObject();
+            node["status"] = "packed";
+            node["package_id"] = LazadaClient.Str(d, "package_id");
+            if (LazadaClient.Str(d, "tracking_number") is { Length: > 0 } tracking) node["tracking_code"] = tracking;
+            if (LazadaClient.Str(d, "shipment_provider") is { Length: > 0 } provider) node["shipment_provider"] = provider;
+            return JsonSerializer.SerializeToElement(node);
+        }).ToList();
+        var status = string.Join(",", o.Status.Split(',').Select(s => ToPack.Contains(s.ToLowerInvariant()) ? "packed" : s).Distinct());
+        return (o with { Items = items, Status = status }, "");
+    }
+
+    /// <summary>One sales order per Lazada package of the order (in the order the packages first appear), each with its own lines, weights,
+    /// carrier and tracking number. An order with one package (or none) stays as it is. A line without a package goes with the first.</summary>
+    private List<SalesHeader> SplitByPackage(SalesHeader order, LzOrder o, Dictionary<string, OrderImportSupport.ItemInfo> items)
+    {
+        var lines = order.Lines.OrderBy(l => l.DocumentLineNo).ToList();
+        var packages = lines.Select(l => l.PortalPackNo ?? "").Where(p => p != "").Distinct().ToList();
+        if (packages.Count < 2) return [order];
+        return packages.Select((package, n) =>
+        {
+            var part = new SalesHeader();
+            db.Entry(part).CurrentValues.SetValues(order);
+            var no = 0;
+            foreach (var l in lines.Where(l => l.PortalPackNo == package || (n == 0 && string.IsNullOrEmpty(l.PortalPackNo))))
+            {
+                l.DocumentLineNo = no += DocumentLines.Step;
+                part.Lines.Add(l);
+            }
+            var first = o.Items.FirstOrDefault(i => Cut(LazadaClient.Str(i, "package_id"), 50) == package);
+            part.CarrierName = Cut(LazadaClient.Str(first, "shipment_provider"), 50);
+            part.PackageTrackingNo = Cut(LazadaClient.Str(first, "tracking_code"), 50);
+            part.TotalItemWeightKg = part.Lines.Sum(l => items[l.ItemNo].WeightKg * l.BaseQuantity);
+            part.TotalShipWeight = part.Lines.Sum(l => items[l.ItemNo].ShipWeightKg * l.BaseQuantity);
+            return part;
+        }).ToList();
     }
 
     /// <summary>Orders of the look-back window in any of the <see cref="Statuses"/>, oldest first, each with its order items. /orders/get
@@ -187,7 +289,7 @@ public class LazadaOrderImport(AppDbContext db, LazadaClient lazada, ILogger<Laz
         if (postal == "") problems.Add("it has no postal code.");
         if (country == "") problems.Add(countryText == "" ? "it has no country." : $"country '{countryText}' is not in the country list.");
 
-        var live = o.Items.Where(i => !SkippedItemStatuses.Contains(LazadaClient.Str(i, "status").ToLowerInvariant())).ToList();
+        var live = Live(o);
         if (live.Count == 0) problems.Add("it has no open order items.");
         var unknown = live.Select(i => LazadaClient.Str(i, "sku").Trim()).Where(s => s == "" || !items.ContainsKey(s)).Distinct().ToList();
         if (unknown.Count > 0) problems.Add("seller SKU " + string.Join(", ", unknown.Select(s => s == "" ? "(blank)" : $"'{s}'")) + " is not the Item No of an item.");

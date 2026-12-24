@@ -100,7 +100,7 @@
     <div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Filter</button></div>
     <partial name="_SortKeep" />
 </form>
-<form method="post" asp-action="Run" asp-all-route-data="keep" data-confirm="Run the selected action on the ticked orders?" data-progress="@Url.Action("Progress")" data-progress-for="soAction" data-progress-value="@SOOverviewViewModel.ManualSo">
+<form method="post" asp-action="Run" asp-all-route-data="keep" data-confirm="Run the selected action on the ticked orders?" data-progress="@Url.Action("Progress")" data-progress-for="soAction" data-progress-value="@SOOverviewViewModel.ManualSo|@SOOverviewViewModel.RtsPortal">
 <input type="hidden" name="progressId" />
 <input type="hidden" name="companyId" value="@Model.Company.CompanyId" />
 <div class="d-flex align-items-center gap-2 mb-2">

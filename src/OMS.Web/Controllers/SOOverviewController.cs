@@ -91,6 +91,7 @@ public partial class SOOverviewController(AppDbContext db, CurrentUserContext cu
             {
                 var r = await lazadaImport.ImportAsync(cid, cu.User!.Id, w, location);
                 (label, found, already, created, skipped) = ($"pending/packed/repacked order{(r.Found == 1 ? "" : "s")} in the last {OMS.Web.Services.Lazada.LazadaOrderImport.LookBackDays} days", r.Found, r.AlreadyImported, r.Created, r.Skipped);
+                if (r.Packed > 0) label += $", {r.Packed} packed on Lazada";
             }
             var parts = new List<string> { $"{name} {w.WebStoreId}: {found} {label}" };
             if (already > 0) parts.Add($"{already} already imported");
@@ -168,6 +169,34 @@ public partial class SOOverviewController(AppDbContext db, CurrentUserContext cu
                 }
             }
             if (booked.Count > 0) TempData["Message"] = $"Booked {booked.Count} order{(booked.Count == 1 ? "" : "s")} with {carrier}: {string.Join(", ", booked.Take(MaxMessages))}{(booked.Count > MaxMessages ? ", ..." : "")}. AWBs are in {OMS.Web.Services.Carriers.CarrierBookingService.AwbRoot}\\{carrier}.";
+            if (errors.Count > MaxMessages) errors = [.. errors.Take(MaxMessages), $"... and {errors.Count - MaxMessages} more."];
+            if (errors.Count > 0) errorList = [.. errors];
+        }
+        else if (bulkAction == RtsPortal && !cu.HasModule(Modules.SOOverviewRelease)) errorList = [$"You do not have the right to {RtsPortal}."];
+        else if (bulkAction == RtsPortal)   // ready to ship on Lazada: tracking no, tracking URL, portal status and AWB
+        {
+            if (progressId is Guid run) progress.Start(userId, run);
+            var rts = HttpContext.RequestServices.GetRequiredService<OMS.Web.Services.Lazada.LazadaRts>();
+            var done = new List<string>();
+            var errors = new List<string>();
+            foreach (var no in orders)   // one order at a time: a failure leaves the others alone
+            {
+                progress.Work($"Ready to ship: {no} (order {orders.IndexOf(no) + 1} of {orders.Count})");
+                try
+                {
+                    var r = await rts.RunAsync(cid, userId, no);
+                    done.Add(r.TrackingNo == "" ? no : $"{no} ({r.TrackingNo})");
+                    if (r.Warning != null) errors.Add($"{no}: {r.Warning}");
+                }
+                catch (OMS.Web.Services.Lazada.LazadaException ex) { errors.Add($"{no} not done: {ex.Message}"); }
+                catch (Exception ex)
+                {
+                    db.ChangeTracker.Clear();
+                    log.LogError(ex, "{Action} of {Company} {DocumentNo} failed", bulkAction, cid, no);
+                    errors.Add($"{no} not done: something went wrong. Try again.");
+                }
+            }
+            if (done.Count > 0) TempData["Message"] = $"Ready to ship: {done.Count} order{(done.Count == 1 ? "" : "s")}: {string.Join(", ", done.Take(MaxMessages))}{(done.Count > MaxMessages ? ", ..." : "")}.";
             if (errors.Count > MaxMessages) errors = [.. errors.Take(MaxMessages), $"... and {errors.Count - MaxMessages} more."];
             if (errors.Count > 0) errorList = [.. errors];
         }

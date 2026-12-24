@@ -801,7 +801,7 @@ document.querySelectorAll('select[data-options-for]').forEach(sel => {
     }
     document.querySelectorAll('form[data-progress]').forEach(form => form.addEventListener('submit', e => {
         if (e.defaultPrevented) return;   // the confirm was cancelled
-        if (form.dataset.progressFor && document.getElementById(form.dataset.progressFor)?.value !== form.dataset.progressValue) return;   // only for the one action that calls APIs
+        if (form.dataset.progressFor && !form.dataset.progressValue.split('|').includes(document.getElementById(form.dataset.progressFor)?.value)) return;   // only for the actions that call APIs ("a|b")
         const run = id = crypto.randomUUID(), url = form.dataset.progress, started = Date.now();
         form.elements.progressId.value = run;
         part('log').textContent = '';

@@ -48,7 +48,7 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log, OMS.Web.Se
     /// <summary>The acting user, written as UpdatedBy on the tblAPILog rows.</summary>
     public string UserId { get; set; } = "";
 
-    public async Task OpenAsync(string webStoreId, string userId = "")
+    public virtual async Task OpenAsync(string webStoreId, string userId = "")
     {
         if (userId != "") UserId = userId;
         config = (await db.Database.SqlQuery<LazadaConfig>($"""
@@ -95,7 +95,7 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log, OMS.Web.Se
 
     /// <summary>A signed GET of a business API. Returns the "data" element of a successful answer.</summary>
     /// <param name="portalOrderId">The Lazada order the call is about, when it is about exactly one (written to tblAPILog).</param>
-    public async Task<JsonElement> GetAsync(string path, IDictionary<string, string> parameters, string portalOrderId = "")
+    public virtual async Task<JsonElement> GetAsync(string path, IDictionary<string, string> parameters, string portalOrderId = "")
     {
         for (var attempt = 0; ; attempt++)
         {
@@ -103,6 +103,24 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log, OMS.Web.Se
             if (code == "0") return root.TryGetProperty("data", out var data) ? data.Clone() : default;
             // A rejected access token (IllegalAccessToken, AccessTokenExpired, ...) is refreshed once and the call repeated.
             if (attempt == 0 && code.Contains("AccessToken", StringComparison.OrdinalIgnoreCase)) {
+                if (!AllowRefresh) throw new LazadaException(OMS.Web.Services.Marketplace.TokenRefresh.Expired("Lazada", config.WebStoreId, "tblConfigLazada", $"{code} {message}"));
+                await RefreshAsync();
+                continue;
+            }
+            throw new LazadaException($"Lazada refused {path}: {code} {message}".Trim());
+        }
+    }
+
+    /// <summary>A signed POST that changes something on Lazada (packing). Returns the whole answer of an accepted call. It is never repeated on
+    /// its own, except after a rejected access token when refresh is on.</summary>
+    public virtual async Task<JsonElement> PostAsync(string path, IDictionary<string, string> parameters, string portalOrderId = "")
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            var (root, code, message) = await SendAsync(baseUrl, path, parameters, config.AccessToken, portalOrderId, "POST");
+            if (code == "0") return root;
+            if (attempt == 0 && code.Contains("AccessToken", StringComparison.OrdinalIgnoreCase))
+            {
                 if (!AllowRefresh) throw new LazadaException(OMS.Web.Services.Marketplace.TokenRefresh.Expired("Lazada", config.WebStoreId, "tblConfigLazada", $"{code} {message}"));
                 await RefreshAsync();
                 continue;
@@ -127,13 +145,13 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log, OMS.Web.Se
     /// <summary>One call through Lazada's official .NET SDK (lib/LazopSdk/LazopSdk.dll, which adds app_key, timestamp, sign_method and the
     /// signature). The SDK only makes blocking calls, so it runs on a pool thread. Its trace logging is turned off (it would write request
     /// parameters, tokens included, to log files). Every call is written to tblAPILog (<see cref="WriteLogAsync"/>), answered or not.</summary>
-    private async Task<(JsonElement Root, string Code, string Message)> SendAsync(string url, string path, IDictionary<string, string> parameters, string? accessToken, string portalOrderId = "")
+    private async Task<(JsonElement Root, string Code, string Message)> SendAsync(string url, string path, IDictionary<string, string> parameters, string? accessToken, string portalOrderId = "", string method = "GET")
     {
         var request = new LazopRequest(path);
-        request.SetHttpMethod("GET");
+        request.SetHttpMethod(method);
         foreach (var (k, v) in parameters) request.AddApiParameter(k, v);
         LazopResponse response;
-        progress.Calling($"Lazada GET {path}" + (parameters.TryGetValue("status", out var wanted) ? $" (status {wanted})" : ""));
+        progress.Calling($"Lazada {method} {path}" + (parameters.TryGetValue("status", out var wanted) ? $" (status {wanted})" : ""));
         try
         {
             response = await Task.Run(() =>
@@ -221,7 +239,7 @@ public class LazadaClient(AppDbContext db, ILogger<LazadaClient> log, OMS.Web.Se
     private static string Cap(string s, int max) => s.Length <= max ? s : s[..max];
 
     /// <summary>Fills DocumentNo on the tblAPILog rows of a Lazada order once a sales order has been made from it.</summary>
-    public async Task LinkLogAsync(string portalOrderId, string documentNo)
+    public virtual async Task LinkLogAsync(string portalOrderId, string documentNo)
     {
         try
         {
