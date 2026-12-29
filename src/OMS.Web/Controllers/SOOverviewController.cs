@@ -90,7 +90,7 @@ public partial class SOOverviewController(AppDbContext db, CurrentUserContext cu
             else
             {
                 var r = await lazadaImport.ImportAsync(cid, cu.User!.Id, w, location);
-                (label, found, already, created, skipped) = ($"pending/packed/repacked order{(r.Found == 1 ? "" : "s")} in the last {OMS.Web.Services.Lazada.LazadaOrderImport.LookBackDays} days", r.Found, r.AlreadyImported, r.Created, r.Skipped);
+                (label, found, already, created, skipped) = ($"packed order{(r.Found == 1 ? "" : "s")} in the last {OMS.Web.Services.Lazada.LazadaOrderImport.LookBackDays} days", r.Found, r.AlreadyImported, r.Created, r.Skipped);
                 if (r.Packed > 0) label += $", {r.Packed} packed on Lazada";
             }
             var parts = new List<string> { $"{name} {w.WebStoreId}: {found} {label}" };
