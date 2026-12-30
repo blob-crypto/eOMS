@@ -40,7 +40,7 @@ public class ItemBundleEditViewModel
     {
         /// <summary>The line's index on the page, also posted by its primary radio button.</summary>
         public string? Key { get; set; }
-        [MaxLength(50)] public string? ItemNo { get; set; }
+        [MaxLength(100)] public string? ItemNo { get; set; }
         public int? Quantity { get; set; }
     }
 
@@ -48,7 +48,7 @@ public class ItemBundleEditViewModel
     public class InputModel
     {
         [Display(Name = "Web Store")] public string? WebStoreId { get; set; }
-        [MaxLength(50), Display(Name = "Bundle Item No")] public string? BundleItemNo { get; set; }
+        [MaxLength(100), Display(Name = "Bundle Item No")] public string? BundleItemNo { get; set; }
         public List<LineModel> Lines { get; set; } = [];
         /// <summary>Key of the line marked primary (one radio group, so only one can be).</summary>
         public string? Primary { get; set; }

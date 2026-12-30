@@ -91,7 +91,7 @@
                 {
                     var k = line.Key;
                     <tr data-row>
-                        <td><input type="hidden" name="Lines.Index" value="@k" /><input type="hidden" name="Lines[@k].Key" value="@k" /><input class="form-control form-control-sm" name="Lines[@k].ItemNo" value="@line.ItemNo" list="rma-items" maxlength="50" autocomplete="off" aria-label="Item No" data-row-item /></td>
+                        <td><input type="hidden" name="Lines.Index" value="@k" /><input type="hidden" name="Lines[@k].Key" value="@k" /><input class="form-control form-control-sm" name="Lines[@k].ItemNo" value="@line.ItemNo" list="rma-items" maxlength="100" autocomplete="off" aria-label="Item No" data-row-item /></td>
                         <td class="small text-muted" data-row-text>@names.GetValueOrDefault(line.ItemNo ?? "")</td>
                         <td><input class="form-control form-control-sm" type="number" min="1" step="1" name="Lines[@k].Quantity" value="@line.Quantity" aria-label="Quantity" /></td>
                         <td><input class="form-control form-control-sm" name="Lines[@k].Reason" value="@line.Reason" maxlength="50" aria-label="Reason" /></td>
@@ -102,7 +102,7 @@
             </table></div>
             <template data-row-template>
                 <tr data-row>
-                    <td><input type="hidden" name="Lines.Index" value="__key__" /><input type="hidden" name="Lines[__key__].Key" value="__key__" /><input class="form-control form-control-sm" name="Lines[__key__].ItemNo" list="rma-items" maxlength="50" autocomplete="off" aria-label="Item No" data-row-item /></td>
+                    <td><input type="hidden" name="Lines.Index" value="__key__" /><input type="hidden" name="Lines[__key__].Key" value="__key__" /><input class="form-control form-control-sm" name="Lines[__key__].ItemNo" list="rma-items" maxlength="100" autocomplete="off" aria-label="Item No" data-row-item /></td>
                     <td class="small text-muted" data-row-text></td>
                     <td><input class="form-control form-control-sm" type="number" min="1" step="1" name="Lines[__key__].Quantity" value="1" aria-label="Quantity" /></td>
                     <td><input class="form-control form-control-sm" name="Lines[__key__].Reason" maxlength="50" aria-label="Reason" /></td>

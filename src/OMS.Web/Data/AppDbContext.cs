@@ -42,6 +42,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<LocationBin> LocationBins => Set<LocationBin>();
     public DbSet<LocationStore> LocationStores => Set<LocationStore>();
 
+    // Dates are stored as datetime, not the provider's datetime2 (user rule, 2026-12-30).
+    protected override void ConfigureConventions(ModelConfigurationBuilder c) => c.Properties<DateTime>().HaveColumnType("datetime");
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b);

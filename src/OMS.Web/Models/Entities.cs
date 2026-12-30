@@ -99,7 +99,7 @@ public class Item
 {
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     public Company Company { get; set; } = null!;
-    [MaxLength(50), Display(Name = "Item No / SKU")] public string ItemNo { get; set; } = "";
+    [MaxLength(100), Display(Name = "Item No / SKU")] public string ItemNo { get; set; } = "";
     [MaxLength(1000), Display(Name = "Description")] public string? Description { get; set; }
     [MaxLength(50)] public string? Barcode { get; set; }
     [MaxLength(50)] public string? Category { get; set; }
@@ -107,14 +107,14 @@ public class Item
     /// <summary>The item's base unit (FK to tblUOM). Other units of this item are defined in tblItemUOM as a number of base units each.</summary>
     [MaxLength(10), Display(Name = "Base UOM")] public string UOM { get; set; } = "PCS";
 
-    [Precision(18, 2), Display(Name = "RSP")] public decimal RSP { get; set; }
+    [Precision(10, 2), Display(Name = "RSP")] public decimal RSP { get; set; }
 
     // Physical attributes: weight in kg, dimensions in cm.
-    [Precision(18, 2), Display(Name = "Weight (kg)")] public decimal WeightKg { get; set; }
-    [Precision(18, 2), Display(Name = "Shipment weight (kg)")] public decimal ShipmentWeightKg { get; set; }
-    [Precision(18, 2), Display(Name = "Length (cm)")] public decimal LengthCm { get; set; }
-    [Precision(18, 2), Display(Name = "Width (cm)")] public decimal WidthCm { get; set; }
-    [Precision(18, 2), Display(Name = "Height (cm)")] public decimal HeightCm { get; set; }
+    [Precision(10, 2), Display(Name = "Weight (kg)")] public decimal WeightKg { get; set; }
+    [Precision(10, 2), Display(Name = "Shipment weight (kg)")] public decimal ShipmentWeightKg { get; set; }
+    [Precision(10, 2), Display(Name = "Length (cm)")] public decimal LengthCm { get; set; }
+    [Precision(10, 2), Display(Name = "Width (cm)")] public decimal WidthCm { get; set; }
+    [Precision(10, 2), Display(Name = "Height (cm)")] public decimal HeightCm { get; set; }
 
     /// <summary>Customs tariff (Harmonized System) code.</summary>
     [MaxLength(20), Display(Name = "HS code")] public string? HSCode { get; set; }
@@ -150,8 +150,8 @@ public class ItemBundle
 {
     [MaxLength(50)] public string StoreId { get; set; } = "";
     [MaxLength(50)] public string WebStoreId { get; set; } = "";
-    [MaxLength(50)] public string BundleItemNo { get; set; } = "";
-    [MaxLength(50)] public string ItemNo { get; set; } = "";
+    [MaxLength(100)] public string BundleItemNo { get; set; } = "";
+    [MaxLength(100)] public string ItemNo { get; set; } = "";
     [MaxLength(50)] public string? Portal { get; set; }
     public int Quantity { get; set; }
     public bool IsPrimary { get; set; }
@@ -184,7 +184,7 @@ public class CountryInfo
 public class ItemUom
 {
     [MaxLength(50)] public string CompanyId { get; set; } = "";
-    [MaxLength(50)] public string ItemNo { get; set; } = "";
+    [MaxLength(100)] public string ItemNo { get; set; } = "";
     [MaxLength(10), Display(Name = "UOM")] public string UOM { get; set; } = "";
     [Display(Name = "Base units per 1")] public int Factor { get; set; } = 1;
     public DateTime UpdatedOn { get; set; } = DateTime.UtcNow;
@@ -285,7 +285,7 @@ public static class WebStorePortals
 public class RemainingQuantity
 {
     [MaxLength(50)] public string CompanyId { get; set; } = "";
-    [MaxLength(50)] public string ItemNo { get; set; } = "";
+    [MaxLength(100)] public string ItemNo { get; set; } = "";
     [MaxLength(50)] public string LocationId { get; set; } = "";
     [MaxLength(50)] public string BinCode { get; set; } = "";
     [MaxLength(50)] public string LotNo { get; set; } = "";
@@ -304,7 +304,7 @@ public class IssuedQuantity
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     [MaxLength(50)] public string DocumentNo { get; set; } = "";
     public int DocumentLineNo { get; set; }
-    [MaxLength(50)] public string ItemNo { get; set; } = "";
+    [MaxLength(100)] public string ItemNo { get; set; } = "";
     [MaxLength(50)] public string LocationId { get; set; } = "";
     [MaxLength(50)] public string BinCode { get; set; } = "";
     [MaxLength(50)] public string LotNo { get; set; } = "";
@@ -323,7 +323,7 @@ public class ReservedQuantity
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     [MaxLength(50)] public string DocumentNo { get; set; } = "";
     public int DocumentLineNo { get; set; }
-    [MaxLength(50)] public string ItemNo { get; set; } = "";
+    [MaxLength(100)] public string ItemNo { get; set; } = "";
     [MaxLength(50)] public string LocationId { get; set; } = "";
     [MaxLength(50)] public string BinCode { get; set; } = "";
     [MaxLength(50)] public string LotNo { get; set; } = "";
@@ -389,8 +389,8 @@ public class SalesHeader : SalesHeaderBase
     /// <summary>How many times this order's picklist page was loaded (SO Overview → Generate Picklist, reloads included).</summary>
     public int PickListGenCount { get; set; }
     /// <summary>Weights in kg, set when the order is saved: sum over lines of the item weight x BaseQuantity.</summary>
-    [Precision(18, 2)] public decimal TotalItemWeightKg { get; set; }
-    [Precision(18, 2)] public decimal TotalShipWeight { get; set; }
+    [Precision(10, 2)] public decimal TotalItemWeightKg { get; set; }
+    [Precision(10, 2)] public decimal TotalShipWeight { get; set; }
     [MaxLength(150), Display(Name = "Tracking URL")] public string TrackingURL { get; set; } = "";
     [MaxLength(150), Display(Name = "AWB path")] public string AWBPath { get; set; } = "";
     /// <summary>The draft sales order this one was finalized from (empty if it was not).</summary>
@@ -418,16 +418,16 @@ public abstract class SalesLineBase
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     [MaxLength(50)] public string DocumentNo { get; set; } = "";
     public int DocumentLineNo { get; set; }
-    [MaxLength(50)] public string ItemNo { get; set; } = "";
+    [MaxLength(100)] public string ItemNo { get; set; } = "";
     [MaxLength(200)] public string? ItemName { get; set; }
     [MaxLength(10)] public string? UOM { get; set; }
     public int Quantity { get; set; }
     /// <summary>Quantity converted to the item's base unit (Quantity x the unit's factor), as at order time.</summary>
     public int BaseQuantity { get; set; }
     [MaxLength(10)] public string? BaseUOM { get; set; }
-    [Precision(18, 2)] public decimal UnitPrice { get; set; }
+    [Precision(10, 2)] public decimal UnitPrice { get; set; }
     /// <summary>Quantity x UnitPrice, set when the order is saved.</summary>
-    [Precision(18, 2)] public decimal TotalPrice { get; set; }
+    [Precision(10, 2)] public decimal TotalPrice { get; set; }
 }
 
 /// <summary>One item line of a sales order (tblSalesLine). Key = (CompanyId, DocumentNo, DocumentLineNo).</summary>
@@ -439,7 +439,7 @@ public class SalesLine : SalesLineBase
     /// <summary>The line's position in its order: 1, 2, 3 ... (AppDbContext.NumberSalesLines).</summary>
     public int PortalLineNo { get; set; }
     /// <summary>The bundle and the number of bundles ordered, when the line is a child item of a bundle (empty and 0 otherwise).</summary>
-    [MaxLength(50)] public string BundleItemNo { get; set; } = "";
+    [MaxLength(100)] public string BundleItemNo { get; set; } = "";
     public int BundleQuantity { get; set; }
     /// <summary>The draft line this one was finalized from (empty if it was not).</summary>
     [MaxLength(50)] public string DraftDocumentNo { get; set; } = "";
@@ -546,7 +546,7 @@ public abstract class PurchaseLineBase
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     [MaxLength(50)] public string DocumentNo { get; set; } = "";
     public int DocumentLineNo { get; set; }
-    [MaxLength(50)] public string ItemNo { get; set; } = "";
+    [MaxLength(100)] public string ItemNo { get; set; } = "";
     [MaxLength(200)] public string? ItemName { get; set; }
     [MaxLength(10)] public string? UOM { get; set; }
     public int Quantity { get; set; }
@@ -583,7 +583,7 @@ public class ItemLedger
     [MaxLength(20)] public string DocumentLineNo { get; set; } = "";
     [MaxLength(20)] public string RefDocumentNo { get; set; } = "";
     [MaxLength(20)] public string RefDocumentLineNo { get; set; } = "";
-    [MaxLength(50)] public string ItemNo { get; set; } = "";
+    [MaxLength(100)] public string ItemNo { get; set; } = "";
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     [MaxLength(50)] public string StoreId { get; set; } = "";
     [MaxLength(50)] public string WebStoreId { get; set; } = "";
@@ -641,7 +641,7 @@ public class RtvLine
     [MaxLength(50)] public string CompanyId { get; set; } = "";
     [MaxLength(50)] public string DocumentNo { get; set; } = "";
     public int DocumentLineNo { get; set; }
-    [MaxLength(50)] public string ItemNo { get; set; } = "";
+    [MaxLength(100)] public string ItemNo { get; set; } = "";
     [MaxLength(200)] public string? ItemName { get; set; }
     [MaxLength(50)] public string LocationId { get; set; } = "";
     [MaxLength(50)] public string BinCode { get; set; } = "";
@@ -695,7 +695,7 @@ public class RmaLine
     public int DocumentLineNo { get; set; }
     /// <summary>The line of the sales order returned against; 0 on returns without an order.</summary>
     public int SalesLineNo { get; set; }
-    [MaxLength(50)] public string ItemNo { get; set; } = "";
+    [MaxLength(100)] public string ItemNo { get; set; } = "";
     [MaxLength(200)] public string? ItemName { get; set; }
     public int Quantity { get; set; }
     [MaxLength(10)] public string? UOM { get; set; }

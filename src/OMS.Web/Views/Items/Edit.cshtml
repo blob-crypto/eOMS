@@ -14,7 +14,7 @@
                 <div class="row g-3">
                     <div class="col-md-4">
                         <label asp-for="Input.ItemNo" class="form-label @(Model.Creating ? "oms-req" : null)"></label>
-                        @if (Model.Creating) { <input asp-for="Input.ItemNo" class="form-control text-uppercase" maxlength="50" /> } else { <input asp-for="Input.ItemNo" class="form-control" readonly /> }
+                        @if (Model.Creating) { <input asp-for="Input.ItemNo" class="form-control text-uppercase" maxlength="100" /> } else { <input asp-for="Input.ItemNo" class="form-control" readonly /> }
                         <span asp-validation-for="Input.ItemNo" class="text-danger small"></span>
                     </div>
                     <div class="col-md-8"><label asp-for="Input.Description" class="form-label oms-req"></label><textarea asp-for="Input.Description" class="form-control" rows="2"></textarea><span asp-validation-for="Input.Description" class="text-danger small"></span></div>

@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223110607_DraftOrderNumberKeys";
+    public override string LastMigrationId => "20261230114949_ItemNo100";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -144,7 +144,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.HasKey("Id");
@@ -259,7 +259,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.HasKey("CompanyId");
@@ -298,7 +298,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.HasKey("StoreId");
@@ -337,7 +337,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.HasKey("WebStoreId");
@@ -403,13 +403,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("ExpirationDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("ItemNo")
                     .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
 
                 b.Property<string>("LocationId")
@@ -435,7 +435,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.HasKey("ReservedId");
@@ -452,8 +452,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(50)");
 
                 b.Property<string>("ItemNo")
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<string>("Barcode")
                     .IsRequired()
@@ -492,8 +492,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<decimal>("HeightCm")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)")
                     .HasDefaultValue(0m);
 
                 b.Property<string>("ImagePath")
@@ -515,8 +515,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue(false);
 
                 b.Property<decimal>("LengthCm")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)")
                     .HasDefaultValue(0m);
 
                 b.Property<int>("MEQ")
@@ -536,13 +536,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<decimal>("RSP")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)")
                     .HasDefaultValue(0m);
 
                 b.Property<decimal>("ShipmentWeightKg")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)")
                     .HasDefaultValue(0m);
 
                 b.Property<string>("UOM")
@@ -557,17 +557,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<decimal>("WeightKg")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)")
                     .HasDefaultValue(0m);
 
                 b.Property<decimal>("WidthCm")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)")
                     .HasDefaultValue(0m);
 
                 b.HasKey("CompanyId", "ItemNo");
@@ -592,12 +592,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(50)");
 
                 b.Property<string>("BundleItemNo")
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<string>("ItemNo")
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<bool>("IsPrimary")
                     .HasColumnType("bit")
@@ -630,7 +630,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.HasKey("StoreId", "WebStoreId", "BundleItemNo", "ItemNo")
@@ -684,13 +684,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("ExpirationDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("ItemNo")
                     .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
 
                 b.Property<string>("LocationId")
@@ -746,7 +746,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<string>("WebStoreId")
@@ -767,8 +767,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(50)");
 
                 b.Property<string>("ItemNo")
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<string>("UOM")
                     .HasMaxLength(10)
@@ -785,7 +785,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.HasKey("CompanyId", "ItemNo", "UOM");
@@ -1293,7 +1293,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("DocumentDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<string>("DraftDocumentNo")
@@ -1309,7 +1309,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("ExpectedDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("ExternalDocumentNo")
@@ -1329,7 +1329,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("OrderDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<string>("OrderNotes")
@@ -1351,7 +1351,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("PostingDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("Remarks")
@@ -1392,7 +1392,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.HasKey("DocumentNo");
@@ -1450,7 +1450,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("DocumentDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<string>("Email")
@@ -1460,7 +1460,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("ExpectedDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("ExternalDocumentNo")
@@ -1480,7 +1480,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("OrderDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<string>("OrderNotes")
@@ -1502,7 +1502,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("PostingDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("PurchaseDocumentNo")
@@ -1549,7 +1549,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.HasKey("DocumentNo");
@@ -1607,7 +1607,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("ExpirationDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("ItemName")
@@ -1618,8 +1618,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("ItemNo")
                     .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<string>("LotNo")
                     .IsRequired()
@@ -1677,8 +1677,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("ItemNo")
                     .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<int>("Quantity")
                     .HasColumnType("int")
@@ -1706,8 +1706,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(50)");
 
                 b.Property<string>("ItemNo")
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<string>("LocationId")
                     .HasMaxLength(50)
@@ -1727,7 +1727,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("ExpirationDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<int>("Quantity")
@@ -1741,7 +1741,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.HasKey("CompanyId", "ItemNo", "LocationId", "BinCode", "LotNo", "CustomerLotRef");
@@ -1786,13 +1786,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("ExpirationDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("ItemNo")
                     .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
 
                 b.Property<string>("LocationId")
@@ -1818,7 +1818,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.HasKey("ReservedId");
@@ -1882,7 +1882,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("DocumentDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<string>("Email")
@@ -1898,7 +1898,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("OrderDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<string>("Phone")
@@ -1914,7 +1914,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("PostingDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("Remarks")
@@ -1949,7 +1949,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.HasKey("DocumentNo");
@@ -1985,7 +1985,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("ExpirationDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("ItemName")
@@ -1996,8 +1996,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("ItemNo")
                     .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<string>("LocationId")
                     .IsRequired()
@@ -2103,7 +2103,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("DocumentDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<string>("Email")
@@ -2123,7 +2123,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue(false);
 
                 b.Property<DateTime>("OrderDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<string>("Phone")
@@ -2139,7 +2139,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("PostingDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("PurchaseDocumentNo")
@@ -2186,7 +2186,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.HasKey("DocumentNo");
@@ -2222,7 +2222,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("ExpirationDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("ItemName")
@@ -2233,8 +2233,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("ItemNo")
                     .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<string>("LocationId")
                     .IsRequired()
@@ -2339,7 +2339,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("DocumentDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<string>("DraftDocumentNo")
@@ -2381,7 +2381,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("OrderDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<string>("OrderNotes")
@@ -2431,7 +2431,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("PostingDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("Remarks")
@@ -2472,13 +2472,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<decimal>("TotalItemWeightKg")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)")
                     .HasDefaultValue(0m);
 
                 b.Property<decimal>("TotalShipWeight")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)")
                     .HasDefaultValue(0m);
 
                 b.Property<string>("TrackingURL")
@@ -2494,7 +2494,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<string>("WebStoreId")
@@ -2571,7 +2571,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("DocumentDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<string>("Email")
@@ -2593,7 +2593,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("OrderDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<string>("OrderNotes")
@@ -2621,7 +2621,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("PostingDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("Remarks")
@@ -2656,7 +2656,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.Property<string>("WebStoreId")
@@ -2698,8 +2698,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("BundleItemNo")
                     .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
 
                 b.Property<int>("BundleQuantity")
@@ -2726,8 +2726,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("ItemNo")
                     .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)");
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<string>("PortalLineItemId")
                     .IsRequired()
@@ -2786,8 +2786,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<decimal>("TotalPrice")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)")
                     .HasDefaultValue(0m);
 
                 b.Property<string>("UOM")
@@ -2797,8 +2797,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<decimal>("UnitPrice")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)")
                     .HasDefaultValue(0m);
 
                 b.Property<string>("WebStoreId")
@@ -2846,7 +2846,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("ExpirationDate")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("'01-Jan-1900'");
 
                 b.Property<string>("ItemName")
@@ -2857,8 +2857,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("ItemNo")
                     .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("nvarchar(50)")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
                     .HasDefaultValue("");
 
                 b.Property<int>("Quantity")
@@ -2866,8 +2866,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue(0);
 
                 b.Property<decimal>("TotalPrice")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)")
                     .HasDefaultValue(0m);
 
                 b.Property<string>("UOM")
@@ -2877,8 +2877,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<decimal>("UnitPrice")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("decimal(18,2)")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)")
                     .HasDefaultValue(0m);
 
                 b.HasKey("CompanyId", "DocumentNo", "DocumentLineNo");
@@ -2977,7 +2977,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.HasKey("CompanyId", "ShipToId");
@@ -3068,7 +3068,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.HasKey("CompanyId", "SupplierId");
@@ -3099,7 +3099,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValue("");
 
                 b.Property<DateTime>("UpdatedOn")
-                    .HasColumnType("datetime2")
+                    .HasColumnType("datetime")
                     .HasDefaultValueSql("GETDATE()");
 
                 b.HasKey("UOM");

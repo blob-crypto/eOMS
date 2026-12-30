@@ -37,6 +37,6 @@
 </form>
 @if (!Model.Creating)
 {
-    <form id="delete-form" method="post" asp-action="Delete" asp-route-id="@Model.Input.WebStoreId" data-confirm="Permanently delete web store '@Model.Input.WebStoreId'? This cannot be undone."></form>
+    <form id="delete-form" method="post" asp-action="Delete" asp-route-id="@Model.Input.WebStoreId" data-confirm="Permanently delete web store '@Model.Input.WebStoreId'? Its portal configuration and pulled items are deleted too. This cannot be undone."></form>
 }
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

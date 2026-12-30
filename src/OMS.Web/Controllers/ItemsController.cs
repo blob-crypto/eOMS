@@ -128,7 +128,7 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
         var itemNo = input.ItemNo.Trim().ToUpperInvariant();
         ModelState.Remove("Input.ItemNo");
         if (itemNo.Length == 0) ModelState.AddModelError("Input.ItemNo", "Item No is required.");
-        else if (vm.Creating && !Regex.IsMatch(itemNo, "^[A-Z0-9._-]{1,50}$"))
+        else if (vm.Creating && !Regex.IsMatch(itemNo, "^[A-Z0-9._-]{1,100}$"))
             ModelState.AddModelError("Input.ItemNo", "Use letters, numbers, dot, dash or underscore (max 50).");
         if (vm.Creating && await db.Items.AnyAsync(i => i.CompanyId == cid && i.ItemNo == itemNo))
             ModelState.AddModelError("Input.ItemNo", "This Item No already exists in this company.");
@@ -310,8 +310,8 @@ public class ItemsController(AppDbContext db, CurrentUserContext cu, ImageStore 
     // Same flow as the bin import: any invalid row blocks the whole import; rows are re-validated on accept.
     const int MaxImportRows = 2000;
     const long MaxImportBytes = 2 * 1024 * 1024;
-    const decimal MaxDec = 9999999999999999.99m;
-    static readonly Regex IdRx = new("^[A-Z0-9._-]{1,50}$");
+    const decimal MaxDec = 99999999.99m;
+    static readonly Regex IdRx = new("^[A-Z0-9._-]{1,100}$");
     IDataProtector Protector => dp.CreateProtector("OMS.Items.Import");
 
     /// <summary>Column key, header text, header note, accepted header spellings (letters/digits only, lower case).</summary>

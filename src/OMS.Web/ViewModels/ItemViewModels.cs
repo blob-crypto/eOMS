@@ -59,7 +59,7 @@ public class ItemEditViewModel
 
     public class InputModel
     {
-        [MaxLength(50), Display(Name = "Item No / SKU")] public string ItemNo { get; set; } = "";
+        [MaxLength(100), Display(Name = "Item No / SKU")] public string ItemNo { get; set; } = "";
         [Required, MaxLength(1000), Display(Name = "Description")] public string? Description { get; set; }
         [MaxLength(20), Display(Name = "HS code")] public string? HSCode { get; set; }
         [MaxLength(2), Display(Name = "Country of origin")] public string? CountryOfOrigin { get; set; }
@@ -68,12 +68,12 @@ public class ItemEditViewModel
         [MaxLength(50)] public string? Category { get; set; }
         [MaxLength(50)] public string? Brand { get; set; }
         [MaxLength(10), Display(Name = "Base UOM")] public string UOM { get; set; } = "PCS";
-        [Range(0, 9999999999999999.99), Display(Name = "RSP")] public decimal RSP { get; set; }
-        [Range(0, 9999999999999999.99), Display(Name = "Weight (kg)")] public decimal WeightKg { get; set; }
-        [Range(0, 9999999999999999.99), Display(Name = "Shipment weight (kg)")] public decimal ShipmentWeightKg { get; set; }
-        [Range(0, 9999999999999999.99), Display(Name = "Length (cm)")] public decimal LengthCm { get; set; }
-        [Range(0, 9999999999999999.99), Display(Name = "Width (cm)")] public decimal WidthCm { get; set; }
-        [Range(0, 9999999999999999.99), Display(Name = "Height (cm)")] public decimal HeightCm { get; set; }
+        [Range(0, 99999999.99), Display(Name = "RSP")] public decimal RSP { get; set; }
+        [Range(0, 99999999.99), Display(Name = "Weight (kg)")] public decimal WeightKg { get; set; }
+        [Range(0, 99999999.99), Display(Name = "Shipment weight (kg)")] public decimal ShipmentWeightKg { get; set; }
+        [Range(0, 99999999.99), Display(Name = "Length (cm)")] public decimal LengthCm { get; set; }
+        [Range(0, 99999999.99), Display(Name = "Width (cm)")] public decimal WidthCm { get; set; }
+        [Range(0, 99999999.99), Display(Name = "Height (cm)")] public decimal HeightCm { get; set; }
         [Display(Name = "Item can expire")] public bool IsExpiry { get; set; }
         [Display(Name = "Over-sized")] public bool IsOverSized { get; set; }
         [Range(0, int.MaxValue), Display(Name = "MEQ")] public int? MEQ { get; set; }

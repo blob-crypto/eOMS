@@ -13,7 +13,7 @@ namespace OMS.Web.Services.Marketplace;
 /// of 1 base unit at its unitPrice; cancelled, failed and returned items are left out. The seller SKU must be the Item No.
 /// Credentials come from tblConfigZalora (the user's table): the stored access token is used, and when Zalora rejects it (they last an hour)
 /// a new one is requested with ApplicationId/ApplicationSecret and stored.</summary>
-public class ZaloraImport(AppDbContext db, ILogger<ZaloraImport> log, ImportProgress progress) : MarketplaceImport(db, log, progress)
+public partial class ZaloraImport(AppDbContext db, ILogger<ZaloraImport> log, ImportProgress progress) : MarketplaceImport(db, log, progress)
 {
     private const int PageSize = 50;
 

@@ -60,6 +60,7 @@ builder.Services.AddScoped<OMS.Web.Services.Shopify.ShopifyOrderImport>();
 builder.Services.AddScoped<OMS.Web.Services.Marketplace.ZaloraImport>();   // credentials from tblConfigZalora
 builder.Services.AddScoped<OMS.Web.Services.Marketplace.WooCommerceImport>();   // tblConfigWooCommerce
 builder.Services.AddScoped<OMS.Web.Services.Marketplace.TikTokImport>();   // tblConfigTikTok
+builder.Services.AddScoped<OMS.Web.Services.ItemPull.ItemPullService>();   // Web Stores → Pull: portal products into tblItemPortal
 builder.Services.AddScoped<IAuthorizationHandler, AccessHandler>();
 builder.Services.AddScoped<IDashboardService, SalesDashboardService>();
 

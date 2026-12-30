@@ -11,7 +11,7 @@ namespace OMS.Web.Controllers;
 
 /// <summary>Company sales channels (tblCompanyWebStore).</summary>
 [Route("WebStores"), Authorize(Policy = "WebStores")]
-public class WebStoresController(AppDbContext db, CurrentUserContext cu) : OmsController
+public partial class WebStoresController(AppDbContext db, CurrentUserContext cu) : OmsController
 {
     static readonly Regex IdRx = new("^[A-Z0-9._-]{1,50}$");
 
@@ -48,13 +48,15 @@ public class WebStoresController(AppDbContext db, CurrentUserContext cu) : OmsCo
         else if (await db.ItemBundles.AnyAsync(x => x.WebStoreId == id)) Flash($"Web store '{id}' is used in item bundles and cannot be deleted.", true);
         else
         {
-            // Its marketplace configuration rows (the user's own tblConfig* tables, not in the EF model) go with it, in the same transaction.
+            // Its portal configuration rows (tblConfig*) and pulled items (tblItemPortal), the user's own tables outside the EF model, go with it,
+            // in the same transaction.
             await using var tx = await db.Database.BeginTransactionAsync();
             var configs = await PortalConfig.DeleteAsync(db, w.WebStoreId);
+            var pulled = await db.Database.ExecuteSqlAsync($"IF OBJECT_ID(N'dbo.tblItemPortal') IS NOT NULL DELETE FROM dbo.tblItemPortal WHERE CompanyId = {cid} AND WebStoreId = {w.WebStoreId}");
             db.CompanyWebStores.Remove(w);
             await db.SaveChangesAsync();
             await tx.CommitAsync();
-            Flash($"Web store '{id}' deleted." + (configs > 0 ? " Its portal configuration was deleted too." : ""));
+            Flash($"Web store '{id}' deleted." + (configs > 0 ? " Its portal configuration was deleted too." : "") + (pulled > 0 ? $" {pulled} pulled item(s) were deleted too." : ""));
         }
         return RedirectToAction(nameof(Index));
     }

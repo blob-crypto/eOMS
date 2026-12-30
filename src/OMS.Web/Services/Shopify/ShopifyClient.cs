@@ -52,7 +52,7 @@ public class ShopifyClient(AppDbContext db, ILogger<ShopifyClient> log, OMS.Web.
         for (var attempt = 0; ; attempt++)
         {
             string text; int status;
-            progress.Calling("Shopify GraphQL POST /graphql.json (orders query)");
+            progress.Calling("Shopify GraphQL POST /graphql.json");
             try
             {
                 using var req = new HttpRequestMessage(HttpMethod.Post, endpoint) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
@@ -70,7 +70,7 @@ public class ShopifyClient(AppDbContext db, ILogger<ShopifyClient> log, OMS.Web.
             }
             progress.Call("Response received; reading the response JSON");
             await WriteLogAsync(body, text);
-            if (status is 401 or 403) throw new ShopifyException($"Shopify rejected the access token of {config.WebStoreId} (HTTP {status}). Check tblConfigShopify.PassCode and the app's read_orders permission.");
+            if (status is 401 or 403) throw new ShopifyException($"Shopify rejected the access token of {config.WebStoreId} (HTTP {status}). Check tblConfigShopify.PassCode and the app's permissions (read_orders, read_products).");
             if (status == 404) throw new ShopifyException($"Shopify did not find the shop or API version in the HostURL of {config.WebStoreId} (HTTP 404).");
             JsonElement root;
             try { using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(text) ? "{}" : text); root = doc.RootElement.Clone(); }
