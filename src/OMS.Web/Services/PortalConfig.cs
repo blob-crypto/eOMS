@@ -39,7 +39,7 @@ public static class PortalConfig
         ]),
         new(WebStorePortals.Shopee, "tblConfigShopee",
         [
-            State, Host, Text("PartnerId", "Partner ID"), Text("PartnerSecret", "Partner secret", 300), Text("ShopId", "Shop ID"),
+            State, Host, Text("RedirectURL", "Redirect URL", 300), Text("PartnerId", "Partner ID"),Text("PartnerSecret", "Partner secret", 300), Text("ShopId", "Shop ID"),
             Text("AccessToken", "Access token", 300), Date("AccessTokenExpiry", "Access token expiry"), Text("RefreshToken", "Refresh token", 300), Date("RefreshTokenExpiry", "Refresh token expiry"), ApiInfo
         ]),
         new(WebStorePortals.Shopify, "tblConfigShopify",

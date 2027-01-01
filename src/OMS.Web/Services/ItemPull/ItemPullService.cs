@@ -67,9 +67,10 @@ public partial class ItemPullService(AppDbContext db, LazadaClient lazada, Shope
         return await SaveAsync(companyId, userId, id, items);
     }
 
-    /// <summary>Stores the pulled variations. IsLinked: the SKU is an Item No of the company or a bundle number of the web store; IsBundle: the
-    /// latter; Quantity: the OMS available quantity (locations starting MRB not counted; for a bundle the whole bundles the stock makes), 0 when
-    /// not linked. IsSynched is false on new rows and left alone on existing ones.</summary>
+    /// <summary>Stores the pulled variations. IsBundle: the SKU is a bundle number of this web store (each web store has its own bill of
+    /// materials); IsLinked: it is one, or else an Item No anywhere in the company (tblItemBundle is looked at first). Quantity: the OMS available
+    /// quantity (locations starting MRB not counted; for a bundle the whole bundles the stock makes), 0 when not linked. IsSynced is false on new
+    /// rows and left alone on existing ones.</summary>
     public async Task<ItemPullResult> SaveAsync(string companyId, string userId, string webStoreId, List<PulledItem> items)
     {
         var result = new ItemPullResult { Found = items.Count };
@@ -116,7 +117,7 @@ public partial class ItemPullService(AppDbContext db, LazadaClient lazada, Shope
             await db.Database.ExecuteSqlAsync($"""
                 INSERT INTO dbo.tblItemPortal (CompanyId, WebStoreId, ItemNoPortal, PortalProductName, PortalItemId, PortalItemVariant,
                     PortalInventoryItemId, IsBundle, Quantity, PortalQuantity, PortalStatus, PortalPrice, ImageURL, PortalLocationId,
-                    IsLinked, IsSynched, UpdatedBy, UpdatedOn)
+                    IsLinked, IsSynced, UpdatedBy, UpdatedOn)
                 VALUES ({companyId}, {webStoreId}, {r.Sku}, {name}, {itemId}, {variant}, {inventory}, {isBundle}, {quantity}, {portalQuantity},
                     {status}, {price}, {image}, {location}, {linked}, 0, {user}, {now})
                 """);
